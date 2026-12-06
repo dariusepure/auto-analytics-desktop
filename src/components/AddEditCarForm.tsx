@@ -21,6 +21,7 @@ import {
   BRAKE_OPTIONS,
   CAR_BRANDS,
   CAR_COLORS,
+  COUNTRIES,
   CYLINDER_LAYOUTS,
   DRIVETRAIN_OPTIONS,
   EMISSION_STANDARDS,
@@ -29,7 +30,6 @@ import {
   FUEL_SYSTEMS_BY_FUEL,
   FUEL_TYPES,
   GEARBOX_TYPES,
-  PLATE_COUNTRIES,
   POWER_UNITS,
   REAR_SUSPENSION_OPTIONS,
   SAFETY_EQUIPMENTS,
@@ -349,6 +349,172 @@ function ModelSelectField({
         ))}
         <option value="__other__">Other (custom)...</option>
       </select>
+    </div>
+  );
+}
+
+function CountryFlag({ code }: { code: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed || !code) return null;
+  return (
+    <img
+      src={`https://flagcdn.com/w40/${code.toLowerCase()}.png`}
+      alt={code}
+      onError={() => setFailed(true)}
+      style={{
+        width: '20px',
+        height: '14px',
+        objectFit: 'cover',
+        borderRadius: '3px',
+        border: '1px solid var(--border-color)',
+        flexShrink: 0,
+        display: 'block',
+      }}
+    />
+  );
+}
+
+function CountrySelectField({
+  label,
+  value,
+  mode,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  mode: 'code' | 'name';
+  onChange: (val: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  const selected = COUNTRIES.find((c) =>
+    mode === 'code'
+      ? c.code.toUpperCase() === value.trim().toUpperCase()
+      : c.name.toLowerCase() === value.trim().toLowerCase()
+  );
+
+  const filtered = COUNTRIES.filter((c) => {
+    const q = query.trim().toLowerCase();
+    return c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q);
+  });
+
+  return (
+    <div ref={containerRef} style={{ position: 'relative' }}>
+      <label style={labelStyle}>{label}</label>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        style={{
+          ...inputStyle,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '8px',
+          cursor: 'pointer',
+          textAlign: 'left',
+        }}
+      >
+        <span style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+          {selected ? (
+            <>
+              <CountryFlag code={selected.code} />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>
+                {mode === 'code' ? `${selected.name} (${selected.code})` : selected.name}
+              </span>
+            </>
+          ) : (
+            <span style={{ color: value ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+              {value || 'Select...'}
+            </span>
+          )}
+        </span>
+        <ChevronDown size={15} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+      </button>
+
+      {open && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 'calc(100% + 4px)',
+            left: 0,
+            right: 0,
+            backgroundColor: 'var(--bg-surface)',
+            border: '1px solid var(--border-strong)',
+            borderRadius: '12px',
+            boxShadow: 'var(--card-shadow)',
+            zIndex: 40,
+            overflow: 'hidden',
+          }}
+        >
+          <div style={{ padding: '8px', borderBottom: '1px solid var(--border-color)', position: 'relative' }}>
+            <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)' }} />
+            <input
+              type="text"
+              autoFocus
+              placeholder="Search country..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '7px 10px 7px 30px',
+                borderRadius: '8px',
+                border: '1px solid var(--border-color)',
+                backgroundColor: 'var(--bg-input)',
+                color: 'var(--text-primary)',
+                fontSize: '13px',
+                outline: 'none',
+                boxSizing: 'border-box',
+              }}
+            />
+          </div>
+          <div style={{ maxHeight: '220px', overflowY: 'auto' }}>
+            {filtered.map((country) => {
+              const optionValue = mode === 'code' ? country.code : country.name;
+              const active = optionValue.toLowerCase() === value.trim().toLowerCase();
+              return (
+                <button
+                  key={country.code}
+                  type="button"
+                  onClick={() => {
+                    onChange(optionValue);
+                    setOpen(false);
+                    setQuery('');
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px',
+                    backgroundColor: active ? 'var(--bg-card-soft)' : 'transparent',
+                    border: 'none',
+                    color: 'var(--text-primary)',
+                    fontSize: '13px',
+                    fontWeight: active ? 700 : 500,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    textAlign: 'left',
+                  }}
+                >
+                  <CountryFlag code={country.code} />
+                  <span>{mode === 'code' ? `${country.name} (${country.code})` : country.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -923,11 +1089,11 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 onChange={setColor}
                 options={CAR_COLORS.map((c) => ({ value: c, label: c }))}
               />
-              <SelectField
+              <CountrySelectField
                 label="Plate Country"
                 value={plateCountry}
+                mode="code"
                 onChange={setPlateCountry}
-                options={PLATE_COUNTRIES.map((c) => ({ value: c.code, label: `${c.name} (${c.code})` }))}
               />
               <TextField
                 label="License Plate"
@@ -947,7 +1113,12 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 onChange={setVehicleType}
                 options={VEHICLE_TYPES.map((vt) => ({ value: vt, label: vt }))}
               />
-              <TextField label="Manufacturing Country" value={manufacturingCountry} onChange={setManufacturingCountry} />
+              <CountrySelectField
+                label="Manufacturing Country"
+                value={manufacturingCountry}
+                mode="name"
+                onChange={setManufacturingCountry}
+              />
             </div>
           )}
 
