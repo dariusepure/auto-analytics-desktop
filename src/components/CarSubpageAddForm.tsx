@@ -1,0 +1,434 @@
+import { useState } from 'react';
+import { Save, X } from 'lucide-react';
+import type { DurationUnit } from '../models/CarDetails';
+import {
+  addFuelLog,
+  addInspection,
+  addInsurance,
+  addMaintenanceLog,
+  addMileageLog,
+  addTireSet,
+  addVignette,
+} from '../services/carsService';
+
+export type AddableSubPage =
+  | 'mileage_history'
+  | 'inspection'
+  | 'insurance'
+  | 'vignette'
+  | 'fuel_consumption'
+  | 'service_history'
+  | 'tire_management';
+
+interface CarSubpageAddFormProps {
+  uid: string;
+  carId: string;
+  subPage: AddableSubPage;
+  onCancel: () => void;
+  onSaved: () => void;
+}
+
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '10px 12px',
+  borderRadius: '10px',
+  border: '1px solid var(--border-strong)',
+  backgroundColor: 'var(--bg-surface)',
+  color: 'var(--text-primary)',
+  fontSize: '13.5px',
+  outline: 'none',
+  boxSizing: 'border-box',
+};
+
+const labelStyle: React.CSSProperties = {
+  display: 'block',
+  fontSize: '11.5px',
+  fontWeight: 600,
+  color: 'var(--text-muted)',
+  marginBottom: '4px',
+};
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function parseDateInput(value: string): Date {
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+}
+
+export default function CarSubpageAddForm({
+  uid,
+  carId,
+  subPage,
+  onCancel,
+  onSaved,
+}: CarSubpageAddFormProps) {
+  const [date, setDate] = useState(todayIso());
+  const [km, setKm] = useState('');
+  const [durationValue, setDurationValue] = useState(
+    subPage === 'inspection' ? '1' : subPage === 'insurance' ? '6' : '1'
+  );
+  const [durationUnit, setDurationUnit] = useState<DurationUnit>(
+    subPage === 'inspection' ? 'YEARS' : 'MONTHS'
+  );
+  const [provider, setProvider] = useState('');
+  const [country, setCountry] = useState('RO');
+  const [liters, setLiters] = useState('');
+  const [isFullTank, setIsFullTank] = useState(true);
+  const [category, setCategory] = useState('Oil Change');
+  const [description, setDescription] = useState('');
+
+  // Tires
+  const [season, setSeason] = useState('SUMMER');
+  const [tireBrand, setTireBrand] = useState('');
+  const [tireWidth, setTireWidth] = useState('');
+  const [tireRatio, setTireRatio] = useState('');
+  const [tireDiameter, setTireDiameter] = useState('');
+  const [dotWeek, setDotWeek] = useState('');
+  const [dotYear, setDotYear] = useState('');
+  const [isActiveTire, setIsActiveTire] = useState(true);
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSaving(true);
+
+    try {
+      const parsedDate = parseDateInput(date);
+      const numKm = Number(km.replace(',', '.')) || 0;
+
+      if (subPage === 'mileage_history') {
+        if (numKm <= 0) throw new Error('Please enter a valid mileage (km).');
+        await addMileageLog(uid, carId, { km: numKm, date: parsedDate });
+      } else if (subPage === 'inspection') {
+        await addInspection(uid, carId, {
+          date: parsedDate,
+          mileage: numKm,
+          durationValue: Math.max(1, Number(durationValue) || 1),
+          durationUnit,
+        });
+      } else if (subPage === 'insurance') {
+        await addInsurance(uid, carId, {
+          date: parsedDate,
+          durationValue: Math.max(1, Number(durationValue) || 1),
+          durationUnit,
+          provider,
+        });
+      } else if (subPage === 'vignette') {
+        await addVignette(uid, carId, {
+          date: parsedDate,
+          durationValue: Math.max(1, Number(durationValue) || 1),
+          durationUnit,
+          country,
+        });
+      } else if (subPage === 'fuel_consumption') {
+        const numLiters = Number(liters.replace(',', '.')) || 0;
+        if (numLiters <= 0) throw new Error('Please enter valid liters.');
+        await addFuelLog(uid, carId, {
+          date: parsedDate,
+          km: numKm,
+          liters: numLiters,
+          isFullTank,
+        });
+      } else if (subPage === 'service_history') {
+        await addMaintenanceLog(uid, carId, {
+          date: parsedDate,
+          km: numKm,
+          category,
+          description,
+        });
+      } else if (subPage === 'tire_management') {
+        await addTireSet(uid, carId, {
+          season,
+          brand: tireBrand,
+          width: Number(tireWidth) || 0,
+          ratio: Number(tireRatio) || 0,
+          diameter: Number(tireDiameter) || 0,
+          dotWeek: dotWeek ? Number(dotWeek) : null,
+          dotYear: dotYear ? Number(dotYear) : null,
+          isActive: isActiveTire,
+        });
+      }
+
+      onSaved();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to save entry.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      style={{
+        backgroundColor: 'var(--bg-card-soft)',
+        border: '1px solid var(--border-color)',
+        borderRadius: '14px',
+        padding: '16px',
+        marginBottom: '16px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '12px',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--accent-text)' }}>
+          Add New Entry
+        </span>
+        <button
+          type="button"
+          onClick={onCancel}
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: 'var(--text-muted)',
+            cursor: 'pointer',
+            padding: '2px',
+          }}
+        >
+          <X size={18} />
+        </button>
+      </div>
+
+      {error && (
+        <div
+          style={{
+            backgroundColor: 'var(--danger-bg)',
+            color: 'var(--danger-text)',
+            border: '1px solid var(--danger-border)',
+            borderRadius: '8px',
+            padding: '8px 10px',
+            fontSize: '12px',
+          }}
+        >
+          {error}
+        </div>
+      )}
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '10px' }}>
+        {subPage !== 'tire_management' && (
+          <div>
+            <label style={labelStyle}>Date</label>
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={inputStyle} />
+          </div>
+        )}
+
+        {(subPage === 'mileage_history' ||
+          subPage === 'inspection' ||
+          subPage === 'fuel_consumption' ||
+          subPage === 'service_history') && (
+          <div>
+            <label style={labelStyle}>Mileage (km)</label>
+            <input
+              type="number"
+              min="0"
+              value={km}
+              onChange={(e) => setKm(e.target.value)}
+              style={inputStyle}
+            />
+          </div>
+        )}
+
+        {(subPage === 'inspection' || subPage === 'insurance' || subPage === 'vignette') && (
+          <>
+            <div>
+              <label style={labelStyle}>Duration</label>
+              <input
+                type="number"
+                min="1"
+                value={durationValue}
+                onChange={(e) => setDurationValue(e.target.value)}
+                style={inputStyle}
+              />
+            </div>
+            <div>
+              <label style={labelStyle}>Unit</label>
+              <select
+                value={durationUnit}
+                onChange={(e) => setDurationUnit(e.target.value as DurationUnit)}
+                style={inputStyle}
+              >
+                <option value="DAYS">Days</option>
+                <option value="MONTHS">Months</option>
+                <option value="YEARS">Years</option>
+              </select>
+            </div>
+          </>
+        )}
+
+        {subPage === 'insurance' && (
+          <div>
+            <label style={labelStyle}>Provider</label>
+            <input
+              type="text"
+              value={provider}
+              onChange={(e) => setProvider(e.target.value)}
+              style={inputStyle}
+            />
+          </div>
+        )}
+
+        {subPage === 'vignette' && (
+          <div>
+            <label style={labelStyle}>Country</label>
+            <input
+              type="text"
+              value={country}
+              onChange={(e) => setCountry(e.target.value.toUpperCase())}
+              style={inputStyle}
+            />
+          </div>
+        )}
+
+        {subPage === 'fuel_consumption' && (
+          <>
+            <div>
+              <label style={labelStyle}>Liters</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={liters}
+                onChange={(e) => setLiters(e.target.value)}
+                style={inputStyle}
+              />
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingTop: '20px' }}>
+              <input
+                id="full-tank-chk"
+                type="checkbox"
+                checked={isFullTank}
+                onChange={(e) => setIsFullTank(e.target.checked)}
+              />
+              <label htmlFor="full-tank-chk" style={{ fontSize: '13px', fontWeight: 600 }}>
+                Full tank
+              </label>
+            </div>
+          </>
+        )}
+
+        {subPage === 'service_history' && (
+          <>
+            <div>
+              <label style={labelStyle}>Category</label>
+              <select value={category} onChange={(e) => setCategory(e.target.value)} style={inputStyle}>
+                <option value="Oil Change">Oil Change</option>
+                <option value="Filters">Filters</option>
+                <option value="Brakes">Brakes</option>
+                <option value="Tires">Tires</option>
+                <option value="Timing Belt">Timing Belt</option>
+                <option value="Battery">Battery</option>
+                <option value="General">General</option>
+              </select>
+            </div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label style={labelStyle}>Description</label>
+              <input
+                type="text"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                style={inputStyle}
+              />
+            </div>
+          </>
+        )}
+
+        {subPage === 'tire_management' && (
+          <>
+            <div>
+              <label style={labelStyle}>Season</label>
+              <select value={season} onChange={(e) => setSeason(e.target.value)} style={inputStyle}>
+                <option value="SUMMER">Summer</option>
+                <option value="WINTER">Winter</option>
+                <option value="ALL_SEASON">All Season</option>
+              </select>
+            </div>
+            <div>
+              <label style={labelStyle}>Brand</label>
+              <input
+                type="text"
+                value={tireBrand}
+                onChange={(e) => setTireBrand(e.target.value)}
+                style={inputStyle}
+              />
+            </div>
+            <div>
+              <label style={labelStyle}>Width (mm)</label>
+              <input type="number" placeholder="205" value={tireWidth} onChange={(e) => setTireWidth(e.target.value)} style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Ratio (%)</label>
+              <input type="number" placeholder="55" value={tireRatio} onChange={(e) => setTireRatio(e.target.value)} style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Diameter (in)</label>
+              <input type="number" placeholder="16" value={tireDiameter} onChange={(e) => setTireDiameter(e.target.value)} style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>DOT Week / Year</label>
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <input type="number" placeholder="Wk" value={dotWeek} onChange={(e) => setDotWeek(e.target.value)} style={inputStyle} />
+                <input type="number" placeholder="Yr" value={dotYear} onChange={(e) => setDotYear(e.target.value)} style={inputStyle} />
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingTop: '20px' }}>
+              <input
+                id="active-tire-chk"
+                type="checkbox"
+                checked={isActiveTire}
+                onChange={(e) => setIsActiveTire(e.target.checked)}
+              />
+              <label htmlFor="active-tire-chk" style={{ fontSize: '13px', fontWeight: 600 }}>
+                Currently mounted
+              </label>
+            </div>
+          </>
+        )}
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+        <button
+          type="button"
+          onClick={onCancel}
+          style={{
+            padding: '8px 14px',
+            borderRadius: '9999px',
+            border: '1px solid var(--border-color)',
+            backgroundColor: 'var(--bg-surface)',
+            color: 'var(--text-primary)',
+            fontSize: '13px',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={saving}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '8px 16px',
+            borderRadius: '9999px',
+            border: 'none',
+            backgroundColor: 'var(--accent)',
+            color: '#ffffff',
+            fontSize: '13px',
+            fontWeight: 700,
+            cursor: saving ? 'not-allowed' : 'pointer',
+          }}
+        >
+          <Save size={14} />
+          {saving ? 'Saving...' : 'Save'}
+        </button>
+      </div>
+    </form>
+  );
+}
