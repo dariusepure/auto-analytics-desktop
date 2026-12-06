@@ -43,8 +43,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { getCarDisplayName, getCarFullName, type Car } from '../models/Car';
-import { computeExpiryDate, type DurationUnit } from '../models/CarDetails';
-import { deleteCar, useCarDetails } from '../services/carsService';
+import { computeExpiryDate, type DurationUnit, type MileageLog } from '../models/CarDetails';
+import { deleteCar, deleteMileageLog, useCarDetails } from '../services/carsService';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
 import { getBrandLogoUrl } from '../utils/brandLogos';
@@ -296,10 +296,23 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
   const [activeSubPage, setActiveSubPage] = useState<DetailSubPage>('technical_sheet');
   const [showAddSubEntry, setShowAddSubEntry] = useState(false);
+  const [editingMileage, setEditingMileage] = useState<MileageLog | null>(null);
   const [editingTarget, setEditingTarget] = useState<Car | 'new' | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'name' | 'year' | 'power'>('name');
   const { t } = useLanguage();
-  const { formatDistance, formatSpeed, formatConsumption } = useUnits();
+  const {
+    accelerationLabel,
+    formatCo2,
+    formatConsumption,
+    formatDistance,
+    formatLength,
+    formatSpeed,
+    formatVolume,
+    formatWeight,
+    lengthLabel,
+    unitSystem,
+  } = useUnits();
 
   const { details, loading: detailsLoading, error: detailsError, refetch } = useCarDetails(
     uid,
@@ -320,19 +333,27 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
 
   const filteredCars = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return cars;
-    return cars.filter((car) => {
-      const displayName = getCarDisplayName(car).toLowerCase();
-      return (
-        displayName.includes(q) ||
-        car.name.toLowerCase().includes(q) ||
-        car.licensePlate.toLowerCase().includes(q) ||
-        car.fuelType.toLowerCase().includes(q) ||
-        car.vehicleType.toLowerCase().includes(q) ||
-        String(car.year).includes(q)
-      );
+    const list = !q
+      ? [...cars]
+      : cars.filter((car) => {
+          const displayName = getCarDisplayName(car).toLowerCase();
+          return (
+            displayName.includes(q) ||
+            car.name.toLowerCase().includes(q) ||
+            car.licensePlate.toLowerCase().includes(q) ||
+            car.fuelType.toLowerCase().includes(q) ||
+            car.vehicleType.toLowerCase().includes(q) ||
+            String(car.year).includes(q)
+          );
+        });
+
+    list.sort((a, b) => {
+      if (sortBy === 'year') return b.year - a.year;
+      if (sortBy === 'power') return b.power - a.power;
+      return getCarDisplayName(a).localeCompare(getCarDisplayName(b));
     });
-  }, [cars, searchQuery]);
+    return list;
+  }, [cars, searchQuery, sortBy]);
 
   if (isGuest) {
     return (
@@ -564,6 +585,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                   onClick={() => {
                     setActiveSubPage(item.key);
                     setShowAddSubEntry(false);
+                    setEditingMileage(null);
                   }}
                 />
               );
@@ -594,7 +616,10 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                   activeSubPage !== 'virtual_mechanic' && (
                     <button
                       type="button"
-                      onClick={() => setShowAddSubEntry((prev) => !prev)}
+                      onClick={() => {
+                        setEditingMileage(null);
+                        setShowAddSubEntry((prev) => !prev);
+                      }}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -616,7 +641,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
               </div>
             </div>
 
-            {showAddSubEntry &&
+            {(showAddSubEntry || editingMileage) &&
               uid &&
               activeSubPage !== 'technical_sheet' &&
               activeSubPage !== 'virtual_mechanic' && (
@@ -624,9 +649,15 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                   uid={uid}
                   carId={selectedCar.id}
                   subPage={activeSubPage as AddableSubPage}
-                  onCancel={() => setShowAddSubEntry(false)}
+                  mileageLogs={details.mileageLogs}
+                  editingMileage={activeSubPage === 'mileage_history' ? editingMileage : null}
+                  onCancel={() => {
+                    setShowAddSubEntry(false);
+                    setEditingMileage(null);
+                  }}
                   onSaved={() => {
                     setShowAddSubEntry(false);
+                    setEditingMileage(null);
                     refetch();
                   }}
                 />
@@ -675,25 +706,27 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                 ['Gearbox', [selectedCar.gearboxType, selectedCar.gears ? `${selectedCar.gears} gears` : ''].filter(Boolean).join(' · '), <Cog size={15} color={ic} />],
                 ['Drivetrain', selectedCar.drivetrain.trim(), <Compass size={15} color={ic} />],
                 ['Emission Standard', selectedCar.emissionStandard.trim(), <Leaf size={15} color={ic} />],
-                ['CO2 Emissions', selectedCar.co2Emissions > 0 ? `${selectedCar.co2Emissions} g/km` : '', <Cloud size={15} color={ic} />],
+                ['CO2 Emissions', selectedCar.co2Emissions > 0 ? formatCo2(selectedCar.co2Emissions) : '', <Cloud size={15} color={ic} />],
                 ['Combined Consumption', selectedCar.fuelConsumptionCombined > 0 ? formatConsumption(selectedCar.fuelConsumptionCombined) : '', <Fuel size={15} color={ic} />],
                 ['Urban Consumption', selectedCar.fuelConsumptionUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionUrban) : '', <Fuel size={15} color={ic} />],
                 ['Extra-Urban Consumption', selectedCar.fuelConsumptionExtraUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionExtraUrban) : '', <Fuel size={15} color={ic} />],
                 ['Top Speed', selectedCar.topSpeed > 0 ? formatSpeed(selectedCar.topSpeed) : '', <Gauge size={15} color={ic} />],
-                ['0-100 km/h', selectedCar.acceleration0to100 > 0 ? `${selectedCar.acceleration0to100} s` : '', <Timer size={15} color={ic} />],
+                [accelerationLabel, selectedCar.acceleration0to100 > 0 ? `${selectedCar.acceleration0to100} s` : '', <Timer size={15} color={ic} />],
                 [
                   'Dimensions (L×W×H)',
                   selectedCar.length > 0 && selectedCar.width > 0 && selectedCar.height > 0
-                    ? `${selectedCar.length}×${selectedCar.width}×${selectedCar.height} mm`
+                    ? unitSystem === 'imperial'
+                      ? `${(selectedCar.length * 0.0393701).toFixed(1)}×${(selectedCar.width * 0.0393701).toFixed(1)}×${(selectedCar.height * 0.0393701).toFixed(1)} ${lengthLabel}`
+                      : `${selectedCar.length}×${selectedCar.width}×${selectedCar.height} ${lengthLabel}`
                     : '',
                   <Ruler size={15} color={ic} />,
                 ],
-                ['Wheelbase', selectedCar.wheelbase > 0 ? `${selectedCar.wheelbase} mm` : '', <Ruler size={15} color={ic} />],
-                ['Weight', selectedCar.weight > 0 ? `${selectedCar.weight} kg` : '', <Scale size={15} color={ic} />],
+                ['Wheelbase', selectedCar.wheelbase > 0 ? formatLength(selectedCar.wheelbase) : '', <Ruler size={15} color={ic} />],
+                ['Weight', selectedCar.weight > 0 ? formatWeight(selectedCar.weight) : '', <Scale size={15} color={ic} />],
                 ['Doors', selectedCar.numberOfDoors > 0 ? String(selectedCar.numberOfDoors) : '', <DoorOpen size={15} color={ic} />],
                 ['Seats', selectedCar.numberOfSeats > 0 ? String(selectedCar.numberOfSeats) : '', <Users size={15} color={ic} />],
                 ['Boot Space', selectedCar.bootSpace > 0 ? `${selectedCar.bootSpace} L` : '', <Package size={15} color={ic} />],
-                ['Fuel Tank Capacity', selectedCar.fuelTankCapacity > 0 ? `${selectedCar.fuelTankCapacity} L` : '', <Fuel size={15} color={ic} />],
+                ['Fuel Tank Capacity', selectedCar.fuelTankCapacity > 0 ? formatVolume(selectedCar.fuelTankCapacity) : '', <Fuel size={15} color={ic} />],
                 ['Battery Capacity', selectedCar.batteryCapacity > 0 ? `${selectedCar.batteryCapacity} kWh` : '', <BatteryCharging size={15} color={ic} />],
                 ['Front Suspension', selectedCar.frontSuspension.trim(), <Sliders size={15} color={ic} />],
                 ['Rear Suspension', selectedCar.rearSuspension.trim(), <Sliders size={15} color={ic} />],
@@ -782,12 +815,67 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                           borderRadius: '12px',
                           padding: '12px 16px',
                           display: 'flex',
+                          alignItems: 'center',
                           justifyContent: 'space-between',
+                          gap: '12px',
                           fontSize: '14px',
                         }}
                       >
-                        <span style={{ fontWeight: 700 }}>{formatDistance(log.km)}</span>
-                        <span style={{ color: 'var(--text-muted)' }}>{formatDateShort(log.date)}</span>
+                        <div>
+                          <div style={{ fontWeight: 700 }}>{formatDistance(log.km)}</div>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
+                            {formatDateShort(log.date)}
+                          </div>
+                        </div>
+                        {uid && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowAddSubEntry(false);
+                                setEditingMileage(log);
+                              }}
+                              title="Edit Mileage"
+                              style={{
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '50%',
+                                border: 'none',
+                                backgroundColor: 'var(--accent-bright)',
+                                color: '#ffffff',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <Pencil size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!window.confirm(`Delete ${formatDistance(log.km)}?`)) return;
+                                await deleteMileageLog(uid, selectedCar.id, log.id);
+                                refetch();
+                              }}
+                              title="Delete Mileage"
+                              style={{
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '50%',
+                                border: 'none',
+                                backgroundColor: 'var(--danger-solid)',
+                                color: '#ffffff',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -824,7 +912,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                           </div>
                         </div>
                         <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                          {item.mileage > 0 ? `${item.mileage.toLocaleString()} km` : '—'}
+                          {item.mileage > 0 ? formatDistance(item.mileage) : '—'}
                         </span>
                       </div>
                     );
@@ -926,7 +1014,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                     >
                       <div>
                         <div style={{ fontWeight: 700 }}>
-                          {log.liters.toFixed(1)} L {log.isFullTank ? '· Full tank' : ''}
+                          {formatVolume(log.liters)} {log.isFullTank ? `· ${t('fullTank')}` : ''}
                         </div>
                         <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
                           {formatDateShort(log.date)}
@@ -1043,13 +1131,27 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
 
   return (
     <div>
-      {/* Pill Search Bar + Add Car Button */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '20px' }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: '240px', maxWidth: '520px' }}>
+      {/* Ergonomic Desktop Toolbar */}
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          border: '1px solid var(--border-color)',
+          borderRadius: '16px',
+          padding: '12px 14px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
+          marginBottom: '20px',
+          boxShadow: 'var(--card-shadow)',
+        }}
+      >
+        <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
           <Search
-            size={18}
+            size={17}
             color="var(--accent-text)"
-            style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+            style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
           />
           <input
             type="text"
@@ -1058,40 +1160,63 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
               width: '100%',
-              padding: '12px 18px 12px 44px',
+              padding: '10px 16px 10px 40px',
               borderRadius: '9999px',
               border: '1px solid var(--border-color)',
               backgroundColor: 'var(--bg-input)',
               color: 'var(--text-primary)',
-              fontSize: '14px',
+              fontSize: '13.5px',
               outline: 'none',
               boxSizing: 'border-box',
             }}
           />
         </div>
 
-        {uid && (
-          <button
-            type="button"
-            onClick={() => setEditingTarget('new')}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'name' | 'year' | 'power')}
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '11px 18px',
+              padding: '10px 14px',
               borderRadius: '9999px',
-              border: 'none',
-              backgroundColor: 'var(--accent)',
-              color: '#ffffff',
-              fontSize: '14px',
-              fontWeight: 700,
+              border: '1px solid var(--border-color)',
+              backgroundColor: 'var(--bg-input)',
+              color: 'var(--text-primary)',
+              fontSize: '13px',
+              fontWeight: 600,
               cursor: 'pointer',
+              outline: 'none',
             }}
           >
-            <Plus size={16} />
-            {t('addCar')}
-          </button>
-        )}
+            <option value="name">Sort: A–Z</option>
+            <option value="year">Sort: Year</option>
+            <option value="power">Sort: Power</option>
+          </select>
+
+          {uid && (
+            <button
+              type="button"
+              onClick={() => setEditingTarget('new')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '7px',
+                padding: '10px 18px',
+                borderRadius: '9999px',
+                border: 'none',
+                backgroundColor: 'var(--accent)',
+                color: '#ffffff',
+                fontSize: '13.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Plus size={16} />
+              {t('addCar')}
+            </button>
+          )}
+        </div>
       </div>
 
       {filteredCars.length === 0 ? (
@@ -1138,17 +1263,19 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
             gap: '16px',
           }}
         >
           {filteredCars.map((car) => {
             const displayName = getCarDisplayName(car);
-            const hasNickname = car.name.trim() !== '' && car.name.trim() !== displayName;
+            const variantText = [car.generation.trim(), car.engineVariant.trim()].filter(Boolean).join(' ');
+            const subtitle = [variantText, car.licensePlate].filter(Boolean).join(' · ');
 
             return (
               <div
                 key={car.id}
+                className="car-card"
                 onClick={() => {
                   setSelectedCar(car);
                   setActiveSubPage('technical_sheet');
@@ -1182,9 +1309,9 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                       >
                         {displayName}
                       </h3>
-                      {(hasNickname || car.licensePlate) && (
+                      {subtitle && (
                         <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
-                          {[hasNickname ? car.name : '', car.licensePlate].filter(Boolean).join(' · ')}
+                          {subtitle}
                         </p>
                       )}
                     </div>
@@ -1255,9 +1382,6 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                       icon={<Gauge size={12} color="var(--accent-text)" />}
                       label={`${car.power} ${car.powerUnit || 'hp'}`}
                     />
-                  )}
-                  {car.engineSize && (
-                    <Chip icon={<EngineIcon size={12} color="var(--accent-text)" />} label={car.engineSize} />
                   )}
                 </div>
               </div>

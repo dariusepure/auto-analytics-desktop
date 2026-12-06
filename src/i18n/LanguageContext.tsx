@@ -6,7 +6,7 @@ const translations = {
   en: {
     // Sidebar & General
     edition: 'Pro Desktop Edition',
-    navFleet: 'Fleet / Cars',
+    navFleet: 'My Vehicles',
     navAnalytics: 'Analytics & Stats',
     navSettings: 'Settings',
     lightMode: 'Light Mode',
@@ -115,6 +115,8 @@ const translations = {
     seasonLabel: 'Season',
     brandLabel: 'Brand',
     currentlyMounted: 'Currently mounted',
+    mileageRollbackError: 'Mileage cannot be lower than previous record',
+    mileageFutureError: 'Mileage cannot be higher than a newer record',
 
     // Virtual Mechanic
     askMechanicPrompt: 'Ask your Virtual Mechanic anything about',
@@ -132,7 +134,7 @@ const translations = {
   ro: {
     // Sidebar & General
     edition: 'Ediție Desktop Pro',
-    navFleet: 'Flotă / Mașini',
+    navFleet: 'Vehiculele mele',
     navAnalytics: 'Analiză & Statistici',
     navSettings: 'Setări',
     lightMode: 'Mod Luminos',
@@ -241,6 +243,8 @@ const translations = {
     seasonLabel: 'Sezon',
     brandLabel: 'Marcă',
     currentlyMounted: 'Montate în prezent',
+    mileageRollbackError: 'Kilometrajul nu poate fi mai mic decât o înregistrare anterioară',
+    mileageFutureError: 'Kilometrajul nu poate fi mai mare decât o înregistrare mai nouă',
 
     // Virtual Mechanic
     askMechanicPrompt: 'Întreabă Mecanicul Virtual orice despre',

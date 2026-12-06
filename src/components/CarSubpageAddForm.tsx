@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Save, X } from 'lucide-react';
-import type { DurationUnit } from '../models/CarDetails';
+import type { DurationUnit, MileageLog } from '../models/CarDetails';
+import { useLanguage } from '../i18n/LanguageContext';
+import { useUnits } from '../theme/UnitsContext';
 import {
   addFuelLog,
   addInspection,
@@ -9,6 +11,7 @@ import {
   addMileageLog,
   addTireSet,
   addVignette,
+  updateMileageLog,
 } from '../services/carsService';
 
 export type AddableSubPage =
@@ -24,6 +27,8 @@ interface CarSubpageAddFormProps {
   uid: string;
   carId: string;
   subPage: AddableSubPage;
+  mileageLogs?: MileageLog[];
+  editingMileage?: MileageLog | null;
   onCancel: () => void;
   onSaved: () => void;
 }
@@ -61,11 +66,26 @@ export default function CarSubpageAddForm({
   uid,
   carId,
   subPage,
+  mileageLogs = [],
+  editingMileage = null,
   onCancel,
   onSaved,
 }: CarSubpageAddFormProps) {
-  const [date, setDate] = useState(todayIso());
-  const [km, setKm] = useState('');
+  const { t } = useLanguage();
+  const {
+    convertDistance,
+    distanceLabel,
+    formatDistance,
+    toCanonicalKm,
+    unitSystem,
+    volumeLabel,
+  } = useUnits();
+  const [date, setDate] = useState(
+    editingMileage ? editingMileage.date.toISOString().slice(0, 10) : todayIso()
+  );
+  const [km, setKm] = useState(
+    editingMileage ? String(convertDistance(editingMileage.km)) : ''
+  );
   const [durationValue, setDurationValue] = useState(
     subPage === 'inspection' ? '1' : subPage === 'insurance' ? '6' : '1'
   );
@@ -99,11 +119,31 @@ export default function CarSubpageAddForm({
 
     try {
       const parsedDate = parseDateInput(date);
-      const numKm = Number(km.replace(',', '.')) || 0;
+      const rawDistance = Number(km.replace(',', '.')) || 0;
+      const numKm = toCanonicalKm(rawDistance);
 
       if (subPage === 'mileage_history') {
-        if (numKm <= 0) throw new Error('Please enter a valid mileage (km).');
-        await addMileageLog(uid, carId, { km: numKm, date: parsedDate });
+        if (numKm <= 0) throw new Error(`Please enter a valid distance (${distanceLabel}).`);
+        const targetDay = new Date(parsedDate.getFullYear(), parsedDate.getMonth(), parsedDate.getDate()).getTime();
+        for (const existing of mileageLogs) {
+          if (editingMileage && existing.id === editingMileage.id) continue;
+          const existingDay = new Date(
+            existing.date.getFullYear(),
+            existing.date.getMonth(),
+            existing.date.getDate()
+          ).getTime();
+          if (existingDay <= targetDay && numKm < existing.km) {
+            throw new Error(`${t('mileageRollbackError')} (${formatDistance(existing.km)}).`);
+          }
+          if (existingDay > targetDay && numKm > existing.km) {
+            throw new Error(`${t('mileageFutureError')} (${formatDistance(existing.km)}).`);
+          }
+        }
+        if (editingMileage) {
+          await updateMileageLog(uid, carId, editingMileage.id, { km: numKm, date: parsedDate });
+        } else {
+          await addMileageLog(uid, carId, { km: numKm, date: parsedDate });
+        }
       } else if (subPage === 'inspection') {
         await addInspection(uid, carId, {
           date: parsedDate,
@@ -126,12 +166,13 @@ export default function CarSubpageAddForm({
           country,
         });
       } else if (subPage === 'fuel_consumption') {
-        const numLiters = Number(liters.replace(',', '.')) || 0;
-        if (numLiters <= 0) throw new Error('Please enter valid liters.');
+        const rawVol = Number(liters.replace(',', '.')) || 0;
+        if (rawVol <= 0) throw new Error(`Please enter valid ${volumeLabel}.`);
+        const canonicalLiters = unitSystem === 'imperial' ? rawVol / 0.264172 : rawVol;
         await addFuelLog(uid, carId, {
           date: parsedDate,
           km: numKm,
-          liters: numLiters,
+          liters: canonicalLiters,
           isFullTank,
         });
       } else if (subPage === 'service_history') {
@@ -178,7 +219,7 @@ export default function CarSubpageAddForm({
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--accent-text)' }}>
-          Add New Entry
+          {editingMileage ? 'Edit Mileage' : 'Add New Entry'}
         </span>
         <button
           type="button"
@@ -223,7 +264,7 @@ export default function CarSubpageAddForm({
           subPage === 'fuel_consumption' ||
           subPage === 'service_history') && (
           <div>
-            <label style={labelStyle}>Mileage (km)</label>
+            <label style={labelStyle}>Mileage ({distanceLabel})</label>
             <input
               type="number"
               min="0"
@@ -288,7 +329,7 @@ export default function CarSubpageAddForm({
         {subPage === 'fuel_consumption' && (
           <>
             <div>
-              <label style={labelStyle}>Liters</label>
+              <label style={labelStyle}>{unitSystem === 'imperial' ? 'Gallons (gal)' : 'Liters (L)'}</label>
               <input
                 type="number"
                 step="0.01"

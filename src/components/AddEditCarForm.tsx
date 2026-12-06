@@ -31,6 +31,7 @@ import {
   VEHICLE_TYPES,
 } from '../data/carOptions';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useUnits } from '../theme/UnitsContext';
 import { saveCar } from '../services/carsService';
 import { decodeCarDocument } from '../services/geminiService';
 
@@ -214,6 +215,15 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
   const { t } = useLanguage();
+  const {
+    accelerationLabel,
+    co2Label,
+    consumptionLabel,
+    lengthLabel,
+    speedLabel,
+    volumeLabel,
+    weightLabel,
+  } = useUnits();
 
   const handleFileImport = async (file: File | undefined) => {
     if (!file) return;
@@ -772,11 +782,11 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 onChange={setEmissionStandard}
                 options={EMISSION_STANDARDS.map((o) => ({ value: o, label: o }))}
               />
-              <TextField label="CO2 Emissions (g/km)" value={co2Emissions} onChange={(v) => setCo2Emissions(v.replace(/\D/g, ''))} />
-              <TextField label="Combined Consumption (L/100km)" value={fuelConsumptionCombined} onChange={setFuelConsumptionCombined} />
-              <TextField label="Urban Consumption (L/100km)" value={fuelConsumptionUrban} onChange={setFuelConsumptionUrban} />
-              <TextField label="Extra-Urban Consumption (L/100km)" value={fuelConsumptionExtraUrban} onChange={setFuelConsumptionExtraUrban} />
-              <TextField label="Fuel Tank Capacity (L)" value={fuelTankCapacity} onChange={setFuelTankCapacity} />
+              <TextField label={`CO2 Emissions (${co2Label})`} value={co2Emissions} onChange={(v) => setCo2Emissions(v.replace(/\D/g, ''))} />
+              <TextField label={`Combined Consumption (${consumptionLabel})`} value={fuelConsumptionCombined} onChange={setFuelConsumptionCombined} />
+              <TextField label={`Urban Consumption (${consumptionLabel})`} value={fuelConsumptionUrban} onChange={setFuelConsumptionUrban} />
+              <TextField label={`Extra-Urban Consumption (${consumptionLabel})`} value={fuelConsumptionExtraUrban} onChange={setFuelConsumptionExtraUrban} />
+              <TextField label={`Fuel Tank Capacity (${volumeLabel})`} value={fuelTankCapacity} onChange={setFuelTankCapacity} />
               <TextField label="Battery Capacity (kWh)" value={batteryCapacity} onChange={setBatteryCapacity} />
               <SelectField
                 label="Gearbox Type"
@@ -791,18 +801,18 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 onChange={setDrivetrain}
                 options={DRIVETRAIN_OPTIONS.map((o) => ({ value: o, label: o }))}
               />
-              <TextField label="Top Speed (km/h)" value={topSpeed} onChange={setTopSpeed} />
-              <TextField label="0-100 km/h (s)" value={acceleration0to100} onChange={setAcceleration0to100} />
+              <TextField label={`Top Speed (${speedLabel})`} value={topSpeed} onChange={setTopSpeed} />
+              <TextField label={`${accelerationLabel} (s)`} value={acceleration0to100} onChange={setAcceleration0to100} />
             </div>
           )}
 
           {activeTab === 'dimensions' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
-              <TextField label="Length (mm)" value={length} onChange={(v) => setLength(v.replace(/\D/g, ''))} />
-              <TextField label="Width (mm)" value={width} onChange={(v) => setWidth(v.replace(/\D/g, ''))} />
-              <TextField label="Height (mm)" value={height} onChange={(v) => setHeight(v.replace(/\D/g, ''))} />
-              <TextField label="Wheelbase (mm)" value={wheelbase} onChange={(v) => setWheelbase(v.replace(/\D/g, ''))} />
-              <TextField label="Weight (kg)" value={weight} onChange={(v) => setWeight(v.replace(/\D/g, ''))} />
+              <TextField label={`Length (${lengthLabel})`} value={length} onChange={(v) => setLength(v.replace(/\D/g, ''))} />
+              <TextField label={`Width (${lengthLabel})`} value={width} onChange={(v) => setWidth(v.replace(/\D/g, ''))} />
+              <TextField label={`Height (${lengthLabel})`} value={height} onChange={(v) => setHeight(v.replace(/\D/g, ''))} />
+              <TextField label={`Wheelbase (${lengthLabel})`} value={wheelbase} onChange={(v) => setWheelbase(v.replace(/\D/g, ''))} />
+              <TextField label={`Weight (${weightLabel})`} value={weight} onChange={(v) => setWeight(v.replace(/\D/g, ''))} />
               <TextField label="Doors" value={numberOfDoors} onChange={(v) => setNumberOfDoors(v.replace(/\D/g, ''))} />
               <TextField label="Seats" value={numberOfSeats} onChange={(v) => setNumberOfSeats(v.replace(/\D/g, ''))} />
               <TextField label="Boot Space (L)" value={bootSpace} onChange={(v) => setBootSpace(v.replace(/\D/g, ''))} />

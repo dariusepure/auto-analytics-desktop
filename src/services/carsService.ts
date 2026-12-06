@@ -487,6 +487,28 @@ export async function addMileageLog(
   });
 }
 
+export async function updateMileageLog(
+  uid: string,
+  carId: string,
+  logId: string,
+  entry: { km: number; date: Date }
+): Promise<void> {
+  await setDoc(doc(db, 'users', uid, 'cars', carId, 'mileage_logs', logId), {
+    id: logId,
+    km: entry.km,
+    mileage: entry.km,
+    date: Timestamp.fromDate(entry.date),
+  });
+}
+
+export async function deleteMileageLog(
+  uid: string,
+  carId: string,
+  logId: string
+): Promise<void> {
+  await deleteDoc(doc(db, 'users', uid, 'cars', carId, 'mileage_logs', logId));
+}
+
 export async function addInspection(
   uid: string,
   carId: string,

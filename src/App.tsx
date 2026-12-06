@@ -86,9 +86,9 @@ function DashboardLayout() {
   };
 
   return (
-    <div style={{ display: 'flex', height: '100vh', fontFamily: 'sans-serif', backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}>
+    <div style={{ display: 'flex', height: '100vh', fontFamily: 'Inter, system-ui, -apple-system, sans-serif', backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}>
       {/* Sidebar */}
-      <aside style={{ width: '260px', backgroundColor: 'var(--bg-surface)', padding: '20px', borderRight: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column' }}>
+      <aside style={{ width: '240px', flexShrink: 0, backgroundColor: 'var(--bg-surface)', padding: '20px 16px', borderRight: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
           <img
             src="/logo.jpg"
@@ -211,7 +211,8 @@ function DashboardLayout() {
       </aside>
 
       {/* Main Content */}
-      <main style={{ flex: 1, padding: '30px', overflowY: 'auto' }}>
+      <main style={{ flex: 1, padding: '28px 34px', overflowY: 'auto' }}>
+        <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
         <header style={{ marginBottom: '30px', borderBottom: '1px solid var(--border-color)', paddingBottom: '15px' }}>
           <h1 style={{ margin: 0, fontSize: '24px' }}>Welcome to Auto Analytics Pro</h1>
           <p style={{ color: 'var(--text-muted)', margin: '6px 0 0 0' }}>
@@ -247,7 +248,7 @@ function DashboardLayout() {
         )}
 
         {activeTab === 'settings' && (
-          <section style={{ maxWidth: '1040px' }}>
+          <section style={{ maxWidth: '1240px' }}>
             <h2 style={{ margin: '0 0 18px 0', fontSize: '26px', fontWeight: 800 }}>{t('settingsTitle')}</h2>
 
             {/* Full-width Profile Banner */}
@@ -604,6 +605,7 @@ function DashboardLayout() {
             </div>
           </section>
         )}
+        </div>
       </main>
     </div>
   );
