@@ -1,16 +1,21 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Car as CarIcon,
+  ChevronDown,
   ChevronRight,
   Cpu,
   FileUp,
   ImagePlus,
   Ruler,
   Save,
+  Search,
   ShieldCheck,
   Tag,
 } from 'lucide-react';
 import { CarEquipment, type Car } from '../models/Car';
+import { getModelsForBrand } from '../data/carModels';
+import { getBrandLogoUrl } from '../utils/brandLogos';
 import {
   ASPIRATION_OPTIONS,
   BRAKE_OPTIONS,
@@ -125,6 +130,224 @@ function SelectField({
             {opt.label}
           </option>
         ))}
+      </select>
+    </div>
+  );
+}
+
+function MakeSelectField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  const filtered = CAR_BRANDS.filter((b) =>
+    b.toLowerCase().includes(query.trim().toLowerCase())
+  );
+  const selectedLogo = getBrandLogoUrl(value);
+
+  return (
+    <div ref={containerRef} style={{ position: 'relative' }}>
+      <label style={labelStyle}>Make *</label>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        style={{
+          ...inputStyle,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '8px',
+          cursor: 'pointer',
+          textAlign: 'left',
+        }}
+      >
+        <span style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+          {selectedLogo ? (
+            <img
+              src={selectedLogo}
+              alt={value}
+              style={{ width: '20px', height: '20px', objectFit: 'contain', backgroundColor: '#fff', borderRadius: '4px', padding: '1px', flexShrink: 0 }}
+            />
+          ) : (
+            <CarIcon size={16} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+          )}
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: value ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+            {value || 'Select...'}
+          </span>
+        </span>
+        <ChevronDown size={15} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+      </button>
+
+      {open && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 'calc(100% + 4px)',
+            left: 0,
+            right: 0,
+            backgroundColor: 'var(--bg-surface)',
+            border: '1px solid var(--border-strong)',
+            borderRadius: '12px',
+            boxShadow: 'var(--card-shadow)',
+            zIndex: 40,
+            overflow: 'hidden',
+          }}
+        >
+          <div style={{ padding: '8px', borderBottom: '1px solid var(--border-color)', position: 'relative' }}>
+            <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)' }} />
+            <input
+              type="text"
+              autoFocus
+              placeholder="Search brand..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '7px 10px 7px 30px',
+                borderRadius: '8px',
+                border: '1px solid var(--border-color)',
+                backgroundColor: 'var(--bg-input)',
+                color: 'var(--text-primary)',
+                fontSize: '13px',
+                outline: 'none',
+                boxSizing: 'border-box',
+              }}
+            />
+          </div>
+          <div style={{ maxHeight: '220px', overflowY: 'auto' }}>
+            {filtered.map((brand) => {
+              const logo = getBrandLogoUrl(brand);
+              const active = brand === value;
+              return (
+                <button
+                  key={brand}
+                  type="button"
+                  onClick={() => {
+                    onChange(brand);
+                    setOpen(false);
+                    setQuery('');
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px',
+                    backgroundColor: active ? 'var(--bg-card-soft)' : 'transparent',
+                    border: 'none',
+                    color: 'var(--text-primary)',
+                    fontSize: '13px',
+                    fontWeight: active ? 700 : 500,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    textAlign: 'left',
+                  }}
+                >
+                  {logo ? (
+                    <img
+                      src={logo}
+                      alt={brand}
+                      style={{ width: '22px', height: '22px', objectFit: 'contain', backgroundColor: '#fff', borderRadius: '5px', padding: '2px', flexShrink: 0 }}
+                    />
+                  ) : (
+                    <CarIcon size={16} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+                  )}
+                  <span>{brand}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ModelSelectField({
+  make,
+  value,
+  onChange,
+}: {
+  make: string;
+  value: string;
+  onChange: (val: string) => void;
+}) {
+  const models = getModelsForBrand(make);
+  const [customMode, setCustomMode] = useState(
+    () => value !== '' && models.length > 0 && !models.includes(value)
+  );
+
+  if (models.length === 0 || customMode) {
+    return (
+      <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <label style={labelStyle}>Model *</label>
+          {models.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setCustomMode(false)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--accent-text)',
+                fontSize: '11px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                padding: 0,
+                marginBottom: '5px',
+              }}
+            >
+              Choose from list
+            </button>
+          )}
+        </div>
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          style={inputStyle}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <label style={labelStyle}>Model *</label>
+      <select
+        value={models.includes(value) ? value : ''}
+        onChange={(e) => {
+          if (e.target.value === '__other__') {
+            setCustomMode(true);
+            onChange('');
+          } else {
+            onChange(e.target.value);
+          }
+        }}
+        style={inputStyle}
+      >
+        <option value="">Select...</option>
+        {models.map((m) => (
+          <option key={m} value={m}>
+            {m}
+          </option>
+        ))}
+        <option value="__other__">Other (custom)...</option>
       </select>
     </div>
   );
@@ -680,14 +903,17 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
 
           {activeTab === 'identity' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
-              <SelectField
-                label="Make"
-                required
+              <MakeSelectField
                 value={make}
-                onChange={setMake}
-                options={CAR_BRANDS.map((b) => ({ value: b, label: b }))}
+                onChange={(newMake) => {
+                  setMake(newMake);
+                  const nextModels = getModelsForBrand(newMake);
+                  if (nextModels.length > 0 && !nextModels.includes(model)) {
+                    setModel('');
+                  }
+                }}
               />
-              <TextField label="Model" required value={model} onChange={setModel} />
+              <ModelSelectField make={make} value={model} onChange={setModel} />
               <TextField label="Generation" value={generation} onChange={setGeneration} />
               <TextField label="Engine Badge" value={engineVariant} onChange={setEngineVariant} />
               <TextField label="Year" value={year} onChange={(v) => setYear(v.replace(/\D/g, ''))} maxLength={4} />
