@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { Save, X } from 'lucide-react';
-import type { DurationUnit, FuelLog, MileageLog } from '../models/CarDetails';
+import type {
+  DurationUnit,
+  FuelLog,
+  Insurance,
+  MaintenanceLog,
+  MileageLog,
+  TireSet,
+  VehicleInspection,
+  Vignette,
+} from '../models/CarDetails';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
 import {
@@ -12,7 +21,12 @@ import {
   addTireSet,
   addVignette,
   updateFuelLog,
+  updateInspection,
+  updateInsurance,
+  updateMaintenanceLog,
   updateMileageLog,
+  updateTireSet,
+  updateVignette,
 } from '../services/carsService';
 
 export type AddableSubPage =
@@ -30,7 +44,12 @@ interface CarSubpageAddFormProps {
   subPage: AddableSubPage;
   mileageLogs?: MileageLog[];
   editingMileage?: MileageLog | null;
+  editingInspection?: VehicleInspection | null;
+  editingInsurance?: Insurance | null;
+  editingVignette?: Vignette | null;
   editingFuel?: FuelLog | null;
+  editingMaintenance?: MaintenanceLog | null;
+  editingTire?: TireSet | null;
   onCancel: () => void;
   onSaved: () => void;
 }
@@ -70,7 +89,12 @@ export default function CarSubpageAddForm({
   subPage,
   mileageLogs = [],
   editingMileage = null,
+  editingInspection = null,
+  editingInsurance = null,
+  editingVignette = null,
   editingFuel = null,
+  editingMaintenance = null,
+  editingTire = null,
   onCancel,
   onSaved,
 }: CarSubpageAddFormProps) {
@@ -83,28 +107,49 @@ export default function CarSubpageAddForm({
     unitSystem,
     volumeLabel,
   } = useUnits();
+  const initialDateSource =
+    editingMileage?.date ??
+    editingInspection?.date ??
+    editingInsurance?.date ??
+    editingVignette?.date ??
+    editingFuel?.date ??
+    editingMaintenance?.date;
   const [date, setDate] = useState(
-    editingMileage
-      ? editingMileage.date.toISOString().slice(0, 10)
-      : editingFuel
-        ? editingFuel.date.toISOString().slice(0, 10)
-        : todayIso()
+    initialDateSource ? initialDateSource.toISOString().slice(0, 10) : todayIso()
   );
+
+  const initialKmCanonical =
+    editingMileage?.km ??
+    editingInspection?.mileage ??
+    editingFuel?.km ??
+    editingMaintenance?.km;
   const [km, setKm] = useState(
-    editingMileage
-      ? String(convertDistance(editingMileage.km))
-      : editingFuel
-        ? String(convertDistance(editingFuel.km))
+    initialKmCanonical !== undefined && initialKmCanonical > 0
+      ? String(convertDistance(initialKmCanonical))
+      : initialKmCanonical === 0 && editingMileage
+        ? '0'
         : ''
   );
+
+  const initialDurationSource = editingInspection ?? editingInsurance ?? editingVignette;
   const [durationValue, setDurationValue] = useState(
-    subPage === 'inspection' ? '1' : subPage === 'insurance' ? '6' : '1'
+    initialDurationSource
+      ? String(initialDurationSource.durationValue)
+      : subPage === 'inspection'
+        ? '1'
+        : subPage === 'insurance'
+          ? '6'
+          : '1'
   );
   const [durationUnit, setDurationUnit] = useState<DurationUnit>(
-    subPage === 'inspection' ? 'YEARS' : 'MONTHS'
+    initialDurationSource
+      ? initialDurationSource.durationUnit
+      : subPage === 'inspection'
+        ? 'YEARS'
+        : 'MONTHS'
   );
-  const [provider, setProvider] = useState('');
-  const [country, setCountry] = useState('RO');
+  const [provider, setProvider] = useState(editingInsurance?.provider ?? '');
+  const [country, setCountry] = useState(editingVignette?.country ?? 'RO');
   const [liters, setLiters] = useState(
     editingFuel
       ? unitSystem === 'imperial'
@@ -113,18 +158,18 @@ export default function CarSubpageAddForm({
       : ''
   );
   const [isFullTank, setIsFullTank] = useState(editingFuel ? editingFuel.isFullTank : true);
-  const [category, setCategory] = useState('Oil Change');
-  const [description, setDescription] = useState('');
+  const [category, setCategory] = useState(editingMaintenance?.category ?? 'Oil Change');
+  const [description, setDescription] = useState(editingMaintenance?.description ?? '');
 
   // Tires
-  const [season, setSeason] = useState('SUMMER');
-  const [tireBrand, setTireBrand] = useState('');
-  const [tireWidth, setTireWidth] = useState('');
-  const [tireRatio, setTireRatio] = useState('');
-  const [tireDiameter, setTireDiameter] = useState('');
-  const [dotWeek, setDotWeek] = useState('');
-  const [dotYear, setDotYear] = useState('');
-  const [isActiveTire, setIsActiveTire] = useState(true);
+  const [season, setSeason] = useState(editingTire?.season ?? 'SUMMER');
+  const [tireBrand, setTireBrand] = useState(editingTire?.brand ?? '');
+  const [tireWidth, setTireWidth] = useState(editingTire?.width ? String(editingTire.width) : '');
+  const [tireRatio, setTireRatio] = useState(editingTire?.ratio ? String(editingTire.ratio) : '');
+  const [tireDiameter, setTireDiameter] = useState(editingTire?.diameter ? String(editingTire.diameter) : '');
+  const [dotWeek, setDotWeek] = useState(editingTire?.dotWeek ? String(editingTire.dotWeek) : '');
+  const [dotYear, setDotYear] = useState(editingTire?.dotYear ? String(editingTire.dotYear) : '');
+  const [isActiveTire, setIsActiveTire] = useState(editingTire ? editingTire.isActive : true);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -162,26 +207,44 @@ export default function CarSubpageAddForm({
           await addMileageLog(uid, carId, { km: numKm, date: parsedDate });
         }
       } else if (subPage === 'inspection') {
-        await addInspection(uid, carId, {
+        const entry = {
           date: parsedDate,
           mileage: numKm,
           durationValue: Math.max(1, Number(durationValue) || 1),
           durationUnit,
-        });
+        };
+        if (editingInspection) {
+          await updateInspection(uid, carId, editingInspection.id, {
+            ...entry,
+            mileageLogId: editingInspection.mileageLogId,
+          });
+        } else {
+          await addInspection(uid, carId, entry);
+        }
       } else if (subPage === 'insurance') {
-        await addInsurance(uid, carId, {
+        const entry = {
           date: parsedDate,
           durationValue: Math.max(1, Number(durationValue) || 1),
           durationUnit,
           provider,
-        });
+        };
+        if (editingInsurance) {
+          await updateInsurance(uid, carId, editingInsurance.id, entry);
+        } else {
+          await addInsurance(uid, carId, entry);
+        }
       } else if (subPage === 'vignette') {
-        await addVignette(uid, carId, {
+        const entry = {
           date: parsedDate,
           durationValue: Math.max(1, Number(durationValue) || 1),
           durationUnit,
           country,
-        });
+        };
+        if (editingVignette) {
+          await updateVignette(uid, carId, editingVignette.id, entry);
+        } else {
+          await addVignette(uid, carId, entry);
+        }
       } else if (subPage === 'fuel_consumption') {
         const rawVol = Number(liters.replace(',', '.')) || 0;
         if (rawVol <= 0) throw new Error(`Please enter valid ${volumeLabel}.`);
@@ -203,14 +266,22 @@ export default function CarSubpageAddForm({
           });
         }
       } else if (subPage === 'service_history') {
-        await addMaintenanceLog(uid, carId, {
+        const entry = {
           date: parsedDate,
           km: numKm,
           category,
           description,
-        });
+        };
+        if (editingMaintenance) {
+          await updateMaintenanceLog(uid, carId, editingMaintenance.id, {
+            ...entry,
+            mileageLogId: editingMaintenance.mileageLogId,
+          });
+        } else {
+          await addMaintenanceLog(uid, carId, entry);
+        }
       } else if (subPage === 'tire_management') {
-        await addTireSet(uid, carId, {
+        const entry = {
           season,
           brand: tireBrand,
           width: Number(tireWidth) || 0,
@@ -219,7 +290,12 @@ export default function CarSubpageAddForm({
           dotWeek: dotWeek ? Number(dotWeek) : null,
           dotYear: dotYear ? Number(dotYear) : null,
           isActive: isActiveTire,
-        });
+        };
+        if (editingTire) {
+          await updateTireSet(uid, carId, editingTire.id, entry);
+        } else {
+          await addTireSet(uid, carId, entry);
+        }
       }
 
       onSaved();

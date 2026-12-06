@@ -44,8 +44,28 @@ import {
   Zap,
 } from 'lucide-react';
 import { getCarDisplayName, getCarFullName, type Car } from '../models/Car';
-import { computeExpiryDate, type DurationUnit, type FuelLog, type MileageLog } from '../models/CarDetails';
-import { deleteCar, deleteFuelLog, deleteMileageLog, useCarDetails } from '../services/carsService';
+import {
+  computeExpiryDate,
+  type DurationUnit,
+  type FuelLog,
+  type Insurance,
+  type MaintenanceLog,
+  type MileageLog,
+  type TireSet,
+  type VehicleInspection,
+  type Vignette,
+} from '../models/CarDetails';
+import {
+  deleteCar,
+  deleteFuelLog,
+  deleteInspection,
+  deleteInsurance,
+  deleteMaintenanceLog,
+  deleteMileageLog,
+  deleteTireSet,
+  deleteVignette,
+  useCarDetails,
+} from '../services/carsService';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
 import { getBrandLogoUrl } from '../utils/brandLogos';
@@ -305,7 +325,32 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
   const [activeSubPage, setActiveSubPage] = useState<DetailSubPage>('technical_sheet');
   const [showAddSubEntry, setShowAddSubEntry] = useState(false);
   const [editingMileage, setEditingMileage] = useState<MileageLog | null>(null);
+  const [editingInspection, setEditingInspection] = useState<VehicleInspection | null>(null);
+  const [editingInsurance, setEditingInsurance] = useState<Insurance | null>(null);
+  const [editingVignette, setEditingVignette] = useState<Vignette | null>(null);
   const [editingFuel, setEditingFuel] = useState<FuelLog | null>(null);
+  const [editingMaintenance, setEditingMaintenance] = useState<MaintenanceLog | null>(null);
+  const [editingTire, setEditingTire] = useState<TireSet | null>(null);
+
+  const clearEditingStates = () => {
+    setEditingMileage(null);
+    setEditingInspection(null);
+    setEditingInsurance(null);
+    setEditingVignette(null);
+    setEditingFuel(null);
+    setEditingMaintenance(null);
+    setEditingTire(null);
+  };
+
+  const activeEditingId =
+    editingMileage?.id ??
+    editingInspection?.id ??
+    editingInsurance?.id ??
+    editingVignette?.id ??
+    editingFuel?.id ??
+    editingMaintenance?.id ??
+    editingTire?.id ??
+    null;
   const [editingTarget, setEditingTarget] = useState<Car | 'new' | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'name' | 'year' | 'power'>('name');
@@ -596,8 +641,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                   onClick={() => {
                     setActiveSubPage(item.key);
                     setShowAddSubEntry(false);
-                    setEditingMileage(null);
-                    setEditingFuel(null);
+                    clearEditingStates();
                   }}
                 />
               );
@@ -629,8 +673,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                     <button
                       type="button"
                       onClick={() => {
-                        setEditingMileage(null);
-                        setEditingFuel(null);
+                        clearEditingStates();
                         setShowAddSubEntry((prev) => !prev);
                       }}
                       style={{
@@ -654,28 +697,31 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
               </div>
             </div>
 
-            {(showAddSubEntry || editingMileage || editingFuel) &&
+            {(showAddSubEntry || activeEditingId !== null) &&
               uid &&
               activeSubPage !== 'technical_sheet' &&
               activeSubPage !== 'virtual_mechanic' && (
                 <div className="anim-scale-in">
                   <CarSubpageAddForm
-                    key={`${activeSubPage}-${editingMileage?.id ?? editingFuel?.id ?? 'new'}`}
+                    key={`${activeSubPage}-${activeEditingId ?? 'new'}`}
                     uid={uid}
                     carId={selectedCar.id}
                     subPage={activeSubPage as AddableSubPage}
                     mileageLogs={details.mileageLogs}
                     editingMileage={activeSubPage === 'mileage_history' ? editingMileage : null}
+                    editingInspection={activeSubPage === 'inspection' ? editingInspection : null}
+                    editingInsurance={activeSubPage === 'insurance' ? editingInsurance : null}
+                    editingVignette={activeSubPage === 'vignette' ? editingVignette : null}
                     editingFuel={activeSubPage === 'fuel_consumption' ? editingFuel : null}
+                    editingMaintenance={activeSubPage === 'service_history' ? editingMaintenance : null}
+                    editingTire={activeSubPage === 'tire_management' ? editingTire : null}
                     onCancel={() => {
                       setShowAddSubEntry(false);
-                      setEditingMileage(null);
-                      setEditingFuel(null);
+                      clearEditingStates();
                     }}
                     onSaved={() => {
                       setShowAddSubEntry(false);
-                      setEditingMileage(null);
-                      setEditingFuel(null);
+                      clearEditingStates();
                       refetch();
                     }}
                   />
@@ -849,53 +895,19 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                           </div>
                         </div>
                         {uid && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setShowAddSubEntry(false);
-                                setEditingMileage(log);
-                              }}
-                              title="Edit Mileage"
-                              style={{
-                                width: '32px',
-                                height: '32px',
-                                borderRadius: '50%',
-                                border: 'none',
-                                backgroundColor: 'var(--accent-bright)',
-                                color: '#ffffff',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                              }}
-                            >
-                              <Pencil size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                if (!window.confirm(`Delete ${formatDistance(log.km)}?`)) return;
-                                await deleteMileageLog(uid, selectedCar.id, log.id);
-                                refetch();
-                              }}
-                              title="Delete Mileage"
-                              style={{
-                                width: '32px',
-                                height: '32px',
-                                borderRadius: '50%',
-                                border: 'none',
-                                backgroundColor: 'var(--danger-solid)',
-                                color: '#ffffff',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                              }}
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
+                          <SubpageRowActions
+                            editTitle="Edit Mileage"
+                            deleteTitle="Delete Mileage"
+                            onEdit={() => {
+                              setShowAddSubEntry(false);
+                              setEditingMileage(log);
+                            }}
+                            onDelete={async () => {
+                              if (!window.confirm(`Delete ${formatDistance(log.km)}?`)) return;
+                              await deleteMileageLog(uid, selectedCar.id, log.id);
+                              refetch();
+                            }}
+                          />
                         )}
                       </div>
                     ))}
@@ -924,7 +936,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                           fontSize: '14px',
                         }}
                       >
-                        <div>
+                        <div style={{ flex: 1 }}>
                           <div style={{ fontWeight: 700 }}>
                             {formatDateShort(item.date)} → {formatDateShort(expiry)}
                           </div>
@@ -932,9 +944,26 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                             Duration: {item.durationValue} {item.durationUnit.toLowerCase()}
                           </div>
                         </div>
-                        <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                          {item.mileage > 0 ? formatDistance(item.mileage) : '—'}
-                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                          <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+                            {item.mileage > 0 ? formatDistance(item.mileage) : '—'}
+                          </span>
+                          {uid && (
+                            <SubpageRowActions
+                              editTitle="Edit Inspection"
+                              deleteTitle="Delete Inspection"
+                              onEdit={() => {
+                                setShowAddSubEntry(false);
+                                setEditingInspection(item);
+                              }}
+                              onDelete={async () => {
+                                if (!window.confirm(`Delete inspection (${formatDateShort(item.date)})?`)) return;
+                                await deleteInspection(uid, selectedCar.id, item.id);
+                                refetch();
+                              }}
+                            />
+                          )}
+                        </div>
                       </div>
                     );
                   })}
@@ -962,15 +991,32 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                           fontSize: '14px',
                         }}
                       >
-                        <div>
+                        <div style={{ flex: 1 }}>
                           <div style={{ fontWeight: 700 }}>{item.provider || 'Insurance Policy'}</div>
                           <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
                             {formatDateShort(item.date)} → {formatDateShort(expiry)}
                           </div>
                         </div>
-                        <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                          {item.durationValue} {item.durationUnit.toLowerCase()}
-                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                          <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+                            {item.durationValue} {item.durationUnit.toLowerCase()}
+                          </span>
+                          {uid && (
+                            <SubpageRowActions
+                              editTitle="Edit Insurance"
+                              deleteTitle="Delete Insurance"
+                              onEdit={() => {
+                                setShowAddSubEntry(false);
+                                setEditingInsurance(item);
+                              }}
+                              onDelete={async () => {
+                                if (!window.confirm(`Delete ${item.provider || 'Insurance Policy'}?`)) return;
+                                await deleteInsurance(uid, selectedCar.id, item.id);
+                                refetch();
+                              }}
+                            />
+                          )}
+                        </div>
                       </div>
                     );
                   })}
@@ -998,15 +1044,32 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                           fontSize: '14px',
                         }}
                       >
-                        <div>
+                        <div style={{ flex: 1 }}>
                           <div style={{ fontWeight: 700 }}>{item.country || 'Vignette'}</div>
                           <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
                             {formatDateShort(item.date)} → {formatDateShort(expiry)}
                           </div>
                         </div>
-                        <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                          {item.durationValue} {item.durationUnit.toLowerCase()}
-                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                          <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+                            {item.durationValue} {item.durationUnit.toLowerCase()}
+                          </span>
+                          {uid && (
+                            <SubpageRowActions
+                              editTitle="Edit Vignette"
+                              deleteTitle="Delete Vignette"
+                              onEdit={() => {
+                                setShowAddSubEntry(false);
+                                setEditingVignette(item);
+                              }}
+                              onDelete={async () => {
+                                if (!window.confirm(`Delete ${item.country || 'Vignette'}?`)) return;
+                                await deleteVignette(uid, selectedCar.id, item.id);
+                                refetch();
+                              }}
+                            />
+                          )}
+                        </div>
                       </div>
                     );
                   })}
@@ -1108,53 +1171,19 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                             </div>
                           )}
                           {uid && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setShowAddSubEntry(false);
-                                  setEditingFuel(log);
-                                }}
-                                title="Edit Fuel Log"
-                                style={{
-                                  width: '32px',
-                                  height: '32px',
-                                  borderRadius: '50%',
-                                  border: 'none',
-                                  backgroundColor: 'var(--accent-bright)',
-                                  color: '#ffffff',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                <Pencil size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  if (!window.confirm(`Delete ${formatVolume(Number(log.liters.toFixed(2)))} (${formatDistance(log.km)})?`)) return;
-                                  await deleteFuelLog(uid, selectedCar.id, log.id);
-                                  refetch();
-                                }}
-                                title="Delete Fuel Log"
-                                style={{
-                                  width: '32px',
-                                  height: '32px',
-                                  borderRadius: '50%',
-                                  border: 'none',
-                                  backgroundColor: 'var(--danger-solid)',
-                                  color: '#ffffff',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
+                            <SubpageRowActions
+                              editTitle="Edit Fuel Log"
+                              deleteTitle="Delete Fuel Log"
+                              onEdit={() => {
+                                setShowAddSubEntry(false);
+                                setEditingFuel(log);
+                              }}
+                              onDelete={async () => {
+                                if (!window.confirm(`Delete ${formatVolume(Number(log.liters.toFixed(2)))} (${formatDistance(log.km)})?`)) return;
+                                await deleteFuelLog(uid, selectedCar.id, log.id);
+                                refetch();
+                              }}
+                            />
                           )}
                         </div>
                       </div>
@@ -1183,7 +1212,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                         fontSize: '14px',
                       }}
                     >
-                      <div>
+                      <div style={{ flex: 1 }}>
                         <div style={{ fontWeight: 700 }}>{log.category || 'General'}</div>
                         {log.description && (
                           <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '3px' }}>
@@ -1194,9 +1223,26 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                           {formatDateShort(log.date)}
                         </div>
                       </div>
-                      <span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                        {log.km > 0 ? formatDistance(log.km) : '—'}
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                        <span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                          {log.km > 0 ? formatDistance(log.km) : '—'}
+                        </span>
+                        {uid && (
+                          <SubpageRowActions
+                            editTitle="Edit Service Log"
+                            deleteTitle="Delete Service Log"
+                            onEdit={() => {
+                              setShowAddSubEntry(false);
+                              setEditingMaintenance(log);
+                            }}
+                            onDelete={async () => {
+                              if (!window.confirm(`Delete ${log.category || 'Service Log'} (${formatDateShort(log.date)})?`)) return;
+                              await deleteMaintenanceLog(uid, selectedCar.id, log.id);
+                              refetch();
+                            }}
+                          />
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1222,7 +1268,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                         fontSize: '14px',
                       }}
                     >
-                      <div>
+                      <div style={{ flex: 1 }}>
                         <div style={{ fontWeight: 700 }}>
                           {tire.brand || 'Tires'} · {tire.season}
                         </div>
@@ -1231,20 +1277,37 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                           {tire.dotWeek && tire.dotYear ? ` · DOT ${tire.dotWeek}/${tire.dotYear}` : ''}
                         </div>
                       </div>
-                      {tire.isActive && (
-                        <span
-                          style={{
-                            padding: '3px 9px',
-                            borderRadius: '6px',
-                            backgroundColor: 'var(--bg-badge)',
-                            color: 'var(--accent-text)',
-                            fontSize: '12px',
-                            fontWeight: 700,
-                          }}
-                        >
-                          {t('active')}
-                        </span>
-                      )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                        {tire.isActive && (
+                          <span
+                            style={{
+                              padding: '3px 9px',
+                              borderRadius: '6px',
+                              backgroundColor: 'var(--bg-badge)',
+                              color: 'var(--accent-text)',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                            }}
+                          >
+                            {t('active')}
+                          </span>
+                        )}
+                        {uid && (
+                          <SubpageRowActions
+                            editTitle="Edit Tire Set"
+                            deleteTitle="Delete Tire Set"
+                            onEdit={() => {
+                              setShowAddSubEntry(false);
+                              setEditingTire(tire);
+                            }}
+                            onDelete={async () => {
+                              if (!window.confirm(`Delete ${tire.brand || 'Tires'} (${tire.season})?`)) return;
+                              await deleteTireSet(uid, selectedCar.id, tire.id);
+                              refetch();
+                            }}
+                          />
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1528,6 +1591,61 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+function SubpageRowActions({
+  editTitle,
+  deleteTitle,
+  onEdit,
+  onDelete,
+}: {
+  editTitle: string;
+  deleteTitle: string;
+  onEdit: () => void;
+  onDelete: () => void | Promise<void>;
+}) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+      <button
+        type="button"
+        onClick={onEdit}
+        title={editTitle}
+        style={{
+          width: '32px',
+          height: '32px',
+          borderRadius: '50%',
+          border: 'none',
+          backgroundColor: 'var(--accent-bright)',
+          color: '#ffffff',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+        }}
+      >
+        <Pencil size={14} />
+      </button>
+      <button
+        type="button"
+        onClick={onDelete}
+        title={deleteTitle}
+        style={{
+          width: '32px',
+          height: '32px',
+          borderRadius: '50%',
+          border: 'none',
+          backgroundColor: 'var(--danger-solid)',
+          color: '#ffffff',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+        }}
+      >
+        <Trash2 size={14} />
+      </button>
     </div>
   );
 }

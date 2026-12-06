@@ -525,6 +525,30 @@ export async function addInspection(
   });
 }
 
+export async function updateInspection(
+  uid: string,
+  carId: string,
+  logId: string,
+  entry: { date: Date; mileage: number; durationValue: number; durationUnit: DurationUnit; mileageLogId?: string }
+): Promise<void> {
+  await setDoc(doc(db, 'users', uid, 'cars', carId, 'inspections', logId), {
+    id: logId,
+    date: Timestamp.fromDate(entry.date),
+    mileage: entry.mileage,
+    durationValue: entry.durationValue,
+    durationUnit: entry.durationUnit,
+    mileageLogId: entry.mileageLogId ?? '',
+  });
+}
+
+export async function deleteInspection(
+  uid: string,
+  carId: string,
+  logId: string
+): Promise<void> {
+  await deleteDoc(doc(db, 'users', uid, 'cars', carId, 'inspections', logId));
+}
+
 export async function addInsurance(
   uid: string,
   carId: string,
@@ -540,6 +564,29 @@ export async function addInsurance(
   });
 }
 
+export async function updateInsurance(
+  uid: string,
+  carId: string,
+  logId: string,
+  entry: { date: Date; durationValue: number; durationUnit: DurationUnit; provider: string }
+): Promise<void> {
+  await setDoc(doc(db, 'users', uid, 'cars', carId, 'insurances', logId), {
+    id: logId,
+    date: Timestamp.fromDate(entry.date),
+    durationValue: entry.durationValue,
+    durationUnit: entry.durationUnit,
+    provider: entry.provider.trim(),
+  });
+}
+
+export async function deleteInsurance(
+  uid: string,
+  carId: string,
+  logId: string
+): Promise<void> {
+  await deleteDoc(doc(db, 'users', uid, 'cars', carId, 'insurances', logId));
+}
+
 export async function addVignette(
   uid: string,
   carId: string,
@@ -553,6 +600,29 @@ export async function addVignette(
     durationUnit: entry.durationUnit,
     country: entry.country.trim(),
   });
+}
+
+export async function updateVignette(
+  uid: string,
+  carId: string,
+  logId: string,
+  entry: { date: Date; durationValue: number; durationUnit: DurationUnit; country: string }
+): Promise<void> {
+  await setDoc(doc(db, 'users', uid, 'cars', carId, 'vignettes', logId), {
+    id: logId,
+    date: Timestamp.fromDate(entry.date),
+    durationValue: entry.durationValue,
+    durationUnit: entry.durationUnit,
+    country: entry.country.trim(),
+  });
+}
+
+export async function deleteVignette(
+  uid: string,
+  carId: string,
+  logId: string
+): Promise<void> {
+  await deleteDoc(doc(db, 'users', uid, 'cars', carId, 'vignettes', logId));
 }
 
 export async function addFuelLog(
@@ -611,6 +681,30 @@ export async function addMaintenanceLog(
   });
 }
 
+export async function updateMaintenanceLog(
+  uid: string,
+  carId: string,
+  logId: string,
+  entry: { date: Date; km: number; category: string; description: string; mileageLogId?: string }
+): Promise<void> {
+  await setDoc(doc(db, 'users', uid, 'cars', carId, 'maintenance_logs', logId), {
+    id: logId,
+    date: Timestamp.fromDate(entry.date),
+    km: entry.km,
+    category: entry.category.trim() || 'General',
+    description: entry.description.trim(),
+    mileageLogId: entry.mileageLogId ?? '',
+  });
+}
+
+export async function deleteMaintenanceLog(
+  uid: string,
+  carId: string,
+  logId: string
+): Promise<void> {
+  await deleteDoc(doc(db, 'users', uid, 'cars', carId, 'maintenance_logs', logId));
+}
+
 export async function addTireSet(
   uid: string,
   carId: string,
@@ -637,6 +731,42 @@ export async function addTireSet(
     dotYear: entry.dotYear,
     isActive: entry.isActive,
   });
+}
+
+export async function updateTireSet(
+  uid: string,
+  carId: string,
+  tireId: string,
+  entry: {
+    season: string;
+    brand: string;
+    width: number;
+    ratio: number;
+    diameter: number;
+    dotWeek: number | null;
+    dotYear: number | null;
+    isActive: boolean;
+  }
+): Promise<void> {
+  await setDoc(doc(db, 'users', uid, 'cars', carId, 'tire_sets', tireId), {
+    id: tireId,
+    season: entry.season,
+    brand: entry.brand.trim(),
+    width: entry.width,
+    ratio: entry.ratio,
+    diameter: entry.diameter,
+    dotWeek: entry.dotWeek,
+    dotYear: entry.dotYear,
+    isActive: entry.isActive,
+  });
+}
+
+export async function deleteTireSet(
+  uid: string,
+  carId: string,
+  tireId: string
+): Promise<void> {
+  await deleteDoc(doc(db, 'users', uid, 'cars', carId, 'tire_sets', tireId));
 }
 
 export async function addDiagnosisMessage(
