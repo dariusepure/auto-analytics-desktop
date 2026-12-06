@@ -73,6 +73,7 @@ import { getServiceOperationLabel } from '../data/carOptions';
 import { calculateFuelConsumption } from '../utils/fuelConsumption';
 import AddEditCarForm from './AddEditCarForm';
 import CarSubpageAddForm, { type AddableSubPage } from './CarSubpageAddForm';
+import ConfirmDialog from './ConfirmDialog';
 import MileageChart from './MileageChart';
 import VirtualMechanicChat from './VirtualMechanicChat';
 
@@ -226,15 +227,16 @@ function Chip({ icon, label }: { icon: React.ReactNode; label: string }) {
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: '5px',
+        gap: '4px',
         backgroundColor: 'var(--bg-pill)',
         color: 'var(--text-secondary)',
         border: '1px solid var(--border-color)',
         borderRadius: '8px',
-        padding: '4px 9px',
-        fontSize: '12px',
+        padding: '4px 7px',
+        fontSize: '11.5px',
         fontWeight: 600,
         whiteSpace: 'nowrap',
+        minWidth: 0,
       }}
     >
       {icon}
@@ -332,6 +334,10 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
   const [editingFuel, setEditingFuel] = useState<FuelLog | null>(null);
   const [editingMaintenance, setEditingMaintenance] = useState<MaintenanceLog | null>(null);
   const [editingTire, setEditingTire] = useState<TireSet | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    message: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   const clearEditingStates = () => {
     setEditingMileage(null);
@@ -375,16 +381,19 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
     selectedCar?.id ?? null
   );
 
-  const handleDeleteCar = async (e: React.MouseEvent, car: Car) => {
+  const handleDeleteCar = (e: React.MouseEvent, car: Car) => {
     e.stopPropagation();
     if (!uid) return;
-    const confirmed = window.confirm(`Delete ${getCarDisplayName(car)}?`);
-    if (!confirmed) return;
-    await deleteCar(uid, car.id);
-    if (selectedCar?.id === car.id) {
-      setSelectedCar(null);
-      setActiveSubPage('technical_sheet');
-    }
+    setPendingConfirm({
+      message: `Delete ${getCarDisplayName(car)}?`,
+      onConfirm: async () => {
+        await deleteCar(uid, car.id);
+        if (selectedCar?.id === car.id) {
+          setSelectedCar(null);
+          setActiveSubPage('technical_sheet');
+        }
+      },
+    });
   };
 
   const filteredCars = useMemo(() => {
@@ -903,10 +912,14 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                               setShowAddSubEntry(false);
                               setEditingMileage(log);
                             }}
-                            onDelete={async () => {
-                              if (!window.confirm(`Delete ${formatDistance(log.km)}?`)) return;
-                              await deleteMileageLog(uid, selectedCar.id, log.id);
-                              refetch();
+                            onDelete={() => {
+                              setPendingConfirm({
+                                message: `Delete ${formatDistance(log.km)}?`,
+                                onConfirm: async () => {
+                                  await deleteMileageLog(uid, selectedCar.id, log.id);
+                                  refetch();
+                                },
+                              });
                             }}
                           />
                         )}
@@ -957,10 +970,14 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                                 setShowAddSubEntry(false);
                                 setEditingInspection(item);
                               }}
-                              onDelete={async () => {
-                                if (!window.confirm(`Delete inspection (${formatDateShort(item.date)})?`)) return;
-                                await deleteInspection(uid, selectedCar.id, item.id);
-                                refetch();
+                              onDelete={() => {
+                                setPendingConfirm({
+                                  message: `Delete inspection (${formatDateShort(item.date)})?`,
+                                  onConfirm: async () => {
+                                    await deleteInspection(uid, selectedCar.id, item.id);
+                                    refetch();
+                                  },
+                                });
                               }}
                             />
                           )}
@@ -1010,10 +1027,14 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                                 setShowAddSubEntry(false);
                                 setEditingInsurance(item);
                               }}
-                              onDelete={async () => {
-                                if (!window.confirm(`Delete ${item.provider || 'Insurance Policy'}?`)) return;
-                                await deleteInsurance(uid, selectedCar.id, item.id);
-                                refetch();
+                              onDelete={() => {
+                                setPendingConfirm({
+                                  message: `Delete ${item.provider || 'Insurance Policy'}?`,
+                                  onConfirm: async () => {
+                                    await deleteInsurance(uid, selectedCar.id, item.id);
+                                    refetch();
+                                  },
+                                });
                               }}
                             />
                           )}
@@ -1063,10 +1084,14 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                                 setShowAddSubEntry(false);
                                 setEditingVignette(item);
                               }}
-                              onDelete={async () => {
-                                if (!window.confirm(`Delete ${item.country || 'Vignette'}?`)) return;
-                                await deleteVignette(uid, selectedCar.id, item.id);
-                                refetch();
+                              onDelete={() => {
+                                setPendingConfirm({
+                                  message: `Delete ${item.country || 'Vignette'}?`,
+                                  onConfirm: async () => {
+                                    await deleteVignette(uid, selectedCar.id, item.id);
+                                    refetch();
+                                  },
+                                });
                               }}
                             />
                           )}
@@ -1179,10 +1204,14 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                                 setShowAddSubEntry(false);
                                 setEditingFuel(log);
                               }}
-                              onDelete={async () => {
-                                if (!window.confirm(`Delete ${formatVolume(Number(log.liters.toFixed(2)))} (${formatDistance(log.km)})?`)) return;
-                                await deleteFuelLog(uid, selectedCar.id, log.id);
-                                refetch();
+                              onDelete={() => {
+                                setPendingConfirm({
+                                  message: `Delete ${formatVolume(Number(log.liters.toFixed(2)))} (${formatDistance(log.km)})?`,
+                                  onConfirm: async () => {
+                                    await deleteFuelLog(uid, selectedCar.id, log.id);
+                                    refetch();
+                                  },
+                                });
                               }}
                             />
                           )}
@@ -1236,10 +1265,14 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                               setShowAddSubEntry(false);
                               setEditingMaintenance(log);
                             }}
-                            onDelete={async () => {
-                              if (!window.confirm(`Delete ${log.category || 'Service Log'} (${formatDateShort(log.date)})?`)) return;
-                              await deleteMaintenanceLog(uid, selectedCar.id, log.id);
-                              refetch();
+                            onDelete={() => {
+                              setPendingConfirm({
+                                message: `Delete ${getServiceOperationLabel(log.category || 'General', language)} (${formatDateShort(log.date)})?`,
+                                onConfirm: async () => {
+                                  await deleteMaintenanceLog(uid, selectedCar.id, log.id);
+                                  refetch();
+                                },
+                              });
                             }}
                           />
                         )}
@@ -1301,10 +1334,14 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                               setShowAddSubEntry(false);
                               setEditingTire(tire);
                             }}
-                            onDelete={async () => {
-                              if (!window.confirm(`Delete ${tire.brand || 'Tires'} (${tire.season})?`)) return;
-                              await deleteTireSet(uid, selectedCar.id, tire.id);
-                              refetch();
+                            onDelete={() => {
+                              setPendingConfirm({
+                                message: `Delete ${tire.brand || 'Tires'} (${tire.season})?`,
+                                onConfirm: async () => {
+                                  await deleteTireSet(uid, selectedCar.id, tire.id);
+                                  refetch();
+                                },
+                              });
                             }}
                           />
                         )}
@@ -1327,6 +1364,17 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
             </div>
           </div>
         </div>
+
+        <ConfirmDialog
+          open={pendingConfirm !== null}
+          message={pendingConfirm?.message ?? ''}
+          onConfirm={async () => {
+            const action = pendingConfirm?.onConfirm;
+            setPendingConfirm(null);
+            if (action) await action();
+          }}
+          onCancel={() => setPendingConfirm(null)}
+        />
       </div>
     );
   }
@@ -1471,9 +1519,6 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
         >
           {filteredCars.map((car) => {
             const displayName = getCarDisplayName(car);
-            const subtitle = car.licensePlate
-              ? `${car.plateCountry ? `${car.plateCountry} · ` : ''}${car.licensePlate}`
-              : '';
 
             return (
               <div
@@ -1512,11 +1557,6 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                       >
                         {displayName}
                       </h3>
-                      {subtitle && (
-                        <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
-                          {subtitle}
-                        </p>
-                      )}
                     </div>
                   </div>
 
@@ -1570,7 +1610,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                 </div>
 
                 {/* Spec Chips */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'flex', flexWrap: 'nowrap', gap: '6px', overflow: 'hidden' }}>
                   {car.year > 0 && (
                     <Chip icon={<Calendar size={12} color="var(--accent-text)" />} label={String(car.year)} />
                   )}
@@ -1592,6 +1632,17 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingConfirm !== null}
+        message={pendingConfirm?.message ?? ''}
+        onConfirm={async () => {
+          const action = pendingConfirm?.onConfirm;
+          setPendingConfirm(null);
+          if (action) await action();
+        }}
+        onCancel={() => setPendingConfirm(null)}
+      />
     </div>
   );
 }

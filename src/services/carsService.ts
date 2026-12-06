@@ -39,6 +39,11 @@ function readNumber(data: DocumentData, keys: string[], fallback = 0): number {
   for (const key of keys) {
     const val = data[key];
     if (typeof val === 'number' && !Number.isNaN(val)) return val;
+    if (val instanceof Timestamp) return val.toMillis();
+    if (val instanceof Date) return val.getTime();
+    if (val && typeof val === 'object' && typeof (val as { toMillis?: unknown }).toMillis === 'function') {
+      return (val as { toMillis: () => number }).toMillis();
+    }
     if (typeof val === 'string' && val.trim() !== '') {
       const parsed = Number(val);
       if (!Number.isNaN(parsed)) return parsed;
@@ -362,7 +367,7 @@ export function useCarDetails(uid: string | null, carId: string | null) {
               id: d.id,
               text: readString(data, ['text']),
               isUser: readBoolean(data, ['isUser', 'is_user'], false),
-              timestamp: readNumber(data, ['timestamp'], Date.now()),
+              timestamp: readNumber(data, ['timestamp'], 0),
             };
           })
           .sort((a, b) => a.timestamp - b.timestamp);

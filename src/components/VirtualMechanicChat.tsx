@@ -6,6 +6,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
 import { addDiagnosisMessage, clearDiagnosisMessages } from '../services/carsService';
 import { askGemini, type GeminiChatMessage } from '../services/geminiService';
+import ConfirmDialog from './ConfirmDialog';
 
 interface VirtualMechanicChatProps {
   uid: string | null;
@@ -15,15 +16,35 @@ interface VirtualMechanicChatProps {
   onMessagesChanged?: () => void;
 }
 
+function renderInlineBold(line: string) {
+  const parts = line.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 function FormattedText({ text }: { text: string }) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  const lines = text.split('\n');
   return (
     <>
-      {parts.map((part, idx) => {
-        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-          return <strong key={idx}>{part.slice(2, -2)}</strong>;
-        }
-        return <span key={idx}>{part}</span>;
+      {lines.map((line, lineIdx) => {
+        const headingMatch = line.match(/^\s{0,3}#{1,6}\s+(.*)$/);
+        const content = headingMatch ? (
+          <strong style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+            {renderInlineBold(headingMatch[1])}
+          </strong>
+        ) : (
+          renderInlineBold(line)
+        );
+        return (
+          <span key={lineIdx}>
+            {content}
+            {lineIdx < lines.length - 1 && '\n'}
+          </span>
+        );
       })}
     </>
   );
@@ -45,16 +66,31 @@ export default function VirtualMechanicChat({
   const [sending, setSending] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const feedRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const lastSyncedCarIdRef = useRef<string>(car.id);
 
   useEffect(() => {
-    setMessages(
-      initialMessages.map((m) => ({ role: m.isUser ? 'user' : 'assistant', text: m.text }))
-    );
-  }, [car.id, initialMessages]);
+    if (lastSyncedCarIdRef.current !== car.id) {
+      lastSyncedCarIdRef.current = car.id;
+      setMessages(
+        initialMessages.map((m) => ({ role: m.isUser ? 'user' : 'assistant', text: m.text }))
+      );
+      return;
+    }
+    if (!sending && initialMessages.length >= messages.length) {
+      setMessages(
+        initialMessages.map((m) => ({ role: m.isUser ? 'user' : 'assistant', text: m.text }))
+      );
+    }
+  }, [car.id, initialMessages, sending, messages.length]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = feedRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, [messages, sending]);
 
   const sendMessage = async (text: string) => {
@@ -93,12 +129,17 @@ export default function VirtualMechanicChat({
       setError(err?.message || 'Could not reach Virtual Mechanic.');
     } finally {
       setSending(false);
+      requestAnimationFrame(() => inputRef.current?.focus());
     }
   };
 
-  const handleClear = async () => {
+  const handleClear = () => {
     if (messages.length === 0) return;
-    if (!window.confirm('Clear Virtual Mechanic conversation for this car?')) return;
+    setConfirmClearOpen(true);
+  };
+
+  const confirmClear = async () => {
+    setConfirmClearOpen(false);
     setMessages([]);
     if (uid) {
       await clearDiagnosisMessages(uid, car.id);
@@ -187,23 +228,9 @@ export default function VirtualMechanicChat({
         )}
       </div>
 
-      {error && (
-        <div
-          style={{
-            backgroundColor: 'var(--danger-bg)',
-            color: 'var(--danger-text)',
-            border: '1px solid var(--danger-border)',
-            borderRadius: '10px',
-            padding: '10px 12px',
-            fontSize: '12.5px',
-          }}
-        >
-          {error}
-        </div>
-      )}
-
       {/* Conversation Feed */}
       <div
+        ref={feedRef}
         style={{
           backgroundColor: 'var(--bg-input)',
           border: '1px solid var(--border-color)',
@@ -351,8 +378,22 @@ export default function VirtualMechanicChat({
             </div>
           </div>
         )}
-        <div ref={bottomRef} />
       </div>
+
+      {error && (
+        <div
+          style={{
+            backgroundColor: 'var(--danger-bg)',
+            color: 'var(--danger-text)',
+            border: '1px solid var(--danger-border)',
+            borderRadius: '10px',
+            padding: '10px 12px',
+            fontSize: '12.5px',
+          }}
+        >
+          {error}
+        </div>
+      )}
 
       {/* Modern Composer */}
       <form
@@ -371,6 +412,7 @@ export default function VirtualMechanicChat({
         }}
       >
         <input
+          ref={inputRef}
           type="text"
           placeholder={`${t('askAboutPlaceholder')} ${getCarFullName(car)}...`}
           value={input}
@@ -406,6 +448,14 @@ export default function VirtualMechanicChat({
           {t('send')}
         </button>
       </form>
+
+      <ConfirmDialog
+        open={confirmClearOpen}
+        message="Clear Virtual Mechanic conversation for this car?"
+        confirmLabel={t('clear')}
+        onConfirm={confirmClear}
+        onCancel={() => setConfirmClearOpen(false)}
+      />
     </div>
   );
 }

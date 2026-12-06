@@ -451,7 +451,7 @@ function CountrySelectField({
             <>
               <CountryFlag code={selected.code} />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>
-                {mode === 'code' ? `${selected.name} (${selected.code})` : selected.name}
+                {selected.name}
               </span>
             </>
           ) : (
@@ -528,7 +528,7 @@ function CountrySelectField({
                   }}
                 >
                   <CountryFlag code={country.code} />
-                  <span>{mode === 'code' ? `${country.name} (${country.code})` : country.name}</span>
+                  <span>{country.name}</span>
                 </button>
               );
             })}
@@ -922,7 +922,16 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const currentTabIdx = tabOrder.indexOf(activeTab);
 
   return (
-    <form onSubmit={handleSubmit} className="anim-fade-slide" style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '1080px' }}>
+    <form
+      onSubmit={handleSubmit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') {
+          e.preventDefault();
+        }
+      }}
+      className="anim-fade-slide"
+      style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '1080px' }}
+    >
       <input
         ref={photoInputRef}
         type="file"
