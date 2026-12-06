@@ -1,42 +1,55 @@
-# Auto Analytics Pro (Desktop)
-
-**Auto Analytics Pro** is a cross-platform desktop vehicle management and diagnostics application built with **Electron**, **React**, **TypeScript**, **Vite**, and **Firebase**. It syncs in real time with the same Cloud Firestore database and Firebase Remote Config used by the Auto Analytics Android app.
-
----
-
-## Key Features
-
-- **Authentication & Sync**
-  - Email & password sign-in, account registration, password reset, and **Offline Guest Mode**.
-  - **Google Sign-In via Default Browser** using a local Electron loopback OAuth flow.
-- **Vehicle Fleet Management**
-  - Real-time Firestore sync (`users/{uid}/cars`), instant search, and **79 car brand logos**.
-  - Full-featured **Add / Edit Car** split-view form covering *Identity*, *Engine & Transmission*, *Dimensions & Chassis*, and *Safety & Equipment*.
-  - **Import Photo & Import PDF** powered by **Gemini AI** to automatically extract vehicle specs from registration certificates, invoices, or technical sheets.
-- **Ergonomic Desktop Car Details**
-  - **Technical Sheet:** Displays completed vehicle specifications with dedicated field icons.
-  - **Mileage History:** Interactive SVG line/area chart with hover tooltips, tracked distance stats, and log history.
-  - **Inspection, Insurance & Vignette:** Automatic validity and expiration status badges.
-  - **Fuel Consumption, Service History & Tire Management:** Dedicated views with **+ Add** forms synced to Firestore subcollections.
-- **Virtual Mechanic (AI Chat)**
-  - Context-aware AI mechanic per vehicle (using car specs, latest mileage, maintenance, and fuel logs), with persistent chat history stored in Firestore (`diagnosis`) and model/API key managed via **Firebase Remote Config**.
-- **Personalization**
-  - **Dark / Light Mode** with persistent preference.
-  - **Measurement Units:** Switch between **Metric** (`km`, `km/h`, `L/100km`) and **Imperial** (`mi`, `mph`, `mpg`).
-  - **Multi-Language:** Full **English** and **Romanian** UI support.
+# 🏎️ Auto Analytics Pro (Desktop)
+**The Ultimate Desktop Companion for Your Vehicle Management with AI Integration**
 
 ---
 
-## Tech Stack
+## 🌟 Key Features
 
-- **Desktop Runtime:** Electron (`^31.0.0`) & `electron-builder` (`^24.13.3`)
-- **Frontend:** React (`^18.3.1`), TypeScript (`^5.4.5`), React Router (`^7.18.7`), Lucide React (`^0.395.0`)
-- **Build Tool:** Vite (`^5.2.13`) with `vite-plugin-electron`
-- **Backend & AI:** Firebase (`^10.14.1` — Auth, Cloud Firestore, Remote Config, Analytics) & Google Gemini API
+### 🤖 AI-Powered Intelligence
+- **Smart Diagnosis (Virtual Mechanic)**: Persistent chat with an expert AI car mechanic powered by **Google Gemini** and synced with your vehicle's cloud history.
+  - **History Persistence**: Conversations are saved per car in **Cloud Firestore** (`diagnosis`) and kept in chronological order across Desktop and Android.
+  - **Context-Aware**: The AI uses your vehicle's technical specs, latest mileage, recent maintenance, and fuel logs to deliver tailored advice.
+  - **Clean Readable Formatting**: Responses render headings and highlights cleanly without raw Markdown clutter.
+- **AI Document Scanning**: Extract technical specifications directly from vehicle documents (registration certificates, invoices, technical sheets).
+  - **Flexible Input**: Import documents via **Photo** or **PDF** files.
+  - **Manual Data Confirmation**: Review and select which scanned fields (VIN, Make, Model, Year, Engine specs, etc.) to apply before saving.
+
+### 🛠️ Comprehensive Vehicle Management
+- **Exhaustive Technical Profiles**: Organize every vehicle across **Identity**, **Performance**, **Dimensions**, and **Safety**, complete with **79 car brand logos** and clean VIN tracking.
+- **Advanced Search & Sorting**: Instantly filter your fleet by **Make**, **Model**, **License Plate**, **VIN**, or **Fuel Type**, and sort by name, year, or power.
+- **Full CRUD History Submodules**: View, add, edit, and delete records across **Mileage History**, **Inspection**, **Insurance**, **Vignette**, **Fuel Consumption**, **Service History**, and **Tire Management**, backed by non-blocking confirmation dialogs.
+- **Smart Mileage History**: Track odometer progression with an interactive **SVG line/area chart**, hover tooltips, and rollback/future-date validation.
+- **Android-Aligned Fuel & Maintenance**:
+  - **Fuel Consumption**: Uses the same full-tank-to-full-tank algorithm as the Android app, computing per-fill-up consumption, overall average consumption, and total fuel used.
+  - **Service History & Tires**: Includes the full Android catalog of **25 service operations** (localized in EN/RO) and **30 tire brands** plus custom entry support.
+
+### 🔐 Secure Access & Cloud Sync
+- **Real-Time Cloud Firestore Sync**: Shares the exact same **Firebase Firestore** collections (`users/{uid}/cars`) and **Firebase Remote Config** parameters as the Android app.
+- **Modern Authentication**: Sign in with Email/Password or **Google Sign-In** (with account selection), reset passwords, or explore in **Offline Guest Mode**.
+
+### 🌓 Premium UI/UX
+- **Adaptive Desktop Workspace**: Clean Dark & Light themes with persistent preferences and responsive split-view layouts.
+- **Global Unit System**: Full support for **Metric** (`km`, `km/h`, `L/100km`, `L`, `kg`, `mm`) and **Imperial** (`mi`, `mph`, `mpg`, `gal`, `lbs`, `in`) units.
+- **Multi-Language Support**: Full localization for **English** and **Romanian** with persistent user preference storage.
 
 ---
 
-## Getting Started
+## 🛠️ Tech Stack
+
+| Category | Technology |
+| :--- | :--- |
+| **Desktop Runtime** | **Electron 31** & **electron-builder** |
+| **UI Framework** | **React 18** + **TypeScript 5.4** + **Lucide Icons** |
+| **Build Tool** | **Vite 5** (`vite-plugin-electron`) |
+| **Routing** | **React Router 7** |
+| **AI Integration** | **Google Gemini REST API** + **Firebase Remote Config** |
+| **Cloud Backend** | **Firebase** (Authentication, Cloud Firestore, Remote Config, Analytics) |
+| **Charts** | **Custom Interactive SVG Charts** |
+| **Packaging** | **Windows Portable Executable** (cross-platform ready) |
+
+---
+
+## 🚀 Getting Started
 
 1. **Install dependencies:**
    ```bash
@@ -52,12 +65,20 @@
    npm run dev
    ```
 
-4. **Build Windows executable:**
+4. **Build desktop package:**
    ```bash
    npm run build
    ```
-   The packaged output is generated in the `release/` directory.
+   The packaged executable is generated in the `release/` directory.
 
 ---
 
-Developed by [Darius DevWorks](https://dariusdevworks.com)
+## ⚖️ License
+
+Copyright © 2026 **Darius Epure ([Darius DevWorks](https://dariusdevworks.com))**
+
+This project is licensed under the **GNU General Public License v3**.  
+You are free to use, modify, and distribute this software under the terms of the GPL v3, ensuring that all derivative works remain open source under the same license.
+
+---
+*Developed by Darius DevWorks - Empowering drivers with data-driven vehicle maintenance.*
