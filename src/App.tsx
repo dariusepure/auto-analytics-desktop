@@ -7,7 +7,7 @@ import SignUp from './auth/SignUp';
 import ForgotPassword from './auth/ForgotPassword';
 import ProtectedRoute from './auth/ProtectedRoute';
 import { useAuth } from './auth/useAuth';
-import { Car, Settings, LogOut, UserCheck, WifiOff, Sun, Moon, Bell, Shield, Ticket, User, KeyRound, Ruler, Globe } from 'lucide-react';
+import { Car, Settings, LogOut, UserCheck, WifiOff, Sun, Moon, Bell, Shield, Ticket, User, KeyRound, Ruler, Globe, Plus, X, Check } from 'lucide-react';
 import { useCars } from './services/carsService';
 import CarFleet from './components/CarFleet';
 import DevWorksBadge from './components/DevWorksBadge';
@@ -75,6 +75,51 @@ function DashboardLayout() {
   const { cars, loading: carsLoading, error: carsError } = useCars(
     isGuest ? null : currentUser?.uid ?? null
   );
+  const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
+  const [showQuickPicker, setShowQuickPicker] = useState(false);
+  const pinnedStorageKey = `pinned_quick_cars_${isGuest ? 'guest' : currentUser?.uid ?? 'guest'}`;
+  const [pinnedCarIds, setPinnedCarIds] = useState<string[] | null>(() => {
+    try {
+      const raw = window.localStorage.getItem(pinnedStorageKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(pinnedStorageKey);
+      if (!raw) {
+        setPinnedCarIds(null);
+      } else {
+        const parsed = JSON.parse(raw);
+        setPinnedCarIds(Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : null);
+      }
+    } catch {
+      setPinnedCarIds(null);
+    }
+  }, [pinnedStorageKey]);
+
+  const quickCars =
+    pinnedCarIds !== null
+      ? cars.filter((c) => pinnedCarIds.includes(c.id))
+      : cars.slice(0, 4);
+
+  const togglePinnedCar = (carId: string) => {
+    const baseIds = pinnedCarIds !== null ? pinnedCarIds : cars.slice(0, 4).map((c) => c.id);
+    const nextIds = baseIds.includes(carId)
+      ? baseIds.filter((id) => id !== carId)
+      : [...baseIds, carId];
+    setPinnedCarIds(nextIds);
+    try {
+      window.localStorage.setItem(pinnedStorageKey, JSON.stringify(nextIds));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -111,7 +156,10 @@ function DashboardLayout() {
 
         <nav style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
           <button
-            onClick={() => setActiveTab('dashboard')}
+            onClick={() => {
+              setActiveTab('dashboard');
+              setSelectedCarId(null);
+            }}
             style={{
               padding: '12px 16px',
               textAlign: 'left',
@@ -147,10 +195,139 @@ function DashboardLayout() {
           >
             <Settings size={18} /> {t('navSettings')}
           </button>
+
+          {/* Quick Vehicle List */}
+          {cars.length > 0 && (
+            <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '5px', overflowY: 'auto' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  {language === 'ro' ? 'Acces Rapid' : 'Quick Access'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowQuickPicker(true)}
+                  title={language === 'ro' ? 'Alege mașini în lista rapidă' : 'Customize quick list'}
+                  style={{
+                    width: '22px',
+                    height: '22px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--border-color)',
+                    backgroundColor: 'var(--bg-app)',
+                    color: 'var(--accent-text)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  <Plus size={13} />
+                </button>
+              </div>
+              {quickCars.length === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setShowQuickPicker(true)}
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: '8px',
+                    border: '1px dashed var(--border-strong)',
+                    backgroundColor: 'transparent',
+                    color: 'var(--text-muted)',
+                    fontSize: '12px',
+                    cursor: 'pointer',
+                    textAlign: 'center',
+                  }}
+                >
+                  {language === 'ro' ? '+ Adaugă mașini' : '+ Add vehicles'}
+                </button>
+              ) : (
+                quickCars.map((car) => {
+                  const isActiveCar = activeTab === 'dashboard' && selectedCarId === car.id;
+                  return (
+                    <button
+                      key={car.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('dashboard');
+                        setSelectedCarId(car.id);
+                      }}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: `1px solid ${isActiveCar ? 'var(--accent-bright)' : 'var(--border-color)'}`,
+                        backgroundColor: isActiveCar ? 'var(--bg-card-soft)' : 'var(--bg-app)',
+                        color: isActiveCar ? 'var(--accent-text)' : 'var(--text-primary)',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '6px',
+                      }}
+                    >
+                      <span style={{ fontSize: '12.5px', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {car.make} {car.model}
+                      </span>
+                      {car.year > 0 && (
+                        <span style={{ fontSize: '11px', color: 'var(--text-muted)', flexShrink: 0 }}>
+                          {car.year}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
         </nav>
 
-        {/* Theme Toggle & User Info & Logout */}
-        <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '16px' }}>
+        {/* Quick Controls + Theme Toggle + User Info + Logout */}
+        <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginBottom: '8px' }}>
+            <button
+              type="button"
+              onClick={() => setLanguage(language === 'en' ? 'ro' : 'en')}
+              style={{
+                padding: '7px 8px',
+                backgroundColor: 'var(--bg-app)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-color)',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                fontWeight: 600,
+                fontSize: '12px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '5px',
+              }}
+            >
+              <Globe size={13} color="var(--accent-bright)" />
+              {language === 'en' ? 'EN' : 'RO'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setUnitSystem(unitSystem === 'metric' ? 'imperial' : 'metric')}
+              style={{
+                padding: '7px 8px',
+                backgroundColor: 'var(--bg-app)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-color)',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                fontWeight: 600,
+                fontSize: '12px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '5px',
+              }}
+            >
+              <Ruler size={13} color="var(--accent-bright)" />
+              {unitSystem === 'metric' ? 'km / L' : 'mi / gal'}
+            </button>
+          </div>
           <button
             onClick={toggleTheme}
             style={{
@@ -236,6 +413,8 @@ function DashboardLayout() {
               loading={carsLoading}
               error={carsError}
               isGuest={isGuest}
+              selectedCarId={selectedCarId}
+              onSelectCarId={setSelectedCarId}
             />
           </section>
         )}
@@ -600,6 +779,126 @@ function DashboardLayout() {
         )}
         </div>
       </main>
+
+      {showQuickPicker && (
+        <div
+          onClick={() => setShowQuickPicker(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(2, 6, 23, 0.7)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '20px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="anim-scale-in"
+            style={{
+              width: '100%',
+              maxWidth: '420px',
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border-strong)',
+              borderRadius: '18px',
+              padding: '18px 20px',
+              boxShadow: 'var(--card-shadow)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+              maxHeight: '80vh',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>
+                {language === 'ro' ? 'Alege mașini pentru Acces Rapid' : 'Choose Quick Access Vehicles'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowQuickPicker(false)}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', overflowY: 'auto' }}>
+              {cars.map((car) => {
+                const isPinned = quickCars.some((q) => q.id === car.id);
+                return (
+                  <button
+                    key={car.id}
+                    type="button"
+                    onClick={() => togglePinnedCar(car.id)}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      border: `1px solid ${isPinned ? 'var(--accent-bright)' : 'var(--border-color)'}`,
+                      backgroundColor: isPinned ? 'var(--bg-card-soft)' : 'var(--bg-input)',
+                      color: 'var(--text-primary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: '13.5px', fontWeight: 700 }}>
+                        {car.make} {car.model}
+                      </div>
+                      {car.year > 0 && (
+                        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                          {car.year}
+                        </div>
+                      )}
+                    </div>
+                    <div
+                      style={{
+                        width: '20px',
+                        height: '20px',
+                        borderRadius: '6px',
+                        border: `1px solid ${isPinned ? 'var(--accent-bright)' : 'var(--border-strong)'}`,
+                        backgroundColor: isPinned ? 'var(--accent-bright)' : 'transparent',
+                        color: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {isPinned && <Check size={13} />}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                onClick={() => setShowQuickPicker(false)}
+                style={{
+                  padding: '8px 18px',
+                  borderRadius: '9999px',
+                  border: 'none',
+                  backgroundColor: 'var(--accent)',
+                  color: '#ffffff',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {language === 'ro' ? 'Gata' : 'Done'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

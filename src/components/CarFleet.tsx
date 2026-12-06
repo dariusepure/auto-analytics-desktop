@@ -85,6 +85,8 @@ interface CarFleetProps {
   loading: boolean;
   error: string | null;
   isGuest: boolean;
+  selectedCarId?: string | null;
+  onSelectCarId?: (carId: string | null) => void;
 }
 
 type DetailSubPage =
@@ -325,8 +327,25 @@ function CarDetailNavItem({
   );
 }
 
-export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFleetProps) {
-  const [selectedCar, setSelectedCar] = useState<Car | null>(null);
+export default function CarFleet({
+  uid,
+  cars,
+  loading,
+  error,
+  isGuest,
+  selectedCarId,
+  onSelectCarId,
+}: CarFleetProps) {
+  const [internalSelectedCarId, setInternalSelectedCarId] = useState<string | null>(null);
+  const resolvedSelectedId = selectedCarId !== undefined ? selectedCarId : internalSelectedCarId;
+  const selectedCar = cars.find((c) => c.id === resolvedSelectedId) ?? null;
+  const setSelectedCar = (car: Car | null) => {
+    if (onSelectCarId) {
+      onSelectCarId(car?.id ?? null);
+    } else {
+      setInternalSelectedCarId(car?.id ?? null);
+    }
+  };
   const [activeSubPage, setActiveSubPage] = useState<DetailSubPage>('technical_sheet');
   const [showAddSubEntry, setShowAddSubEntry] = useState(false);
   const [editingMileage, setEditingMileage] = useState<MileageLog | null>(null);
@@ -959,7 +978,12 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
               details.inspections.length === 0 ? (
                 <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>{t('noInspections')}</div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <ExpirySummaryCards
+                    latest={details.inspections[0]}
+                    totalCount={details.inspections.length}
+                  />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {details.inspections.map((item) => {
                     const expiry = computeExpiryDate(item.date, item.durationValue, item.durationUnit);
                     return (
@@ -1010,6 +1034,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                       </div>
                     );
                   })}
+                  </div>
                 </div>
               )
             )}
@@ -1018,7 +1043,12 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
               details.insurances.length === 0 ? (
                 <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>{t('noInsurances')}</div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <ExpirySummaryCards
+                    latest={details.insurances[0]}
+                    totalCount={details.insurances.length}
+                  />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {details.insurances.map((item) => {
                     const expiry = computeExpiryDate(item.date, item.durationValue, item.durationUnit);
                     return (
@@ -1067,6 +1097,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                       </div>
                     );
                   })}
+                  </div>
                 </div>
               )
             )}
@@ -1075,7 +1106,12 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
               details.vignettes.length === 0 ? (
                 <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>{t('noVignettes')}</div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <ExpirySummaryCards
+                    latest={details.vignettes[0]}
+                    totalCount={details.vignettes.length}
+                  />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {details.vignettes.map((item) => {
                     const expiry = computeExpiryDate(item.date, item.durationValue, item.durationUnit);
                     return (
@@ -1124,6 +1160,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                       </div>
                     );
                   })}
+                  </div>
                 </div>
               )
             )}
@@ -1312,7 +1349,9 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
               details.tireSets.length === 0 ? (
                 <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>{t('noTireSets')}</div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <TireSummaryCards tireSets={details.tireSets} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {details.tireSets.map((tire) => (
                     <div
                       key={tire.id}
@@ -1373,6 +1412,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                       </div>
                     </div>
                   ))}
+                  </div>
                 </div>
               )
             )}
@@ -1740,6 +1780,113 @@ function SubpageRowActions({
       >
         <Trash2 size={14} />
       </button>
+    </div>
+  );
+}
+
+function ExpirySummaryCards({
+  latest,
+  totalCount,
+}: {
+  latest: { date: Date; durationValue: number; durationUnit: DurationUnit };
+  totalCount: number;
+}) {
+  const { t } = useLanguage();
+  const expiry = computeExpiryDate(latest.date, latest.durationValue, latest.durationUnit);
+  const diffDays = Math.ceil((expiry.getTime() - Date.now()) / 86_400_000);
+  const isExpired = diffDays < 0;
+
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+      <div
+        style={{
+          backgroundColor: 'var(--bg-input)',
+          border: '1px solid var(--border-color)',
+          borderRadius: '12px',
+          padding: '12px 16px',
+        }}
+      >
+        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+          {t('statusLabel')}
+        </div>
+        <div
+          style={{
+            fontSize: '18px',
+            fontWeight: 700,
+            color: isExpired ? 'var(--danger-text)' : 'var(--accent-text)',
+          }}
+        >
+          {isExpired ? t('expired') : t('active')}
+        </div>
+        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+          {isExpired
+            ? `${Math.abs(diffDays)} ${t('expiredDaysAgo')}`
+            : `${diffDays} ${t('daysLeft')}`}
+        </div>
+      </div>
+      <div
+        style={{
+          backgroundColor: 'var(--bg-input)',
+          border: '1px solid var(--border-color)',
+          borderRadius: '12px',
+          padding: '12px 16px',
+        }}
+      >
+        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+          {t('validUntil')}
+        </div>
+        <div style={{ fontSize: '18px', fontWeight: 700 }}>
+          {formatDateShort(expiry)}
+        </div>
+        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+          {totalCount} {t('records').toLowerCase()}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TireSummaryCards({ tireSets }: { tireSets: TireSet[] }) {
+  const { t } = useLanguage();
+  const activeTire = tireSets.find((set) => set.isActive);
+
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+      <div
+        style={{
+          backgroundColor: 'var(--bg-input)',
+          border: '1px solid var(--border-color)',
+          borderRadius: '12px',
+          padding: '12px 16px',
+        }}
+      >
+        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+          {t('currentlyMounted')}
+        </div>
+        <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--accent-text)' }}>
+          {activeTire ? `${activeTire.brand || 'Tires'} · ${activeTire.season}` : t('noneLabel')}
+        </div>
+        {activeTire && activeTire.width > 0 && (
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+            {activeTire.width}/{activeTire.ratio} R{activeTire.diameter}
+          </div>
+        )}
+      </div>
+      <div
+        style={{
+          backgroundColor: 'var(--bg-input)',
+          border: '1px solid var(--border-color)',
+          borderRadius: '12px',
+          padding: '12px 16px',
+        }}
+      >
+        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+          {t('totalSets')}
+        </div>
+        <div style={{ fontSize: '18px', fontWeight: 700 }}>
+          {tireSets.length}
+        </div>
+      </div>
     </div>
   );
 }

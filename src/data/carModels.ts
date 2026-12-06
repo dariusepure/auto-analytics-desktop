@@ -1,4 +1,4 @@
-﻿export const CAR_MODELS: Record<string, string[]> = {
+export const CAR_MODELS_BY_BRAND: Record<string, string[]> = {
     "ABARTH": ["500", "595", "695", "124 Spider", "Punto", "Ritmo"],
     "ACURA": ["CL", "EL", "ILX", "Integra", "Legend", "MDX", "NSX", "RDX", "RL", "RLX", "RSX", "TL", "TLX", "TSX", "Vigor", "ZDX"],
     "ALFA ROMEO": [
@@ -143,8 +143,7 @@
     "WARTBURG": ["311", "312", "313", "353", "1.3"]
 };
 
-
 export function getModelsForBrand(make: string): string[] {
   const key = make.trim().toUpperCase();
-  return CAR_MODELS[key] ?? [];
+  return CAR_MODELS_BY_BRAND[key] ?? [];
 }

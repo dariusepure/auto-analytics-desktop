@@ -1,7 +1,7 @@
 import { fetchAndActivate, getNumber, getString } from 'firebase/remote-config';
 import { remoteConfig } from '../firebase';
 import { getCarDisplayName, type Car } from '../models/Car';
-import type { CarSubcollectionsData } from '../models/CarDetails';
+import { computeExpiryDate, type CarSubcollectionsData } from '../models/CarDetails';
 
 export interface GeminiRemoteConfig {
   apiKey: string;
@@ -95,6 +95,26 @@ export function buildCarContext(car: Car | null, details?: CarSubcollectionsData
         .map((f) => `${f.liters}L @ ${f.km} km`)
         .join('; ');
       parts.push(`Recent Fuel Logs: ${recentFuel}`);
+    }
+    const activeTire = details.tireSets.find((t) => t.isActive);
+    if (activeTire) {
+      const size = activeTire.width > 0 ? ` ${activeTire.width}/${activeTire.ratio} R${activeTire.diameter}` : '';
+      parts.push(`Active Tires: ${activeTire.brand || 'Unknown'} (${activeTire.season}${size})`);
+    }
+    if (details.inspections.length > 0) {
+      const latestInsp = details.inspections[0];
+      const exp = computeExpiryDate(latestInsp.date, latestInsp.durationValue, latestInsp.durationUnit);
+      parts.push(`Inspection valid until: ${exp.toISOString().slice(0, 10)}`);
+    }
+    if (details.insurances.length > 0) {
+      const latestIns = details.insurances[0];
+      const exp = computeExpiryDate(latestIns.date, latestIns.durationValue, latestIns.durationUnit);
+      parts.push(`Insurance (${latestIns.provider || 'Policy'}) valid until: ${exp.toISOString().slice(0, 10)}`);
+    }
+    if (details.vignettes.length > 0) {
+      const latestVig = details.vignettes[0];
+      const exp = computeExpiryDate(latestVig.date, latestVig.durationValue, latestVig.durationUnit);
+      parts.push(`Vignette (${latestVig.country || 'RO'}) valid until: ${exp.toISOString().slice(0, 10)}`);
     }
   }
 

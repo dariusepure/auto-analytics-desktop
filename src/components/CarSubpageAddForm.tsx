@@ -180,6 +180,24 @@ export default function CarSubpageAddForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const validateMileageAgainstHistory = (targetKm: number, targetDate: Date, ignoreId?: string) => {
+    const targetDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate()).getTime();
+    for (const existing of mileageLogs) {
+      if (ignoreId && existing.id === ignoreId) continue;
+      const existingDay = new Date(
+        existing.date.getFullYear(),
+        existing.date.getMonth(),
+        existing.date.getDate()
+      ).getTime();
+      if (existingDay <= targetDay && targetKm < existing.km) {
+        throw new Error(`${t('mileageRollbackError')} (${formatDistance(existing.km)}).`);
+      }
+      if (existingDay > targetDay && targetKm > existing.km) {
+        throw new Error(`${t('mileageFutureError')} (${formatDistance(existing.km)}).`);
+      }
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -192,27 +210,16 @@ export default function CarSubpageAddForm({
 
       if (subPage === 'mileage_history') {
         if (numKm <= 0) throw new Error(`Please enter a valid distance (${distanceLabel}).`);
-        const targetDay = new Date(parsedDate.getFullYear(), parsedDate.getMonth(), parsedDate.getDate()).getTime();
-        for (const existing of mileageLogs) {
-          if (editingMileage && existing.id === editingMileage.id) continue;
-          const existingDay = new Date(
-            existing.date.getFullYear(),
-            existing.date.getMonth(),
-            existing.date.getDate()
-          ).getTime();
-          if (existingDay <= targetDay && numKm < existing.km) {
-            throw new Error(`${t('mileageRollbackError')} (${formatDistance(existing.km)}).`);
-          }
-          if (existingDay > targetDay && numKm > existing.km) {
-            throw new Error(`${t('mileageFutureError')} (${formatDistance(existing.km)}).`);
-          }
-        }
+        validateMileageAgainstHistory(numKm, parsedDate, editingMileage?.id);
         if (editingMileage) {
           await updateMileageLog(uid, carId, editingMileage.id, { km: numKm, date: parsedDate });
         } else {
           await addMileageLog(uid, carId, { km: numKm, date: parsedDate });
         }
       } else if (subPage === 'inspection') {
+        if (numKm > 0) {
+          validateMileageAgainstHistory(numKm, parsedDate, editingInspection?.mileageLogId || undefined);
+        }
         const entry = {
           date: parsedDate,
           mileage: numKm,
@@ -252,6 +259,9 @@ export default function CarSubpageAddForm({
           await addVignette(uid, carId, entry);
         }
       } else if (subPage === 'fuel_consumption') {
+        if (numKm > 0) {
+          validateMileageAgainstHistory(numKm, parsedDate, editingFuel?.mileageLogId || undefined);
+        }
         const rawVol = Number(liters.replace(',', '.')) || 0;
         if (rawVol <= 0) throw new Error(`Please enter valid ${volumeLabel}.`);
         const canonicalLiters = unitSystem === 'imperial' ? rawVol / 0.264172 : rawVol;
@@ -272,6 +282,9 @@ export default function CarSubpageAddForm({
           });
         }
       } else if (subPage === 'service_history') {
+        if (numKm > 0) {
+          validateMileageAgainstHistory(numKm, parsedDate, editingMaintenance?.mileageLogId || undefined);
+        }
         const entry = {
           date: parsedDate,
           km: numKm,
