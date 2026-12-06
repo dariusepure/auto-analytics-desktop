@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Save, X } from 'lucide-react';
-import type { DurationUnit, MileageLog } from '../models/CarDetails';
+import type { DurationUnit, FuelLog, MileageLog } from '../models/CarDetails';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
 import {
@@ -11,6 +11,7 @@ import {
   addMileageLog,
   addTireSet,
   addVignette,
+  updateFuelLog,
   updateMileageLog,
 } from '../services/carsService';
 
@@ -29,6 +30,7 @@ interface CarSubpageAddFormProps {
   subPage: AddableSubPage;
   mileageLogs?: MileageLog[];
   editingMileage?: MileageLog | null;
+  editingFuel?: FuelLog | null;
   onCancel: () => void;
   onSaved: () => void;
 }
@@ -68,6 +70,7 @@ export default function CarSubpageAddForm({
   subPage,
   mileageLogs = [],
   editingMileage = null,
+  editingFuel = null,
   onCancel,
   onSaved,
 }: CarSubpageAddFormProps) {
@@ -81,10 +84,18 @@ export default function CarSubpageAddForm({
     volumeLabel,
   } = useUnits();
   const [date, setDate] = useState(
-    editingMileage ? editingMileage.date.toISOString().slice(0, 10) : todayIso()
+    editingMileage
+      ? editingMileage.date.toISOString().slice(0, 10)
+      : editingFuel
+        ? editingFuel.date.toISOString().slice(0, 10)
+        : todayIso()
   );
   const [km, setKm] = useState(
-    editingMileage ? String(convertDistance(editingMileage.km)) : ''
+    editingMileage
+      ? String(convertDistance(editingMileage.km))
+      : editingFuel
+        ? String(convertDistance(editingFuel.km))
+        : ''
   );
   const [durationValue, setDurationValue] = useState(
     subPage === 'inspection' ? '1' : subPage === 'insurance' ? '6' : '1'
@@ -94,8 +105,14 @@ export default function CarSubpageAddForm({
   );
   const [provider, setProvider] = useState('');
   const [country, setCountry] = useState('RO');
-  const [liters, setLiters] = useState('');
-  const [isFullTank, setIsFullTank] = useState(true);
+  const [liters, setLiters] = useState(
+    editingFuel
+      ? unitSystem === 'imperial'
+        ? (editingFuel.liters * 0.264172).toFixed(2)
+        : String(editingFuel.liters)
+      : ''
+  );
+  const [isFullTank, setIsFullTank] = useState(editingFuel ? editingFuel.isFullTank : true);
   const [category, setCategory] = useState('Oil Change');
   const [description, setDescription] = useState('');
 
@@ -169,12 +186,22 @@ export default function CarSubpageAddForm({
         const rawVol = Number(liters.replace(',', '.')) || 0;
         if (rawVol <= 0) throw new Error(`Please enter valid ${volumeLabel}.`);
         const canonicalLiters = unitSystem === 'imperial' ? rawVol / 0.264172 : rawVol;
-        await addFuelLog(uid, carId, {
-          date: parsedDate,
-          km: numKm,
-          liters: canonicalLiters,
-          isFullTank,
-        });
+        if (editingFuel) {
+          await updateFuelLog(uid, carId, editingFuel.id, {
+            date: parsedDate,
+            km: numKm,
+            liters: canonicalLiters,
+            isFullTank,
+            mileageLogId: editingFuel.mileageLogId,
+          });
+        } else {
+          await addFuelLog(uid, carId, {
+            date: parsedDate,
+            km: numKm,
+            liters: canonicalLiters,
+            isFullTank,
+          });
+        }
       } else if (subPage === 'service_history') {
         await addMaintenanceLog(uid, carId, {
           date: parsedDate,

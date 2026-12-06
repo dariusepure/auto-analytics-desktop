@@ -571,6 +571,30 @@ export async function addFuelLog(
   });
 }
 
+export async function updateFuelLog(
+  uid: string,
+  carId: string,
+  logId: string,
+  entry: { date: Date; km: number; liters: number; isFullTank: boolean; mileageLogId?: string }
+): Promise<void> {
+  await setDoc(doc(db, 'users', uid, 'cars', carId, 'fuel_logs', logId), {
+    id: logId,
+    date: Timestamp.fromDate(entry.date),
+    km: entry.km,
+    liters: entry.liters,
+    isFullTank: entry.isFullTank,
+    mileageLogId: entry.mileageLogId ?? '',
+  });
+}
+
+export async function deleteFuelLog(
+  uid: string,
+  carId: string,
+  logId: string
+): Promise<void> {
+  await deleteDoc(doc(db, 'users', uid, 'cars', carId, 'fuel_logs', logId));
+}
+
 export async function addMaintenanceLog(
   uid: string,
   carId: string,

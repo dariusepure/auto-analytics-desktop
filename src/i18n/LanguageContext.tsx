@@ -94,6 +94,10 @@ const translations = {
     expired: 'Expired',
     active: 'Active',
     fullTank: 'Full tank',
+    partialTank: 'Partial tank',
+    avgConsumption: 'Avg. Consumption',
+    totalFuel: 'Total Fuel',
+    fuelAddFullTankHint: 'Add at least 2 full tank fill-ups to calculate average consumption.',
     duration: 'Duration',
 
     // Mileage Chart
@@ -301,6 +305,10 @@ const translations = {
     expired: 'Expirat',
     active: 'Activ',
     fullTank: 'Plin',
+    partialTank: 'Parțial',
+    avgConsumption: 'Consum Mediu',
+    totalFuel: 'Total Combustibil',
+    fuelAddFullTankHint: 'Adaugă cel puțin 2 alimentări cu plinul pentru a calcula consumul mediu.',
     duration: 'Durată',
 
     // Mileage Chart

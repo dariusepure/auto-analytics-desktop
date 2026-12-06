@@ -21,6 +21,7 @@ import {
   Gauge,
   Globe,
   Hash,
+  Info,
   Layers,
   Leaf,
   Package,
@@ -43,11 +44,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { getCarDisplayName, getCarFullName, type Car } from '../models/Car';
-import { computeExpiryDate, type DurationUnit, type MileageLog } from '../models/CarDetails';
-import { deleteCar, deleteMileageLog, useCarDetails } from '../services/carsService';
+import { computeExpiryDate, type DurationUnit, type FuelLog, type MileageLog } from '../models/CarDetails';
+import { deleteCar, deleteFuelLog, deleteMileageLog, useCarDetails } from '../services/carsService';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
 import { getBrandLogoUrl } from '../utils/brandLogos';
+import { calculateFuelConsumption } from '../utils/fuelConsumption';
 import AddEditCarForm from './AddEditCarForm';
 import CarSubpageAddForm, { type AddableSubPage } from './CarSubpageAddForm';
 import MileageChart from './MileageChart';
@@ -303,12 +305,14 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
   const [activeSubPage, setActiveSubPage] = useState<DetailSubPage>('technical_sheet');
   const [showAddSubEntry, setShowAddSubEntry] = useState(false);
   const [editingMileage, setEditingMileage] = useState<MileageLog | null>(null);
+  const [editingFuel, setEditingFuel] = useState<FuelLog | null>(null);
   const [editingTarget, setEditingTarget] = useState<Car | 'new' | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'name' | 'year' | 'power'>('name');
   const { t } = useLanguage();
   const {
     accelerationLabel,
+    consumptionLabel,
     formatCo2,
     formatConsumption,
     formatDistance,
@@ -593,6 +597,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                     setActiveSubPage(item.key);
                     setShowAddSubEntry(false);
                     setEditingMileage(null);
+                    setEditingFuel(null);
                   }}
                 />
               );
@@ -625,6 +630,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                       type="button"
                       onClick={() => {
                         setEditingMileage(null);
+                        setEditingFuel(null);
                         setShowAddSubEntry((prev) => !prev);
                       }}
                       style={{
@@ -648,24 +654,28 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
               </div>
             </div>
 
-            {(showAddSubEntry || editingMileage) &&
+            {(showAddSubEntry || editingMileage || editingFuel) &&
               uid &&
               activeSubPage !== 'technical_sheet' &&
               activeSubPage !== 'virtual_mechanic' && (
                 <div className="anim-scale-in">
                   <CarSubpageAddForm
+                    key={`${activeSubPage}-${editingMileage?.id ?? editingFuel?.id ?? 'new'}`}
                     uid={uid}
                     carId={selectedCar.id}
                     subPage={activeSubPage as AddableSubPage}
                     mileageLogs={details.mileageLogs}
                     editingMileage={activeSubPage === 'mileage_history' ? editingMileage : null}
+                    editingFuel={activeSubPage === 'fuel_consumption' ? editingFuel : null}
                     onCancel={() => {
                       setShowAddSubEntry(false);
                       setEditingMileage(null);
+                      setEditingFuel(null);
                     }}
                     onSaved={() => {
                       setShowAddSubEntry(false);
                       setEditingMileage(null);
+                      setEditingFuel(null);
                       refetch();
                     }}
                   />
@@ -1004,39 +1014,155 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
               )
             )}
 
-            {activeSubPage === 'fuel_consumption' && (
-              details.fuelLogs.length === 0 ? (
-                <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>{t('noFuelLogs')}</div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {details.fuelLogs.map((log) => (
+            {activeSubPage === 'fuel_consumption' && (() => {
+              if (details.fuelLogs.length === 0) {
+                return <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>{t('noFuelLogs')}</div>;
+              }
+              const { logs: fuelLogsWithCons, stats: fuelStats } = calculateFuelConsumption(details.fuelLogs);
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
                     <div
-                      key={log.id}
                       style={{
                         backgroundColor: 'var(--bg-input)',
                         border: '1px solid var(--border-color)',
                         borderRadius: '12px',
                         padding: '12px 16px',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        fontSize: '14px',
                       }}
                     >
-                      <div>
-                        <div style={{ fontWeight: 700 }}>
-                          {formatVolume(log.liters)} {log.isFullTank ? `· ${t('fullTank')}` : ''}
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                        {t('avgConsumption')}
+                      </div>
+                      <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--accent-text)' }}>
+                        {fuelStats.avgConsumptionLPer100km !== null
+                          ? formatConsumption(Number(fuelStats.avgConsumptionLPer100km.toFixed(2)))
+                          : `-- ${consumptionLabel}`}
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        backgroundColor: 'var(--bg-input)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '12px',
+                        padding: '12px 16px',
+                      }}
+                    >
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                        {t('totalFuel')}
+                      </div>
+                      <div style={{ fontSize: '18px', fontWeight: 700 }}>
+                        {formatVolume(Number(fuelStats.totalLiters.toFixed(1)))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {fuelStats.avgConsumptionLPer100km === null && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        padding: '10px 14px',
+                        borderRadius: '10px',
+                        backgroundColor: 'var(--bg-input)',
+                        border: '1px solid var(--border-color)',
+                        color: 'var(--text-secondary)',
+                        fontSize: '13px',
+                      }}
+                    >
+                      <Info size={16} color="var(--accent-bright)" style={{ flexShrink: 0 }} />
+                      <span>{t('fuelAddFullTankHint')}</span>
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {fuelLogsWithCons.map(({ log, consumptionLPer100km }) => (
+                      <div
+                        key={log.id}
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          border: '1px solid var(--border-color)',
+                          borderRadius: '12px',
+                          padding: '12px 16px',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '12px',
+                          fontSize: '14px',
+                        }}
+                      >
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 700 }}>
+                            {formatDistance(log.km)}
+                          </div>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
+                            {formatVolume(Number(log.liters.toFixed(2)))} · {log.isFullTank ? t('fullTank') : t('partialTank')} · {formatDateShort(log.date)}
+                          </div>
                         </div>
-                        <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
-                          {formatDateShort(log.date)}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                          {consumptionLPer100km !== null && (
+                            <div style={{ textAlign: 'right' }}>
+                              <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--accent-text)' }}>
+                                {formatConsumption(Number(consumptionLPer100km.toFixed(2)))}
+                              </div>
+                            </div>
+                          )}
+                          {uid && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setShowAddSubEntry(false);
+                                  setEditingFuel(log);
+                                }}
+                                title="Edit Fuel Log"
+                                style={{
+                                  width: '32px',
+                                  height: '32px',
+                                  borderRadius: '50%',
+                                  border: 'none',
+                                  backgroundColor: 'var(--accent-bright)',
+                                  color: '#ffffff',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <Pencil size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (!window.confirm(`Delete ${formatVolume(Number(log.liters.toFixed(2)))} (${formatDistance(log.km)})?`)) return;
+                                  await deleteFuelLog(uid, selectedCar.id, log.id);
+                                  refetch();
+                                }}
+                                title="Delete Fuel Log"
+                                style={{
+                                  width: '32px',
+                                  height: '32px',
+                                  borderRadius: '50%',
+                                  border: 'none',
+                                  backgroundColor: 'var(--danger-solid)',
+                                  color: '#ffffff',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
-                      <span style={{ fontWeight: 600 }}>{formatDistance(log.km)}</span>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              )
-            )}
+              );
+            })()}
 
             {activeSubPage === 'service_history' && (
               details.maintenanceLogs.length === 0 ? (
