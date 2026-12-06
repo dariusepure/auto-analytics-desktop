@@ -213,13 +213,6 @@ function DashboardLayout() {
       {/* Main Content */}
       <main style={{ flex: 1, padding: '28px 34px', overflowY: 'auto' }}>
         <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
-        <header style={{ marginBottom: '30px', borderBottom: '1px solid var(--border-color)', paddingBottom: '15px' }}>
-          <h1 style={{ margin: 0, fontSize: '24px' }}>Welcome to Auto Analytics Pro</h1>
-          <p style={{ color: 'var(--text-muted)', margin: '6px 0 0 0' }}>
-            {isGuest ? 'Running in Offline Mode' : `Logged in as ${currentUser?.email}`}
-          </p>
-        </header>
-
         {activeTab === 'dashboard' && (
           <section key="tab-dashboard" className="anim-fade-slide">
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '18px' }}>

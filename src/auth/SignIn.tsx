@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signInWithCredential } from 'firebase/auth';
-import { auth, firebaseConfig } from '../firebase';
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { auth } from '../firebase';
 import { useNavigate, Link } from 'react-router-dom';
 import { Eye, EyeOff, LogIn, Sun, Moon } from 'lucide-react';
 import { useAuth } from './useAuth';
@@ -44,15 +44,9 @@ export default function SignIn() {
     setError('');
     setLoading(true);
     try {
-      const ipc = (window as unknown as { ipcRenderer?: { invoke: (ch: string, arg?: unknown) => Promise<{ idToken: string; accessToken?: string }> } }).ipcRenderer;
-      if (ipc?.invoke) {
-        const { idToken, accessToken } = await ipc.invoke('google-auth', firebaseConfig);
-        const credential = GoogleAuthProvider.credential(idToken, accessToken);
-        await signInWithCredential(auth, credential);
-      } else {
-        const provider = new GoogleAuthProvider();
-        await signInWithPopup(auth, provider);
-      }
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await signInWithPopup(auth, provider);
       navigate('/');
     } catch (err: any) {
       console.error(err);
