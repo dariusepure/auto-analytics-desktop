@@ -69,6 +69,7 @@ import {
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
 import { getBrandLogoUrl } from '../utils/brandLogos';
+import { getServiceOperationLabel } from '../data/carOptions';
 import { calculateFuelConsumption } from '../utils/fuelConsumption';
 import AddEditCarForm from './AddEditCarForm';
 import CarSubpageAddForm, { type AddableSubPage } from './CarSubpageAddForm';
@@ -354,7 +355,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
   const [editingTarget, setEditingTarget] = useState<Car | 'new' | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'name' | 'year' | 'power'>('name');
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const {
     accelerationLabel,
     consumptionLabel,
@@ -1213,7 +1214,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                       }}
                     >
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 700 }}>{log.category || 'General'}</div>
+                        <div style={{ fontWeight: 700 }}>{getServiceOperationLabel(log.category || 'General', language)}</div>
                         {log.description && (
                           <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '3px' }}>
                             {log.description}

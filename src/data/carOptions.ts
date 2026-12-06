@@ -111,3 +111,77 @@ export const SAFETY_EQUIPMENTS = [
   { id: CarEquipment.ASR, label: 'ASR' },
   { id: CarEquipment.ISOFIX, label: 'ISOFIX' },
 ];
+
+export const TIRE_BRANDS: string[] = [
+  'Apollo',
+  'Barum',
+  'Bfgoodrich',
+  'Bridgestone',
+  'Continental',
+  'Cooper',
+  'Debica',
+  'Dunlop',
+  'Falken',
+  'Firestone',
+  'Fulda',
+  'General Tire',
+  'Goodyear',
+  'Gt Radial',
+  'Hankook',
+  'Kleber',
+  'Kumho',
+  'Laufenn',
+  'Matador',
+  'Michelin',
+  'Nexen',
+  'Nokian',
+  'Pirelli',
+  'Sava',
+  'Tigar',
+  'Toyo',
+  'Uniroyal',
+  'Viking',
+  'Vredestein',
+  'Yokohama',
+  'Other',
+];
+
+export interface ServiceOperationOption {
+  value: string;
+  labelEn: string;
+  labelRo: string;
+}
+
+export const SERVICE_OPERATIONS: ServiceOperationOption[] = [
+  { value: 'Oil and Filter Change', labelEn: 'Oil and Filter Change', labelRo: 'Schimb Ulei și Filtru' },
+  { value: 'Air Filter Replacement', labelEn: 'Air Filter Replacement', labelRo: 'Înlocuire Filtru Aer' },
+  { value: 'Cabin Filter Replacement', labelEn: 'Cabin Filter Replacement', labelRo: 'Înlocuire Filtru Polen' },
+  { value: 'Fuel Filter Replacement', labelEn: 'Fuel Filter Replacement', labelRo: 'Înlocuire Filtru Combustibil' },
+  { value: 'Brake Pads Replacement', labelEn: 'Brake Pads Replacement', labelRo: 'Înlocuire Plăcuțe Frână' },
+  { value: 'Brake Discs Replacement', labelEn: 'Brake Discs Replacement', labelRo: 'Înlocuire Discuri Frână' },
+  { value: 'Timing Belt / Water Pump Kit', labelEn: 'Timing Belt / Water Pump Kit', labelRo: 'Kit Distribuție / Pompă Apă' },
+  { value: 'Clutch Kit Replacement', labelEn: 'Clutch Kit Replacement', labelRo: 'Înlocuire Kit Ambreiaj' },
+  { value: 'Battery Replacement', labelEn: 'Battery Replacement', labelRo: 'Înlocuire Baterie' },
+  { value: 'Suspension Overhaul', labelEn: 'Suspension Overhaul', labelRo: 'Revizie Suspensie' },
+  { value: 'Wheel Alignment', labelEn: 'Wheel Alignment', labelRo: 'Geometrie Roți' },
+  { value: 'AC Recharge (Freon)', labelEn: 'AC Recharge (Freon)', labelRo: 'Încărcare Freon (AC)' },
+  { value: 'Spark Plugs Replacement', labelEn: 'Spark Plugs Replacement', labelRo: 'Înlocuire Bujii' },
+  { value: 'Engine Overhaul', labelEn: 'Engine Overhaul', labelRo: 'Reparație Capitală Motor' },
+  { value: 'Injectors Cleaning/Replacement', labelEn: 'Injectors Cleaning/Replacement', labelRo: 'Curățare/Înlocuire Injectoare' },
+  { value: 'Turbocharger Repair/Replacement', labelEn: 'Turbocharger Repair/Replacement', labelRo: 'Reparație/Înlocuire Turbină' },
+  { value: 'Transmission Oil Change', labelEn: 'Transmission Oil Change', labelRo: 'Schimb Ulei Cutie Viteze' },
+  { value: 'Brake Fluid Change', labelEn: 'Brake Fluid Change', labelRo: 'Schimb Lichid Frână' },
+  { value: 'Coolant (Antifreeze) Change', labelEn: 'Coolant (Antifreeze) Change', labelRo: 'Schimb Antigel' },
+  { value: 'DPF / EGR Cleaning', labelEn: 'DPF / EGR Cleaning', labelRo: 'Curățare DPF / EGR' },
+  { value: 'Accessory Belt Replacement', labelEn: 'Accessory Belt Replacement', labelRo: 'Înlocuire Curea Accesorii' },
+  { value: 'Shock Absorbers Replacement', labelEn: 'Shock Absorbers Replacement', labelRo: 'Înlocuire Amortizoare' },
+  { value: 'Steering System Repair', labelEn: 'Steering System Repair', labelRo: 'Reparație Sistem Direcție' },
+  { value: 'Computer Diagnosis (Tester)', labelEn: 'Computer Diagnosis (Tester)', labelRo: 'Diagnoză Computerizată (Tester)' },
+  { value: 'Other (Manual Entry)', labelEn: 'Other (Manual Entry)', labelRo: 'Altele (Introducere manuală)' },
+];
+
+export function getServiceOperationLabel(value: string, language: string): string {
+  const match = SERVICE_OPERATIONS.find((op) => op.value === value);
+  if (!match) return value;
+  return language === 'ro' ? match.labelRo : match.labelEn;
+}

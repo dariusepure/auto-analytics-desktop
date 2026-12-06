@@ -12,6 +12,7 @@ import type {
 } from '../models/CarDetails';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
+import { SERVICE_OPERATIONS, TIRE_BRANDS } from '../data/carOptions';
 import {
   addFuelLog,
   addInspection,
@@ -98,7 +99,7 @@ export default function CarSubpageAddForm({
   onCancel,
   onSaved,
 }: CarSubpageAddFormProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const {
     convertDistance,
     distanceLabel,
@@ -158,12 +159,17 @@ export default function CarSubpageAddForm({
       : ''
   );
   const [isFullTank, setIsFullTank] = useState(editingFuel ? editingFuel.isFullTank : true);
-  const [category, setCategory] = useState(editingMaintenance?.category ?? 'Oil Change');
+  const [category, setCategory] = useState(editingMaintenance?.category ?? 'Oil and Filter Change');
   const [description, setDescription] = useState(editingMaintenance?.description ?? '');
 
   // Tires
   const [season, setSeason] = useState(editingTire?.season ?? 'SUMMER');
-  const [tireBrand, setTireBrand] = useState(editingTire?.brand ?? '');
+  const existingBrand = editingTire?.brand ?? '';
+  const isKnownTireBrand = existingBrand !== '' && TIRE_BRANDS.includes(existingBrand) && existingBrand !== 'Other';
+  const [tireBrandSelect, setTireBrandSelect] = useState(
+    isKnownTireBrand ? existingBrand : existingBrand ? 'Other' : ''
+  );
+  const [customTireBrand, setCustomTireBrand] = useState(isKnownTireBrand ? '' : existingBrand);
   const [tireWidth, setTireWidth] = useState(editingTire?.width ? String(editingTire.width) : '');
   const [tireRatio, setTireRatio] = useState(editingTire?.ratio ? String(editingTire.ratio) : '');
   const [tireDiameter, setTireDiameter] = useState(editingTire?.diameter ? String(editingTire.diameter) : '');
@@ -281,9 +287,10 @@ export default function CarSubpageAddForm({
           await addMaintenanceLog(uid, carId, entry);
         }
       } else if (subPage === 'tire_management') {
+        const resolvedBrand = tireBrandSelect === 'Other' ? customTireBrand : tireBrandSelect;
         const entry = {
           season,
-          brand: tireBrand,
+          brand: resolvedBrand,
           width: Number(tireWidth) || 0,
           ratio: Number(tireRatio) || 0,
           diameter: Number(tireDiameter) || 0,
@@ -461,13 +468,14 @@ export default function CarSubpageAddForm({
             <div>
               <label style={labelStyle}>{t('categoryLabel')}</label>
               <select value={category} onChange={(e) => setCategory(e.target.value)} style={inputStyle}>
-                <option value="Oil Change">Oil Change</option>
-                <option value="Filters">Filters</option>
-                <option value="Brakes">Brakes</option>
-                <option value="Tires">Tires</option>
-                <option value="Timing Belt">Timing Belt</option>
-                <option value="Battery">Battery</option>
-                <option value="General">General</option>
+                {category && !SERVICE_OPERATIONS.some((op) => op.value === category) && (
+                  <option value={category}>{category}</option>
+                )}
+                {SERVICE_OPERATIONS.map((op) => (
+                  <option key={op.value} value={op.value}>
+                    {language === 'ro' ? op.labelRo : op.labelEn}
+                  </option>
+                ))}
               </select>
             </div>
             <div style={{ gridColumn: '1 / -1' }}>
@@ -494,13 +502,30 @@ export default function CarSubpageAddForm({
             </div>
             <div>
               <label style={labelStyle}>{t('brandLabel')}</label>
-              <input
-                type="text"
-                value={tireBrand}
-                onChange={(e) => setTireBrand(e.target.value)}
+              <select
+                value={tireBrandSelect}
+                onChange={(e) => setTireBrandSelect(e.target.value)}
                 style={inputStyle}
-              />
+              >
+                <option value="">-- Select --</option>
+                {TIRE_BRANDS.map((brand) => (
+                  <option key={brand} value={brand}>
+                    {brand}
+                  </option>
+                ))}
+              </select>
             </div>
+            {tireBrandSelect === 'Other' && (
+              <div>
+                <label style={labelStyle}>{t('brandLabel')} (Custom)</label>
+                <input
+                  type="text"
+                  value={customTireBrand}
+                  onChange={(e) => setCustomTireBrand(e.target.value)}
+                  style={inputStyle}
+                />
+              </div>
+            )}
             <div>
               <label style={labelStyle}>{t('fieldTireWidth')} (mm)</label>
               <input type="number" placeholder="205" value={tireWidth} onChange={(e) => setTireWidth(e.target.value)} style={inputStyle} />
