@@ -80,7 +80,13 @@ function formatDateShort(date: Date): string {
   });
 }
 
-function getValidityBadge(date: Date | undefined, durationValue: number, durationUnit: DurationUnit): {
+function getValidityBadge(
+  date: Date | undefined,
+  durationValue: number,
+  durationUnit: DurationUnit,
+  validLabel: string,
+  expiredLabel: string
+): {
   label: string;
   isExpired: boolean;
 } {
@@ -88,7 +94,7 @@ function getValidityBadge(date: Date | undefined, durationValue: number, duratio
   const expiry = computeExpiryDate(date, durationValue, durationUnit);
   const isExpired = expiry.getTime() < Date.now();
   return {
-    label: isExpired ? `Expired (${formatDateShort(expiry)})` : `Valid until ${formatDateShort(expiry)}`,
+    label: isExpired ? `${expiredLabel} (${formatDateShort(expiry)})` : `${validLabel} ${formatDateShort(expiry)}`,
     isExpired,
   };
 }
@@ -427,13 +433,13 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
     const latestVignette = details.vignettes[0];
 
     const inspectionBadge = latestInspection
-      ? getValidityBadge(latestInspection.date, latestInspection.durationValue, latestInspection.durationUnit)
+      ? getValidityBadge(latestInspection.date, latestInspection.durationValue, latestInspection.durationUnit, t('validUntil'), t('expired'))
       : { label: 'N/A', isExpired: false };
     const insuranceBadge = latestInsurance
-      ? getValidityBadge(latestInsurance.date, latestInsurance.durationValue, latestInsurance.durationUnit)
+      ? getValidityBadge(latestInsurance.date, latestInsurance.durationValue, latestInsurance.durationUnit, t('validUntil'), t('expired'))
       : { label: 'N/A', isExpired: false };
     const vignetteBadge = latestVignette
-      ? getValidityBadge(latestVignette.date, latestVignette.durationValue, latestVignette.durationUnit)
+      ? getValidityBadge(latestVignette.date, latestVignette.durationValue, latestVignette.durationUnit, t('validUntil'), t('expired'))
       : { label: 'N/A', isExpired: false };
 
     const subPageTitles: Record<DetailSubPage, string> = {
@@ -687,38 +693,38 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
             {activeSubPage === 'technical_sheet' && (() => {
               const ic = 'var(--accent-bright)';
               const rawSpecs: [string, string, React.ReactNode][] = [
-                ['Make', selectedCar.make.trim(), <CarIcon size={15} color={ic} />],
-                ['Model', selectedCar.model.trim(), <Tag size={15} color={ic} />],
-                ['Generation', selectedCar.generation.trim(), <Layers size={15} color={ic} />],
-                ['Engine Badge', selectedCar.engineVariant.trim(), <Award size={15} color={ic} />],
-                ['Year', selectedCar.year > 0 ? String(selectedCar.year) : '', <Calendar size={15} color={ic} />],
-                ['Color', selectedCar.color.trim(), <Palette size={15} color={ic} />],
-                ['License Plate', selectedCar.licensePlate ? `${selectedCar.plateCountry} ${selectedCar.licensePlate}`.trim() : '', <Hash size={15} color={ic} />],
-                ['VIN', selectedCar.vin.trim(), <QrCode size={15} color={ic} />],
-                ['Vehicle Type', selectedCar.vehicleType.trim(), <CarIcon size={15} color={ic} />],
-                ['Manufacturing Country', selectedCar.manufacturingCountry.trim(), <Globe size={15} color={ic} />],
-                ['Fuel Type', selectedCar.fuelType.trim(), <Fuel size={15} color={ic} />],
-                ['Fuel System', selectedCar.fuelSystem.trim(), <Droplets size={15} color={ic} />],
-                ['Engine Size', selectedCar.engineSize.trim(), <EngineIcon size={15} color={ic} />],
-                ['Engine Code', selectedCar.engineCode.trim(), <Cpu size={15} color={ic} />],
-                ['Engine Layout', selectedCar.engineLayout.trim(), <Sliders size={15} color={ic} />],
-                ['Cylinder Layout', selectedCar.cylinderLayout.trim(), <Layers size={15} color={ic} />],
-                ['Cylinders', selectedCar.numberOfCylinders > 0 ? String(selectedCar.numberOfCylinders) : '', <EngineIcon size={15} color={ic} />],
-                ['Valves per Cylinder', selectedCar.valvesPerCylinder > 0 ? String(selectedCar.valvesPerCylinder) : '', <Cog size={15} color={ic} />],
-                ['Aspiration', selectedCar.aspiration.trim(), <Flame size={15} color={ic} />],
-                ['Power', selectedCar.power > 0 ? `${selectedCar.power} ${selectedCar.powerUnit || 'hp'}` : '', <Zap size={15} color={ic} />],
-                ['Torque', selectedCar.torque > 0 ? `${selectedCar.torque} Nm` : '', <Gauge size={15} color={ic} />],
-                ['Gearbox', [selectedCar.gearboxType, selectedCar.gears ? `${selectedCar.gears} gears` : ''].filter(Boolean).join(' · '), <Cog size={15} color={ic} />],
-                ['Drivetrain', selectedCar.drivetrain.trim(), <Compass size={15} color={ic} />],
-                ['Emission Standard', selectedCar.emissionStandard.trim(), <Leaf size={15} color={ic} />],
-                ['CO2 Emissions', selectedCar.co2Emissions > 0 ? formatCo2(selectedCar.co2Emissions) : '', <Cloud size={15} color={ic} />],
-                ['Combined Consumption', selectedCar.fuelConsumptionCombined > 0 ? formatConsumption(selectedCar.fuelConsumptionCombined) : '', <Fuel size={15} color={ic} />],
-                ['Urban Consumption', selectedCar.fuelConsumptionUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionUrban) : '', <Fuel size={15} color={ic} />],
-                ['Extra-Urban Consumption', selectedCar.fuelConsumptionExtraUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionExtraUrban) : '', <Fuel size={15} color={ic} />],
-                ['Top Speed', selectedCar.topSpeed > 0 ? formatSpeed(selectedCar.topSpeed) : '', <Gauge size={15} color={ic} />],
+                [t('fieldMake'), selectedCar.make.trim(), <CarIcon size={15} color={ic} />],
+                [t('fieldModel'), selectedCar.model.trim(), <Tag size={15} color={ic} />],
+                [t('fieldGeneration'), selectedCar.generation.trim(), <Layers size={15} color={ic} />],
+                [t('fieldEngineBadge'), selectedCar.engineVariant.trim(), <Award size={15} color={ic} />],
+                [t('fieldYear'), selectedCar.year > 0 ? String(selectedCar.year) : '', <Calendar size={15} color={ic} />],
+                [t('fieldColor'), selectedCar.color.trim(), <Palette size={15} color={ic} />],
+                [t('fieldLicensePlate'), selectedCar.licensePlate ? `${selectedCar.plateCountry} ${selectedCar.licensePlate}`.trim() : '', <Hash size={15} color={ic} />],
+                [t('fieldVin'), selectedCar.vin.trim(), <QrCode size={15} color={ic} />],
+                [t('fieldVehicleType'), selectedCar.vehicleType.trim(), <CarIcon size={15} color={ic} />],
+                [t('fieldMfgCountry'), selectedCar.manufacturingCountry.trim(), <Globe size={15} color={ic} />],
+                [t('fieldFuelType'), selectedCar.fuelType.trim(), <Fuel size={15} color={ic} />],
+                [t('fieldFuelSystem'), selectedCar.fuelSystem.trim(), <Droplets size={15} color={ic} />],
+                [t('fieldEngineSize'), selectedCar.engineSize.trim(), <EngineIcon size={15} color={ic} />],
+                [t('fieldEngineCode'), selectedCar.engineCode.trim(), <Cpu size={15} color={ic} />],
+                [t('fieldEngineLayout'), selectedCar.engineLayout.trim(), <Sliders size={15} color={ic} />],
+                [t('fieldCylinderLayout'), selectedCar.cylinderLayout.trim(), <Layers size={15} color={ic} />],
+                [t('fieldCylinders'), selectedCar.numberOfCylinders > 0 ? String(selectedCar.numberOfCylinders) : '', <EngineIcon size={15} color={ic} />],
+                [t('fieldValves'), selectedCar.valvesPerCylinder > 0 ? String(selectedCar.valvesPerCylinder) : '', <Cog size={15} color={ic} />],
+                [t('fieldAspiration'), selectedCar.aspiration.trim(), <Flame size={15} color={ic} />],
+                [t('fieldPower'), selectedCar.power > 0 ? `${selectedCar.power} ${selectedCar.powerUnit || 'hp'}` : '', <Zap size={15} color={ic} />],
+                [t('fieldTorque'), selectedCar.torque > 0 ? `${selectedCar.torque} Nm` : '', <Gauge size={15} color={ic} />],
+                [t('fieldGearbox'), [selectedCar.gearboxType, selectedCar.gears ? `${selectedCar.gears}` : ''].filter(Boolean).join(' · '), <Cog size={15} color={ic} />],
+                [t('fieldDrivetrain'), selectedCar.drivetrain.trim(), <Compass size={15} color={ic} />],
+                [t('fieldEmission'), selectedCar.emissionStandard.trim(), <Leaf size={15} color={ic} />],
+                [t('fieldCo2'), selectedCar.co2Emissions > 0 ? formatCo2(selectedCar.co2Emissions) : '', <Cloud size={15} color={ic} />],
+                [t('fieldConsCombined'), selectedCar.fuelConsumptionCombined > 0 ? formatConsumption(selectedCar.fuelConsumptionCombined) : '', <Fuel size={15} color={ic} />],
+                [t('fieldConsUrban'), selectedCar.fuelConsumptionUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionUrban) : '', <Fuel size={15} color={ic} />],
+                [t('fieldConsExtra'), selectedCar.fuelConsumptionExtraUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionExtraUrban) : '', <Fuel size={15} color={ic} />],
+                [t('fieldTopSpeed'), selectedCar.topSpeed > 0 ? formatSpeed(selectedCar.topSpeed) : '', <Gauge size={15} color={ic} />],
                 [accelerationLabel, selectedCar.acceleration0to100 > 0 ? `${selectedCar.acceleration0to100} s` : '', <Timer size={15} color={ic} />],
                 [
-                  'Dimensions (L×W×H)',
+                  t('fieldDimensions'),
                   selectedCar.length > 0 && selectedCar.width > 0 && selectedCar.height > 0
                     ? unitSystem === 'imperial'
                       ? `${(selectedCar.length * 0.0393701).toFixed(1)}×${(selectedCar.width * 0.0393701).toFixed(1)}×${(selectedCar.height * 0.0393701).toFixed(1)} ${lengthLabel}`
@@ -726,26 +732,26 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                     : '',
                   <Ruler size={15} color={ic} />,
                 ],
-                ['Wheelbase', selectedCar.wheelbase > 0 ? formatLength(selectedCar.wheelbase) : '', <Ruler size={15} color={ic} />],
-                ['Weight', selectedCar.weight > 0 ? formatWeight(selectedCar.weight) : '', <Scale size={15} color={ic} />],
-                ['Doors', selectedCar.numberOfDoors > 0 ? String(selectedCar.numberOfDoors) : '', <DoorOpen size={15} color={ic} />],
-                ['Seats', selectedCar.numberOfSeats > 0 ? String(selectedCar.numberOfSeats) : '', <Users size={15} color={ic} />],
-                ['Boot Space', selectedCar.bootSpace > 0 ? `${selectedCar.bootSpace} L` : '', <Package size={15} color={ic} />],
-                ['Fuel Tank Capacity', selectedCar.fuelTankCapacity > 0 ? formatVolume(selectedCar.fuelTankCapacity) : '', <Fuel size={15} color={ic} />],
-                ['Battery Capacity', selectedCar.batteryCapacity > 0 ? `${selectedCar.batteryCapacity} kWh` : '', <BatteryCharging size={15} color={ic} />],
-                ['Front Suspension', selectedCar.frontSuspension.trim(), <Sliders size={15} color={ic} />],
-                ['Rear Suspension', selectedCar.rearSuspension.trim(), <Sliders size={15} color={ic} />],
-                ['Front Brakes', selectedCar.frontBrakes.trim(), <Disc size={15} color={ic} />],
-                ['Rear Brakes', selectedCar.rearBrakes.trim(), <Disc size={15} color={ic} />],
+                [t('fieldWheelbase'), selectedCar.wheelbase > 0 ? formatLength(selectedCar.wheelbase) : '', <Ruler size={15} color={ic} />],
+                [t('fieldWeight'), selectedCar.weight > 0 ? formatWeight(selectedCar.weight) : '', <Scale size={15} color={ic} />],
+                [t('fieldDoors'), selectedCar.numberOfDoors > 0 ? String(selectedCar.numberOfDoors) : '', <DoorOpen size={15} color={ic} />],
+                [t('fieldSeats'), selectedCar.numberOfSeats > 0 ? String(selectedCar.numberOfSeats) : '', <Users size={15} color={ic} />],
+                [t('fieldBootSpace'), selectedCar.bootSpace > 0 ? `${selectedCar.bootSpace} L` : '', <Package size={15} color={ic} />],
+                [t('fieldFuelTank'), selectedCar.fuelTankCapacity > 0 ? formatVolume(selectedCar.fuelTankCapacity) : '', <Fuel size={15} color={ic} />],
+                [t('fieldBattery'), selectedCar.batteryCapacity > 0 ? `${selectedCar.batteryCapacity} kWh` : '', <BatteryCharging size={15} color={ic} />],
+                [t('fieldFrontSusp'), selectedCar.frontSuspension.trim(), <Sliders size={15} color={ic} />],
+                [t('fieldRearSusp'), selectedCar.rearSuspension.trim(), <Sliders size={15} color={ic} />],
+                [t('fieldFrontBrakes'), selectedCar.frontBrakes.trim(), <Disc size={15} color={ic} />],
+                [t('fieldRearBrakes'), selectedCar.rearBrakes.trim(), <Disc size={15} color={ic} />],
                 [
-                  'Tires',
+                  t('fieldTires'),
                   selectedCar.tireWidth > 0 && selectedCar.tireAspectRatio > 0 && selectedCar.tireDiameter > 0
                     ? `${selectedCar.tireWidth}/${selectedCar.tireAspectRatio} R${selectedCar.tireDiameter}`
                     : '',
                   <TireIcon size={15} color={ic} />,
                 ],
-                ['Airbags', selectedCar.airbags > 0 ? String(selectedCar.airbags) : '', <Shield size={15} color={ic} />],
-                ['Safety Systems', selectedCar.equipments.length > 0 ? selectedCar.equipments.join(', ') : '', <ShieldCheck size={15} color={ic} />],
+                [t('fieldAirbags'), selectedCar.airbags > 0 ? String(selectedCar.airbags) : '', <Shield size={15} color={ic} />],
+                [t('fieldSafetySystems'), selectedCar.equipments.length > 0 ? selectedCar.equipments.join(', ') : '', <ShieldCheck size={15} color={ic} />],
               ];
               const specs = rawSpecs.filter(([, value]) => value !== '');
 
@@ -1110,7 +1116,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                             fontWeight: 700,
                           }}
                         >
-                          Active
+                          {t('active')}
                         </span>
                       )}
                     </div>
@@ -1194,9 +1200,9 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
               outline: 'none',
             }}
           >
-            <option value="name">Sort: A–Z</option>
-            <option value="year">Sort: Year</option>
-            <option value="power">Sort: Power</option>
+            <option value="name">{t('sortName')}</option>
+            <option value="year">{t('sortYear')}</option>
+            <option value="power">{t('sortPower')}</option>
           </select>
 
           {uid && (
@@ -1275,8 +1281,9 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
         >
           {filteredCars.map((car) => {
             const displayName = getCarDisplayName(car);
-            const variantText = [car.generation.trim(), car.engineVariant.trim()].filter(Boolean).join(' ');
-            const subtitle = [variantText, car.licensePlate].filter(Boolean).join(' · ');
+            const subtitle = car.licensePlate
+              ? `${car.plateCountry ? `${car.plateCountry} · ` : ''}${car.licensePlate}`
+              : '';
 
             return (
               <div

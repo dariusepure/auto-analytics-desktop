@@ -1,8 +1,10 @@
 import { Navigate } from 'react-router-dom';
+import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from './useAuth';
 
 export default function ProtectedRoute({ children }: { children: JSX.Element }) {
   const { currentUser, isGuest, loading } = useAuth();
+  const { t } = useLanguage();
 
   if (loading) {
     return (
@@ -30,7 +32,7 @@ export default function ProtectedRoute({ children }: { children: JSX.Element }) 
         />
         <div className="spinner" />
         <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-muted)' }}>
-          Loading Auto Analytics Pro...
+          {t('loadingApp')}
         </span>
       </div>
     );

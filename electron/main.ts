@@ -16,8 +16,8 @@ const VITE_DEV_SERVER_URL = process.env['VITE_DEV_SERVER_URL'];
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    width: 1100,
+    height: 700,
     minWidth: 900,
     minHeight: 600,
     title: 'Auto Analytics Pro',

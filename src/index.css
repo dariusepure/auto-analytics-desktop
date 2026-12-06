@@ -141,15 +141,15 @@ body {
 }
 
 .anim-fade-slide {
-  animation: fadeSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .anim-slide-right {
-  animation: fadeSlideRight 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeSlideRight 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .anim-scale-in {
-  animation: scaleFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: scaleFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes spin {

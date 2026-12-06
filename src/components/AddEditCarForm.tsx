@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   Car as CarIcon,
@@ -12,6 +13,7 @@ import {
   Search,
   ShieldCheck,
   Tag,
+  X,
 } from 'lucide-react';
 import { CarEquipment, type Car } from '../models/Car';
 import { getModelsForBrand } from '../data/carModels';
@@ -38,7 +40,7 @@ import {
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
 import { saveCar } from '../services/carsService';
-import { decodeCarDocument } from '../services/geminiService';
+import { decodeCarDocument, type ScannedCarData } from '../services/geminiService';
 
 interface AddEditCarFormProps {
   uid: string;
@@ -136,9 +138,15 @@ function SelectField({
 }
 
 function MakeSelectField({
+  label,
+  selectLabel,
+  searchPlaceholder,
   value,
   onChange,
 }: {
+  label: string;
+  selectLabel: string;
+  searchPlaceholder: string;
   value: string;
   onChange: (val: string) => void;
 }) {
@@ -163,7 +171,7 @@ function MakeSelectField({
 
   return (
     <div ref={containerRef} style={{ position: 'relative' }}>
-      <label style={labelStyle}>Make *</label>
+      <label style={labelStyle}>{label} *</label>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -188,7 +196,7 @@ function MakeSelectField({
             <CarIcon size={16} color="var(--text-muted)" style={{ flexShrink: 0 }} />
           )}
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: value ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-            {value || 'Select...'}
+            {value || selectLabel}
           </span>
         </span>
         <ChevronDown size={15} color="var(--text-muted)" style={{ flexShrink: 0 }} />
@@ -214,7 +222,7 @@ function MakeSelectField({
             <input
               type="text"
               autoFocus
-              placeholder="Search brand..."
+              placeholder={searchPlaceholder}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               style={{
@@ -279,10 +287,18 @@ function MakeSelectField({
 }
 
 function ModelSelectField({
+  label,
+  selectLabel,
+  chooseFromListLabel,
+  otherCustomLabel,
   make,
   value,
   onChange,
 }: {
+  label: string;
+  selectLabel: string;
+  chooseFromListLabel: string;
+  otherCustomLabel: string;
   make: string;
   value: string;
   onChange: (val: string) => void;
@@ -296,7 +312,7 @@ function ModelSelectField({
     return (
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <label style={labelStyle}>Model *</label>
+          <label style={labelStyle}>{label} *</label>
           {models.length > 0 && (
             <button
               type="button"
@@ -312,7 +328,7 @@ function ModelSelectField({
                 marginBottom: '5px',
               }}
             >
-              Choose from list
+              {chooseFromListLabel}
             </button>
           )}
         </div>
@@ -328,7 +344,7 @@ function ModelSelectField({
 
   return (
     <div>
-      <label style={labelStyle}>Model *</label>
+      <label style={labelStyle}>{label} *</label>
       <select
         value={models.includes(value) ? value : ''}
         onChange={(e) => {
@@ -341,13 +357,13 @@ function ModelSelectField({
         }}
         style={inputStyle}
       >
-        <option value="">Select...</option>
+        <option value="">{selectLabel}</option>
         {models.map((m) => (
           <option key={m} value={m}>
             {m}
           </option>
         ))}
-        <option value="__other__">Other (custom)...</option>
+        <option value="__other__">{otherCustomLabel}</option>
       </select>
     </div>
   );
@@ -376,11 +392,15 @@ function CountryFlag({ code }: { code: string }) {
 
 function CountrySelectField({
   label,
+  selectLabel,
+  searchPlaceholder,
   value,
   mode,
   onChange,
 }: {
   label: string;
+  selectLabel: string;
+  searchPlaceholder: string;
   value: string;
   mode: 'code' | 'name';
   onChange: (val: string) => void;
@@ -436,7 +456,7 @@ function CountrySelectField({
             </>
           ) : (
             <span style={{ color: value ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-              {value || 'Select...'}
+              {value || selectLabel}
             </span>
           )}
         </span>
@@ -463,7 +483,7 @@ function CountrySelectField({
             <input
               type="text"
               autoFocus
-              placeholder="Search country..."
+              placeholder={searchPlaceholder}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               style={{
@@ -600,6 +620,10 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [scanSuccess, setScanSuccess] = useState<string | null>(null);
+  const [scannedModal, setScannedModal] = useState<{
+    raw: ScannedCarData;
+    items: { key: keyof ScannedCarData; label: string; displayValue: string; checked: boolean }[];
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
@@ -635,74 +659,167 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
       const mimeType = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
       const d = await decodeCarDocument(base64, mimeType);
 
-      if (d.make) setMake(d.make);
-      if (d.model) setModel(d.model);
-      if (d.generation) setGeneration(d.generation);
-      if (d.engineVariant) setEngineVariant(d.engineVariant);
-      if (d.year) setYear(String(d.year).replace(/\D/g, '').slice(0, 4));
-      if (d.color) setColor(d.color);
-      if (d.plateCountry) setPlateCountry(d.plateCountry.toUpperCase());
-      const plate = d.licensePlate || d.registrationPlate;
-      if (plate) setLicensePlate(plate.toUpperCase());
-      if (d.vin) setVin(d.vin.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17));
-      if (d.vehicleType) setVehicleType(d.vehicleType);
-      if (d.manufacturingCountry) setManufacturingCountry(d.manufacturingCountry);
+      const candidateFields: {
+        key: keyof ScannedCarData;
+        label: string;
+        value: unknown;
+        unit?: string;
+        group: string;
+      }[] = [
+        { key: 'make', label: 'Make', value: d.make, group: 'Identity' },
+        { key: 'model', label: 'Model', value: d.model, group: 'Identity' },
+        { key: 'generation', label: 'Generation', value: d.generation, group: 'Identity' },
+        { key: 'engineVariant', label: 'Engine Badge', value: d.engineVariant, group: 'Identity' },
+        { key: 'year', label: 'Year', value: d.year, group: 'Identity' },
+        { key: 'color', label: 'Color', value: d.color, group: 'Identity' },
+        { key: 'plateCountry', label: 'Plate Country', value: d.plateCountry, group: 'Identity' },
+        { key: 'licensePlate', label: 'License Plate', value: d.licensePlate || d.registrationPlate, group: 'Identity' },
+        { key: 'vin', label: 'VIN', value: d.vin, group: 'Identity' },
+        { key: 'vehicleType', label: 'Vehicle Type', value: d.vehicleType, group: 'Identity' },
+        { key: 'manufacturingCountry', label: 'Manufacturing Country', value: d.manufacturingCountry, group: 'Identity' },
+        { key: 'fuelType', label: 'Fuel Type', value: d.fuelType, group: 'Engine' },
+        { key: 'fuelSystem', label: 'Fuel System', value: d.fuelSystem, group: 'Engine' },
+        { key: 'engineSize', label: 'Engine Size', value: d.engineSize, unit: 'cc', group: 'Engine' },
+        { key: 'engineCode', label: 'Engine Code', value: d.engineCode, group: 'Engine' },
+        { key: 'engineLayout', label: 'Engine Layout', value: d.engineLayout, group: 'Engine' },
+        { key: 'cylinderLayout', label: 'Cylinder Layout', value: d.cylinderLayout, group: 'Engine' },
+        { key: 'numberOfCylinders', label: 'Cylinders', value: d.numberOfCylinders, group: 'Engine' },
+        { key: 'valvesPerCylinder', label: 'Valves / Cylinder', value: d.valvesPerCylinder, group: 'Engine' },
+        { key: 'aspiration', label: 'Aspiration', value: d.aspiration, group: 'Engine' },
+        { key: 'power', label: 'Power', value: d.power, unit: d.powerUnit || 'hp', group: 'Engine' },
+        { key: 'torque', label: 'Torque', value: d.torque, unit: 'Nm', group: 'Engine' },
+        { key: 'emissionStandard', label: 'Emission Standard', value: d.emissionStandard, group: 'Engine' },
+        { key: 'co2Emissions', label: 'CO2 Emissions', value: d.co2Emissions, unit: 'g/km', group: 'Engine' },
+        { key: 'fuelConsumptionCombined', label: 'Combined Consumption', value: d.fuelConsumptionCombined, unit: 'L/100km', group: 'Engine' },
+        { key: 'fuelConsumptionUrban', label: 'Urban Consumption', value: d.fuelConsumptionUrban, unit: 'L/100km', group: 'Engine' },
+        { key: 'fuelConsumptionExtraUrban', label: 'Extra-Urban Consumption', value: d.fuelConsumptionExtraUrban, unit: 'L/100km', group: 'Engine' },
+        { key: 'fuelTankCapacity', label: 'Fuel Tank', value: d.fuelTankCapacity, unit: 'L', group: 'Engine' },
+        { key: 'batteryCapacity', label: 'Battery Capacity', value: d.batteryCapacity, unit: 'kWh', group: 'Engine' },
+        { key: 'gearboxType', label: 'Gearbox', value: d.gearboxType, group: 'Engine' },
+        { key: 'gears', label: 'Gears', value: d.gears, group: 'Engine' },
+        { key: 'drivetrain', label: 'Drivetrain', value: d.drivetrain, group: 'Engine' },
+        { key: 'topSpeed', label: 'Top Speed', value: d.topSpeed, unit: 'km/h', group: 'Engine' },
+        { key: 'acceleration0to100', label: '0-100 km/h', value: d.acceleration0to100, unit: 's', group: 'Engine' },
+        { key: 'length', label: 'Length', value: d.length, unit: 'mm', group: 'Dimensions' },
+        { key: 'width', label: 'Width', value: d.width, unit: 'mm', group: 'Dimensions' },
+        { key: 'height', label: 'Height', value: d.height, unit: 'mm', group: 'Dimensions' },
+        { key: 'wheelbase', label: 'Wheelbase', value: d.wheelbase, unit: 'mm', group: 'Dimensions' },
+        { key: 'weight', label: 'Weight', value: d.weight, unit: 'kg', group: 'Dimensions' },
+        { key: 'numberOfDoors', label: 'Doors', value: d.numberOfDoors, group: 'Dimensions' },
+        { key: 'numberOfSeats', label: 'Seats', value: d.numberOfSeats, group: 'Dimensions' },
+        { key: 'bootSpace', label: 'Boot Space', value: d.bootSpace, unit: 'L', group: 'Dimensions' },
+        { key: 'frontSuspension', label: 'Front Suspension', value: d.frontSuspension, group: 'Dimensions' },
+        { key: 'rearSuspension', label: 'Rear Suspension', value: d.rearSuspension, group: 'Dimensions' },
+        { key: 'frontBrakes', label: 'Front Brakes', value: d.frontBrakes, group: 'Dimensions' },
+        { key: 'rearBrakes', label: 'Rear Brakes', value: d.rearBrakes, group: 'Dimensions' },
+        { key: 'tireWidth', label: 'Tire Width', value: d.tireWidth, unit: 'mm', group: 'Dimensions' },
+        { key: 'tireAspectRatio', label: 'Tire Aspect Ratio', value: d.tireAspectRatio, unit: '%', group: 'Dimensions' },
+        { key: 'tireDiameter', label: 'Tire Diameter', value: d.tireDiameter, unit: 'in', group: 'Dimensions' },
+        { key: 'airbags', label: 'Airbags', value: d.airbags, group: 'Safety' },
+        { key: 'hasAbs', label: 'ABS', value: d.hasAbs ? '✓ Enabled' : '', group: 'Safety' },
+        { key: 'hasEsp', label: 'ESP', value: d.hasEsp ? '✓ Enabled' : '', group: 'Safety' },
+        { key: 'hasAsr', label: 'ASR', value: d.hasAsr ? '✓ Enabled' : '', group: 'Safety' },
+        { key: 'hasIsofix', label: 'ISOFIX', value: d.hasIsofix ? '✓ Enabled' : '', group: 'Safety' },
+      ];
 
-      if (d.fuelType) setFuelType(d.fuelType);
-      if (d.fuelSystem) setFuelSystem(d.fuelSystem);
-      if (d.engineSize !== undefined && d.engineSize !== null) setEngineSize(String(d.engineSize));
-      if (d.engineCode) setEngineCode(d.engineCode);
-      if (d.engineLayout) setEngineLayout(d.engineLayout);
-      if (d.cylinderLayout) setCylinderLayout(d.cylinderLayout);
-      if (d.numberOfCylinders) setNumberOfCylinders(String(d.numberOfCylinders));
-      if (d.valvesPerCylinder) setValvesPerCylinder(String(d.valvesPerCylinder));
-      if (d.aspiration) setAspiration(d.aspiration);
-      if (d.power) setPower(String(Math.round(Number(d.power)) || ''));
-      if (d.powerUnit) setPowerUnit(d.powerUnit);
-      if (d.torque) setTorque(String(Math.round(Number(d.torque)) || ''));
-      if (d.emissionStandard) setEmissionStandard(d.emissionStandard);
-      if (d.co2Emissions) setCo2Emissions(String(Math.round(Number(d.co2Emissions)) || ''));
-      if (d.fuelConsumptionCombined) setFuelConsumptionCombined(String(d.fuelConsumptionCombined));
-      if (d.fuelConsumptionUrban) setFuelConsumptionUrban(String(d.fuelConsumptionUrban));
-      if (d.fuelConsumptionExtraUrban) setFuelConsumptionExtraUrban(String(d.fuelConsumptionExtraUrban));
-      if (d.fuelTankCapacity) setFuelTankCapacity(String(d.fuelTankCapacity));
-      if (d.batteryCapacity) setBatteryCapacity(String(d.batteryCapacity));
-      if (d.gearboxType) setGearboxType(d.gearboxType);
-      if (d.gears !== undefined && d.gears !== null) setGears(String(d.gears));
-      if (d.drivetrain) setDrivetrain(d.drivetrain);
+      const items = candidateFields
+        .filter((f) => f.value !== undefined && f.value !== null && String(f.value).trim() !== '')
+        .map((f) => {
+          const rawStr = String(f.value).trim();
+          const withUnit = f.unit && !rawStr.toLowerCase().includes(f.unit.toLowerCase())
+            ? `${rawStr} ${f.unit}`
+            : rawStr;
+          return {
+            key: f.key,
+            label: f.label,
+            displayValue: `[${f.group}] ${withUnit}`,
+            checked: true,
+          };
+        });
 
-      if (d.topSpeed) setTopSpeed(String(d.topSpeed));
-      if (d.acceleration0to100) setAcceleration0to100(String(d.acceleration0to100));
-      if (d.length) setLength(String(d.length));
-      if (d.width) setWidth(String(d.width));
-      if (d.height) setHeight(String(d.height));
-      if (d.wheelbase) setWheelbase(String(d.wheelbase));
-      if (d.weight) setWeight(String(d.weight));
-      if (d.numberOfDoors) setNumberOfDoors(String(d.numberOfDoors));
-      if (d.numberOfSeats) setNumberOfSeats(String(d.numberOfSeats));
-      if (d.bootSpace) setBootSpace(String(d.bootSpace));
-      if (d.frontSuspension) setFrontSuspension(d.frontSuspension);
-      if (d.rearSuspension) setRearSuspension(d.rearSuspension);
-      if (d.frontBrakes) setFrontBrakes(d.frontBrakes);
-      if (d.rearBrakes) setRearBrakes(d.rearBrakes);
-      if (d.tireWidth) setTireWidth(String(d.tireWidth));
-      if (d.tireAspectRatio) setTireAspectRatio(String(d.tireAspectRatio));
-      if (d.tireDiameter) setTireDiameter(String(d.tireDiameter));
-      if (d.airbags) setAirbags(String(d.airbags));
+      if (items.length === 0) {
+        throw new Error('No recognizable specifications found in this document.');
+      }
 
-      const nextEq = new Set(equipments);
-      if (d.hasAbs) nextEq.add(CarEquipment.ABS);
-      if (d.hasEsp) nextEq.add(CarEquipment.ESP);
-      if (d.hasAsr) nextEq.add(CarEquipment.ASR);
-      if (d.hasIsofix) nextEq.add(CarEquipment.ISOFIX);
-      setEquipments(Array.from(nextEq));
-
-      setScanSuccess(t('decodedSuccess'));
+      setScannedModal({ raw: d, items });
     } catch (err: any) {
       setError(err?.message || 'Failed to decode document.');
     } finally {
       setScanning(false);
     }
+  };
+
+  const applyScannedSelection = () => {
+    if (!scannedModal) return;
+    const d = scannedModal.raw;
+    const selectedKeys = new Set(
+      scannedModal.items.filter((i) => i.checked).map((i) => i.key)
+    );
+
+    if (selectedKeys.has('make') && d.make) setMake(d.make);
+    if (selectedKeys.has('model') && d.model) setModel(d.model);
+    if (selectedKeys.has('generation') && d.generation) setGeneration(d.generation);
+    if (selectedKeys.has('engineVariant') && d.engineVariant) setEngineVariant(d.engineVariant);
+    if (selectedKeys.has('year') && d.year) setYear(String(d.year).replace(/\D/g, '').slice(0, 4));
+    if (selectedKeys.has('color') && d.color) setColor(d.color);
+    if (selectedKeys.has('plateCountry') && d.plateCountry) setPlateCountry(d.plateCountry.toUpperCase());
+    const plate = d.licensePlate || d.registrationPlate;
+    if (selectedKeys.has('licensePlate') && plate) setLicensePlate(plate.toUpperCase());
+    if (selectedKeys.has('vin') && d.vin) setVin(d.vin.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17));
+    if (selectedKeys.has('vehicleType') && d.vehicleType) setVehicleType(d.vehicleType);
+    if (selectedKeys.has('manufacturingCountry') && d.manufacturingCountry) setManufacturingCountry(d.manufacturingCountry);
+
+    if (selectedKeys.has('fuelType') && d.fuelType) setFuelType(d.fuelType);
+    if (selectedKeys.has('fuelSystem') && d.fuelSystem) setFuelSystem(d.fuelSystem);
+    if (selectedKeys.has('engineSize') && d.engineSize !== undefined && d.engineSize !== null) setEngineSize(String(d.engineSize));
+    if (selectedKeys.has('engineCode') && d.engineCode) setEngineCode(d.engineCode);
+    if (selectedKeys.has('engineLayout') && d.engineLayout) setEngineLayout(d.engineLayout);
+    if (selectedKeys.has('cylinderLayout') && d.cylinderLayout) setCylinderLayout(d.cylinderLayout);
+    if (selectedKeys.has('numberOfCylinders') && d.numberOfCylinders) setNumberOfCylinders(String(d.numberOfCylinders));
+    if (selectedKeys.has('valvesPerCylinder') && d.valvesPerCylinder) setValvesPerCylinder(String(d.valvesPerCylinder));
+    if (selectedKeys.has('aspiration') && d.aspiration) setAspiration(d.aspiration);
+    if (selectedKeys.has('power') && d.power) setPower(String(Math.round(Number(d.power)) || ''));
+    if (selectedKeys.has('powerUnit') && d.powerUnit) setPowerUnit(d.powerUnit);
+    if (selectedKeys.has('torque') && d.torque) setTorque(String(Math.round(Number(d.torque)) || ''));
+    if (selectedKeys.has('emissionStandard') && d.emissionStandard) setEmissionStandard(d.emissionStandard);
+    if (selectedKeys.has('co2Emissions') && d.co2Emissions) setCo2Emissions(String(Math.round(Number(d.co2Emissions)) || ''));
+    if (selectedKeys.has('fuelConsumptionCombined') && d.fuelConsumptionCombined) setFuelConsumptionCombined(String(d.fuelConsumptionCombined));
+    if (selectedKeys.has('fuelConsumptionUrban') && d.fuelConsumptionUrban) setFuelConsumptionUrban(String(d.fuelConsumptionUrban));
+    if (selectedKeys.has('fuelConsumptionExtraUrban') && d.fuelConsumptionExtraUrban) setFuelConsumptionExtraUrban(String(d.fuelConsumptionExtraUrban));
+    if (selectedKeys.has('fuelTankCapacity') && d.fuelTankCapacity) setFuelTankCapacity(String(d.fuelTankCapacity));
+    if (selectedKeys.has('batteryCapacity') && d.batteryCapacity) setBatteryCapacity(String(d.batteryCapacity));
+    if (selectedKeys.has('gearboxType') && d.gearboxType) setGearboxType(d.gearboxType);
+    if (selectedKeys.has('gears') && d.gears !== undefined && d.gears !== null) setGears(String(d.gears));
+    if (selectedKeys.has('drivetrain') && d.drivetrain) setDrivetrain(d.drivetrain);
+
+    if (selectedKeys.has('topSpeed') && d.topSpeed) setTopSpeed(String(d.topSpeed));
+    if (selectedKeys.has('acceleration0to100') && d.acceleration0to100) setAcceleration0to100(String(d.acceleration0to100));
+    if (selectedKeys.has('length') && d.length) setLength(String(d.length));
+    if (selectedKeys.has('width') && d.width) setWidth(String(d.width));
+    if (selectedKeys.has('height') && d.height) setHeight(String(d.height));
+    if (selectedKeys.has('wheelbase') && d.wheelbase) setWheelbase(String(d.wheelbase));
+    if (selectedKeys.has('weight') && d.weight) setWeight(String(d.weight));
+    if (selectedKeys.has('numberOfDoors') && d.numberOfDoors) setNumberOfDoors(String(d.numberOfDoors));
+    if (selectedKeys.has('numberOfSeats') && d.numberOfSeats) setNumberOfSeats(String(d.numberOfSeats));
+    if (selectedKeys.has('bootSpace') && d.bootSpace) setBootSpace(String(d.bootSpace));
+    if (selectedKeys.has('frontSuspension') && d.frontSuspension) setFrontSuspension(d.frontSuspension);
+    if (selectedKeys.has('rearSuspension') && d.rearSuspension) setRearSuspension(d.rearSuspension);
+    if (selectedKeys.has('frontBrakes') && d.frontBrakes) setFrontBrakes(d.frontBrakes);
+    if (selectedKeys.has('rearBrakes') && d.rearBrakes) setRearBrakes(d.rearBrakes);
+    if (selectedKeys.has('tireWidth') && d.tireWidth) setTireWidth(String(d.tireWidth));
+    if (selectedKeys.has('tireAspectRatio') && d.tireAspectRatio) setTireAspectRatio(String(d.tireAspectRatio));
+    if (selectedKeys.has('tireDiameter') && d.tireDiameter) setTireDiameter(String(d.tireDiameter));
+    if (selectedKeys.has('airbags') && d.airbags) setAirbags(String(d.airbags));
+
+    const nextEq = new Set(equipments);
+    if (selectedKeys.has('hasAbs') && d.hasAbs) nextEq.add(CarEquipment.ABS);
+    if (selectedKeys.has('hasEsp') && d.hasEsp) nextEq.add(CarEquipment.ESP);
+    if (selectedKeys.has('hasAsr') && d.hasAsr) nextEq.add(CarEquipment.ASR);
+    if (selectedKeys.has('hasIsofix') && d.hasIsofix) nextEq.add(CarEquipment.ISOFIX);
+    setEquipments(Array.from(nextEq));
+
+    setScannedModal(null);
+    setScanSuccess(t('decodedSuccess'));
   };
 
   const toggleEquipment = (id: string) => {
@@ -795,10 +912,10 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const safetyFilled = (airbags.trim() !== '' ? 1 : 0) + equipments.length;
 
   const tabs: { key: FormTab; label: string; count: number; icon: (a: boolean) => React.ReactNode }[] = [
-    { key: 'identity', label: 'Identity', count: identityFilled, icon: (a) => <Tag size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-    { key: 'engine', label: 'Engine & Transmission', count: engineFilled, icon: (a) => <Cpu size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-    { key: 'dimensions', label: 'Dimensions & Chassis', count: dimensionsFilled, icon: (a) => <Ruler size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-    { key: 'safety', label: 'Safety & Equipment', count: safetyFilled, icon: (a) => <ShieldCheck size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+    { key: 'identity', label: t('tabIdentity'), count: identityFilled, icon: (a) => <Tag size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+    { key: 'engine', label: t('tabEngine'), count: engineFilled, icon: (a) => <Cpu size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+    { key: 'dimensions', label: t('tabDimensions'), count: dimensionsFilled, icon: (a) => <Ruler size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+    { key: 'safety', label: t('tabSafety'), count: safetyFilled, icon: (a) => <ShieldCheck size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
   ];
 
   const tabOrder: FormTab[] = ['identity', 'engine', 'dimensions', 'safety'];
@@ -859,7 +976,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
           }}
         >
           <ArrowLeft size={20} />
-          {isEditing ? 'Edit Car' : 'Add New Car'}
+          {isEditing ? t('editCar') : t('addNewCar')}
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -925,7 +1042,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
             }}
           >
             <Save size={15} />
-            {saving ? 'Saving...' : t('save')}
+            {saving ? t('saving') : t('save')}
           </button>
         </div>
       </div>
@@ -1042,7 +1159,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                           fontWeight: 700,
                         }}
                       >
-                        {tab.count} filled
+                        {tab.count} {t('filled')}
                       </span>
                     )}
                   </div>
@@ -1072,6 +1189,9 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
           {activeTab === 'identity' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
               <MakeSelectField
+                label={t('fieldMake')}
+                selectLabel={t('selectOption')}
+                searchPlaceholder={t('searchBrand')}
                 value={make}
                 onChange={(newMake) => {
                   setMake(newMake);
@@ -1081,42 +1201,55 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                   }
                 }}
               />
-              <ModelSelectField make={make} value={model} onChange={setModel} />
-              <TextField label="Generation" value={generation} onChange={setGeneration} />
-              <TextField label="Engine Badge" value={engineVariant} onChange={setEngineVariant} />
-              <TextField label="Year" value={year} onChange={(v) => setYear(v.replace(/\D/g, ''))} maxLength={4} />
+              <ModelSelectField
+                label={t('fieldModel')}
+                selectLabel={t('selectOption')}
+                chooseFromListLabel={t('chooseFromList')}
+                otherCustomLabel={t('otherCustom')}
+                make={make}
+                value={model}
+                onChange={setModel}
+              />
+              <TextField label={t('fieldGeneration')} value={generation} onChange={setGeneration} />
+              <TextField label={t('fieldEngineBadge')} value={engineVariant} onChange={setEngineVariant} />
+              <TextField label={t('fieldYear')} value={year} onChange={(v) => setYear(v.replace(/\D/g, ''))} maxLength={4} />
               <SelectField
-                label="Color"
+                label={t('fieldColor')}
+                placeholder={t('selectOption')}
                 value={color}
                 onChange={setColor}
                 options={CAR_COLORS.map((c) => ({ value: c, label: c }))}
               />
               <CountrySelectField
-                label="Plate Country"
+                label={t('fieldPlateCountry')}
+                selectLabel={t('selectOption')}
+                searchPlaceholder={t('searchCountry')}
                 value={plateCountry}
                 mode="code"
                 onChange={setPlateCountry}
               />
               <TextField
-                label="License Plate"
+                label={t('fieldLicensePlate')}
                 value={licensePlate}
                 onChange={(v) => setLicensePlate(v.toUpperCase())}
               />
               <TextField
-                label="VIN"
+                label={t('fieldVin')}
                 value={vin}
                 onChange={(v) => setVin(v.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, ''))}
-                placeholder="17 characters"
                 maxLength={17}
               />
               <SelectField
-                label="Vehicle Type"
+                label={t('fieldVehicleType')}
+                placeholder={t('selectOption')}
                 value={vehicleType}
                 onChange={setVehicleType}
                 options={VEHICLE_TYPES.map((vt) => ({ value: vt, label: vt }))}
               />
               <CountrySelectField
-                label="Manufacturing Country"
+                label={t('fieldMfgCountry')}
+                selectLabel={t('selectOption')}
+                searchPlaceholder={t('searchCountry')}
                 value={manufacturingCountry}
                 mode="name"
                 onChange={setManufacturingCountry}
@@ -1127,7 +1260,8 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
           {activeTab === 'engine' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
               <SelectField
-                label="Fuel Type"
+                label={t('fieldFuelType')}
+                placeholder={t('selectOption')}
                 value={fuelType}
                 onChange={(v) => {
                   setFuelType(v);
@@ -1137,121 +1271,133 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
               />
               {fuelSystemOptions.length > 0 ? (
                 <SelectField
-                  label="Fuel System"
+                  label={t('fieldFuelSystem')}
+                  placeholder={t('selectOption')}
                   value={fuelSystem}
                   onChange={setFuelSystem}
                   options={fuelSystemOptions.map((fs) => ({ value: fs, label: fs }))}
                 />
               ) : (
-                <TextField label="Fuel System" value={fuelSystem} onChange={setFuelSystem} />
+                <TextField label={t('fieldFuelSystem')} value={fuelSystem} onChange={setFuelSystem} />
               )}
-              <TextField label="Engine Size (L / cc)" value={engineSize} onChange={setEngineSize} />
-              <TextField label="Engine Code" value={engineCode} onChange={setEngineCode} />
+              <TextField label={`${t('fieldEngineSize')} (L / cc)`} value={engineSize} onChange={setEngineSize} />
+              <TextField label={t('fieldEngineCode')} value={engineCode} onChange={setEngineCode} />
               <SelectField
-                label="Engine Layout"
+                label={t('fieldEngineLayout')}
+                placeholder={t('selectOption')}
                 value={engineLayout}
                 onChange={setEngineLayout}
                 options={ENGINE_LAYOUTS.map((o) => ({ value: o, label: o }))}
               />
               <SelectField
-                label="Cylinder Layout"
+                label={t('fieldCylinderLayout')}
+                placeholder={t('selectOption')}
                 value={cylinderLayout}
                 onChange={setCylinderLayout}
                 options={CYLINDER_LAYOUTS.map((o) => ({ value: o, label: o }))}
               />
-              <TextField label="Cylinders" value={numberOfCylinders} onChange={(v) => setNumberOfCylinders(v.replace(/\D/g, ''))} />
-              <TextField label="Valves per Cylinder" value={valvesPerCylinder} onChange={(v) => setValvesPerCylinder(v.replace(/\D/g, ''))} />
+              <TextField label={t('fieldCylinders')} value={numberOfCylinders} onChange={(v) => setNumberOfCylinders(v.replace(/\D/g, ''))} />
+              <TextField label={t('fieldValves')} value={valvesPerCylinder} onChange={(v) => setValvesPerCylinder(v.replace(/\D/g, ''))} />
               <SelectField
-                label="Aspiration"
+                label={t('fieldAspiration')}
+                placeholder={t('selectOption')}
                 value={aspiration}
                 onChange={setAspiration}
                 options={ASPIRATION_OPTIONS.map((o) => ({ value: o, label: o }))}
               />
-              <TextField label="Power" value={power} onChange={(v) => setPower(v.replace(/\D/g, ''))} />
+              <TextField label={t('fieldPower')} value={power} onChange={(v) => setPower(v.replace(/\D/g, ''))} />
               <SelectField
-                label="Power Unit"
+                label={t('fieldPowerUnit')}
+                placeholder={t('selectOption')}
                 value={powerUnit}
                 onChange={setPowerUnit}
                 options={POWER_UNITS.map((o) => ({ value: o, label: o }))}
               />
-              <TextField label="Torque (Nm)" value={torque} onChange={(v) => setTorque(v.replace(/\D/g, ''))} />
+              <TextField label={`${t('fieldTorque')} (Nm)`} value={torque} onChange={(v) => setTorque(v.replace(/\D/g, ''))} />
               <SelectField
-                label="Emission Standard"
+                label={t('fieldEmission')}
+                placeholder={t('selectOption')}
                 value={emissionStandard}
                 onChange={setEmissionStandard}
                 options={EMISSION_STANDARDS.map((o) => ({ value: o, label: o }))}
               />
-              <TextField label={`CO2 Emissions (${co2Label})`} value={co2Emissions} onChange={(v) => setCo2Emissions(v.replace(/\D/g, ''))} />
-              <TextField label={`Combined Consumption (${consumptionLabel})`} value={fuelConsumptionCombined} onChange={setFuelConsumptionCombined} />
-              <TextField label={`Urban Consumption (${consumptionLabel})`} value={fuelConsumptionUrban} onChange={setFuelConsumptionUrban} />
-              <TextField label={`Extra-Urban Consumption (${consumptionLabel})`} value={fuelConsumptionExtraUrban} onChange={setFuelConsumptionExtraUrban} />
-              <TextField label={`Fuel Tank Capacity (${volumeLabel})`} value={fuelTankCapacity} onChange={setFuelTankCapacity} />
-              <TextField label="Battery Capacity (kWh)" value={batteryCapacity} onChange={setBatteryCapacity} />
+              <TextField label={`${t('fieldCo2')} (${co2Label})`} value={co2Emissions} onChange={(v) => setCo2Emissions(v.replace(/\D/g, ''))} />
+              <TextField label={`${t('fieldConsCombined')} (${consumptionLabel})`} value={fuelConsumptionCombined} onChange={setFuelConsumptionCombined} />
+              <TextField label={`${t('fieldConsUrban')} (${consumptionLabel})`} value={fuelConsumptionUrban} onChange={setFuelConsumptionUrban} />
+              <TextField label={`${t('fieldConsExtra')} (${consumptionLabel})`} value={fuelConsumptionExtraUrban} onChange={setFuelConsumptionExtraUrban} />
+              <TextField label={`${t('fieldFuelTank')} (${volumeLabel})`} value={fuelTankCapacity} onChange={setFuelTankCapacity} />
+              <TextField label={`${t('fieldBattery')} (kWh)`} value={batteryCapacity} onChange={setBatteryCapacity} />
               <SelectField
-                label="Gearbox Type"
+                label={t('fieldGearbox')}
+                placeholder={t('selectOption')}
                 value={gearboxType}
                 onChange={setGearboxType}
                 options={GEARBOX_TYPES.map((o) => ({ value: o, label: o }))}
               />
-              <TextField label="Gears" value={gears} onChange={setGears} />
+              <TextField label={t('fieldGears')} value={gears} onChange={setGears} />
               <SelectField
-                label="Drivetrain"
+                label={t('fieldDrivetrain')}
+                placeholder={t('selectOption')}
                 value={drivetrain}
                 onChange={setDrivetrain}
                 options={DRIVETRAIN_OPTIONS.map((o) => ({ value: o, label: o }))}
               />
-              <TextField label={`Top Speed (${speedLabel})`} value={topSpeed} onChange={setTopSpeed} />
+              <TextField label={`${t('fieldTopSpeed')} (${speedLabel})`} value={topSpeed} onChange={setTopSpeed} />
               <TextField label={`${accelerationLabel} (s)`} value={acceleration0to100} onChange={setAcceleration0to100} />
             </div>
           )}
 
           {activeTab === 'dimensions' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
-              <TextField label={`Length (${lengthLabel})`} value={length} onChange={(v) => setLength(v.replace(/\D/g, ''))} />
-              <TextField label={`Width (${lengthLabel})`} value={width} onChange={(v) => setWidth(v.replace(/\D/g, ''))} />
-              <TextField label={`Height (${lengthLabel})`} value={height} onChange={(v) => setHeight(v.replace(/\D/g, ''))} />
-              <TextField label={`Wheelbase (${lengthLabel})`} value={wheelbase} onChange={(v) => setWheelbase(v.replace(/\D/g, ''))} />
-              <TextField label={`Weight (${weightLabel})`} value={weight} onChange={(v) => setWeight(v.replace(/\D/g, ''))} />
-              <TextField label="Doors" value={numberOfDoors} onChange={(v) => setNumberOfDoors(v.replace(/\D/g, ''))} />
-              <TextField label="Seats" value={numberOfSeats} onChange={(v) => setNumberOfSeats(v.replace(/\D/g, ''))} />
-              <TextField label="Boot Space (L)" value={bootSpace} onChange={(v) => setBootSpace(v.replace(/\D/g, ''))} />
+              <TextField label={`${t('fieldLength')} (${lengthLabel})`} value={length} onChange={(v) => setLength(v.replace(/\D/g, ''))} />
+              <TextField label={`${t('fieldWidth')} (${lengthLabel})`} value={width} onChange={(v) => setWidth(v.replace(/\D/g, ''))} />
+              <TextField label={`${t('fieldHeight')} (${lengthLabel})`} value={height} onChange={(v) => setHeight(v.replace(/\D/g, ''))} />
+              <TextField label={`${t('fieldWheelbase')} (${lengthLabel})`} value={wheelbase} onChange={(v) => setWheelbase(v.replace(/\D/g, ''))} />
+              <TextField label={`${t('fieldWeight')} (${weightLabel})`} value={weight} onChange={(v) => setWeight(v.replace(/\D/g, ''))} />
+              <TextField label={t('fieldDoors')} value={numberOfDoors} onChange={(v) => setNumberOfDoors(v.replace(/\D/g, ''))} />
+              <TextField label={t('fieldSeats')} value={numberOfSeats} onChange={(v) => setNumberOfSeats(v.replace(/\D/g, ''))} />
+              <TextField label={`${t('fieldBootSpace')} (L)`} value={bootSpace} onChange={(v) => setBootSpace(v.replace(/\D/g, ''))} />
               <SelectField
-                label="Front Suspension"
+                label={t('fieldFrontSusp')}
+                placeholder={t('selectOption')}
                 value={frontSuspension}
                 onChange={setFrontSuspension}
                 options={FRONT_SUSPENSION_OPTIONS.map((o) => ({ value: o, label: o }))}
               />
               <SelectField
-                label="Rear Suspension"
+                label={t('fieldRearSusp')}
+                placeholder={t('selectOption')}
                 value={rearSuspension}
                 onChange={setRearSuspension}
                 options={REAR_SUSPENSION_OPTIONS.map((o) => ({ value: o, label: o }))}
               />
               <SelectField
-                label="Front Brakes"
+                label={t('fieldFrontBrakes')}
+                placeholder={t('selectOption')}
                 value={frontBrakes}
                 onChange={setFrontBrakes}
                 options={BRAKE_OPTIONS.map((o) => ({ value: o, label: o }))}
               />
               <SelectField
-                label="Rear Brakes"
+                label={t('fieldRearBrakes')}
+                placeholder={t('selectOption')}
                 value={rearBrakes}
                 onChange={setRearBrakes}
                 options={BRAKE_OPTIONS.map((o) => ({ value: o, label: o }))}
               />
-              <TextField label="Tire Width (mm)" value={tireWidth} onChange={(v) => setTireWidth(v.replace(/\D/g, ''))} />
-              <TextField label="Tire Aspect Ratio (%)" value={tireAspectRatio} onChange={(v) => setTireAspectRatio(v.replace(/\D/g, ''))} />
-              <TextField label="Tire Diameter (in)" value={tireDiameter} onChange={(v) => setTireDiameter(v.replace(/\D/g, ''))} />
+              <TextField label={`${t('fieldTireWidth')} (mm)`} value={tireWidth} onChange={(v) => setTireWidth(v.replace(/\D/g, ''))} />
+              <TextField label={`${t('fieldTireRatio')} (%)`} value={tireAspectRatio} onChange={(v) => setTireAspectRatio(v.replace(/\D/g, ''))} />
+              <TextField label={`${t('fieldTireDiam')} (in)`} value={tireDiameter} onChange={(v) => setTireDiameter(v.replace(/\D/g, ''))} />
             </div>
           )}
 
           {activeTab === 'safety' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ maxWidth: '220px' }}>
-                <TextField label="Airbags" value={airbags} onChange={(v) => setAirbags(v.replace(/\D/g, ''))} />
+                <TextField label={t('fieldAirbags')} value={airbags} onChange={(v) => setAirbags(v.replace(/\D/g, ''))} />
               </div>
               <div>
-                <label style={labelStyle}>Safety Systems</label>
+                <label style={labelStyle}>{t('fieldSafetySystems')}</label>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                   {SAFETY_EQUIPMENTS.map((eq) => {
                     const active = equipments.includes(eq.id);
@@ -1299,7 +1445,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 cursor: currentTabIdx === 0 ? 'not-allowed' : 'pointer',
               }}
             >
-              Previous
+              {t('previous')}
             </button>
             <button
               type="button"
@@ -1316,11 +1462,216 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 cursor: currentTabIdx === tabOrder.length - 1 ? 'not-allowed' : 'pointer',
               }}
             >
-              Next
+              {t('next')}
             </button>
           </div>
         </div>
       </div>
+
+      {/* Confirm Extracted Specifications Modal */}
+      {scannedModal &&
+        createPortal(
+          <div
+            onClick={() => setScannedModal(null)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'var(--modal-overlay)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '20px',
+              zIndex: 1000,
+            }}
+          >
+            <div
+              className="anim-scale-in"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                border: '1px solid var(--border-color)',
+                borderRadius: '18px',
+                width: '100%',
+                maxWidth: '740px',
+                maxHeight: '84vh',
+                display: 'flex',
+                flexDirection: 'column',
+                boxShadow: 'var(--card-shadow)',
+                overflow: 'hidden',
+              }}
+            >
+              {/* Modal Header */}
+              <div style={{
+                padding: '16px 20px',
+                borderBottom: '1px solid var(--border-color)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+              }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    {t('confirmScannedTitle')}
+                  </h3>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    {scannedModal.items.filter((i) => i.checked).length} / {scannedModal.items.length} {t('selectedCount')}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const allChecked = scannedModal.items.every((i) => i.checked);
+                      setScannedModal({
+                        ...scannedModal,
+                        items: scannedModal.items.map((i) => ({ ...i, checked: !allChecked })),
+                      });
+                    }}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '9999px',
+                      border: '1px solid var(--border-color)',
+                      backgroundColor: 'var(--bg-input)',
+                      color: 'var(--accent-text)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {scannedModal.items.every((i) => i.checked) ? t('deselectAll') : t('selectAll')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScannedModal(null)}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-muted)',
+                      cursor: 'pointer',
+                      padding: '4px',
+                    }}
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+              </div>
+
+              {/* 2-Column Desktop Checklist */}
+              <div style={{
+                padding: '14px 20px',
+                overflowY: 'auto',
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
+                gap: '8px',
+              }}>
+                {scannedModal.items.map((item, idx) => {
+                  const match = item.displayValue.match(/^\[([^\]]+)\]\s*(.*)$/);
+                  const groupTag = match ? match[1] : '';
+                  const valText = match ? match[2] : item.displayValue;
+                  return (
+                    <label
+                      key={item.key}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        padding: '10px 12px',
+                        borderRadius: '11px',
+                        border: item.checked ? '1px solid var(--accent-bright)' : '1px solid var(--border-color)',
+                        backgroundColor: item.checked ? 'var(--bg-card-soft)' : 'var(--bg-input)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                        <input
+                          type="checkbox"
+                          checked={item.checked}
+                          onChange={() => {
+                            setScannedModal((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    items: prev.items.map((it, i) =>
+                                      i === idx ? { ...it, checked: !it.checked } : it
+                                    ),
+                                  }
+                                : null
+                            );
+                          }}
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                            {item.label}
+                          </div>
+                          {groupTag && (
+                            <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                              {groupTag}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <span style={{
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        color: 'var(--accent-text)',
+                        textAlign: 'right',
+                        wordBreak: 'break-word',
+                      }}>
+                        {valText}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+
+              {/* Modal Footer */}
+              <div style={{
+                padding: '14px 20px',
+                borderTop: '1px solid var(--border-color)',
+                display: 'flex',
+                justifyContent: 'flex-end',
+                gap: '10px',
+              }}>
+                <button
+                  type="button"
+                  onClick={() => setScannedModal(null)}
+                  style={{
+                    padding: '9px 16px',
+                    borderRadius: '9999px',
+                    border: '1px solid var(--border-color)',
+                    backgroundColor: 'var(--bg-input)',
+                    color: 'var(--text-primary)',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {t('cancel')}
+                </button>
+                <button
+                  type="button"
+                  disabled={scannedModal.items.every((i) => !i.checked)}
+                  onClick={applyScannedSelection}
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: '9999px',
+                    border: 'none',
+                    backgroundColor: 'var(--accent)',
+                    color: '#ffffff',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: scannedModal.items.every((i) => !i.checked) ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {t('applySelected')} ({scannedModal.items.filter((i) => i.checked).length})
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </form>
   );
 }

@@ -219,7 +219,7 @@ export default function CarSubpageAddForm({
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--accent-text)' }}>
-          {editingMileage ? 'Edit Mileage' : 'Add New Entry'}
+          {editingMileage ? t('editMileage') : t('addNewEntry')}
         </span>
         <button
           type="button"
@@ -254,7 +254,7 @@ export default function CarSubpageAddForm({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '10px' }}>
         {subPage !== 'tire_management' && (
           <div>
-            <label style={labelStyle}>Date</label>
+            <label style={labelStyle}>{t('dateLabel')}</label>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={inputStyle} />
           </div>
         )}
@@ -264,7 +264,7 @@ export default function CarSubpageAddForm({
           subPage === 'fuel_consumption' ||
           subPage === 'service_history') && (
           <div>
-            <label style={labelStyle}>Mileage ({distanceLabel})</label>
+            <label style={labelStyle}>{t('mileageKmLabel').replace('(km)', `(${distanceLabel})`)}</label>
             <input
               type="number"
               min="0"
@@ -278,7 +278,7 @@ export default function CarSubpageAddForm({
         {(subPage === 'inspection' || subPage === 'insurance' || subPage === 'vignette') && (
           <>
             <div>
-              <label style={labelStyle}>Duration</label>
+              <label style={labelStyle}>{t('durationLabel')}</label>
               <input
                 type="number"
                 min="1"
@@ -288,7 +288,7 @@ export default function CarSubpageAddForm({
               />
             </div>
             <div>
-              <label style={labelStyle}>Unit</label>
+              <label style={labelStyle}>{t('unitLabel')}</label>
               <select
                 value={durationUnit}
                 onChange={(e) => setDurationUnit(e.target.value as DurationUnit)}
@@ -304,7 +304,7 @@ export default function CarSubpageAddForm({
 
         {subPage === 'insurance' && (
           <div>
-            <label style={labelStyle}>Provider</label>
+            <label style={labelStyle}>{t('providerLabel')}</label>
             <input
               type="text"
               value={provider}
@@ -316,7 +316,7 @@ export default function CarSubpageAddForm({
 
         {subPage === 'vignette' && (
           <div>
-            <label style={labelStyle}>Country</label>
+            <label style={labelStyle}>{t('countryLabel')}</label>
             <input
               type="text"
               value={country}
@@ -329,7 +329,7 @@ export default function CarSubpageAddForm({
         {subPage === 'fuel_consumption' && (
           <>
             <div>
-              <label style={labelStyle}>{unitSystem === 'imperial' ? 'Gallons (gal)' : 'Liters (L)'}</label>
+              <label style={labelStyle}>{unitSystem === 'imperial' ? 'Gallons (gal)' : `${t('litersLabel')} (L)`}</label>
               <input
                 type="number"
                 step="0.01"
@@ -347,7 +347,7 @@ export default function CarSubpageAddForm({
                 onChange={(e) => setIsFullTank(e.target.checked)}
               />
               <label htmlFor="full-tank-chk" style={{ fontSize: '13px', fontWeight: 600 }}>
-                Full tank
+                {t('fullTank')}
               </label>
             </div>
           </>
@@ -356,7 +356,7 @@ export default function CarSubpageAddForm({
         {subPage === 'service_history' && (
           <>
             <div>
-              <label style={labelStyle}>Category</label>
+              <label style={labelStyle}>{t('categoryLabel')}</label>
               <select value={category} onChange={(e) => setCategory(e.target.value)} style={inputStyle}>
                 <option value="Oil Change">Oil Change</option>
                 <option value="Filters">Filters</option>
@@ -368,7 +368,7 @@ export default function CarSubpageAddForm({
               </select>
             </div>
             <div style={{ gridColumn: '1 / -1' }}>
-              <label style={labelStyle}>Description</label>
+              <label style={labelStyle}>{t('descriptionLabel')}</label>
               <input
                 type="text"
                 value={description}
@@ -382,7 +382,7 @@ export default function CarSubpageAddForm({
         {subPage === 'tire_management' && (
           <>
             <div>
-              <label style={labelStyle}>Season</label>
+              <label style={labelStyle}>{t('seasonLabel')}</label>
               <select value={season} onChange={(e) => setSeason(e.target.value)} style={inputStyle}>
                 <option value="SUMMER">Summer</option>
                 <option value="WINTER">Winter</option>
@@ -390,7 +390,7 @@ export default function CarSubpageAddForm({
               </select>
             </div>
             <div>
-              <label style={labelStyle}>Brand</label>
+              <label style={labelStyle}>{t('brandLabel')}</label>
               <input
                 type="text"
                 value={tireBrand}
@@ -399,15 +399,15 @@ export default function CarSubpageAddForm({
               />
             </div>
             <div>
-              <label style={labelStyle}>Width (mm)</label>
+              <label style={labelStyle}>{t('fieldTireWidth')} (mm)</label>
               <input type="number" placeholder="205" value={tireWidth} onChange={(e) => setTireWidth(e.target.value)} style={inputStyle} />
             </div>
             <div>
-              <label style={labelStyle}>Ratio (%)</label>
+              <label style={labelStyle}>{t('fieldTireRatio')} (%)</label>
               <input type="number" placeholder="55" value={tireRatio} onChange={(e) => setTireRatio(e.target.value)} style={inputStyle} />
             </div>
             <div>
-              <label style={labelStyle}>Diameter (in)</label>
+              <label style={labelStyle}>{t('fieldTireDiam')} (in)</label>
               <input type="number" placeholder="16" value={tireDiameter} onChange={(e) => setTireDiameter(e.target.value)} style={inputStyle} />
             </div>
             <div>
@@ -425,7 +425,7 @@ export default function CarSubpageAddForm({
                 onChange={(e) => setIsActiveTire(e.target.checked)}
               />
               <label htmlFor="active-tire-chk" style={{ fontSize: '13px', fontWeight: 600 }}>
-                Currently mounted
+                {t('currentlyMounted')}
               </label>
             </div>
           </>
@@ -447,7 +447,7 @@ export default function CarSubpageAddForm({
             cursor: 'pointer',
           }}
         >
-          Cancel
+          {t('cancel')}
         </button>
         <button
           type="submit"
@@ -467,7 +467,7 @@ export default function CarSubpageAddForm({
           }}
         >
           <Save size={14} />
-          {saving ? 'Saving...' : 'Save'}
+          {saving ? t('saving') : t('save')}
         </button>
       </div>
     </form>
