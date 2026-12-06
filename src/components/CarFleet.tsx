@@ -21,6 +21,7 @@ import {
   Gauge,
   Globe,
   Hash,
+  History,
   Info,
   Layers,
   Leaf,
@@ -75,6 +76,7 @@ import AddEditCarForm from './AddEditCarForm';
 import CarSubpageAddForm, { type AddableSubPage } from './CarSubpageAddForm';
 import ConfirmDialog from './ConfirmDialog';
 import MileageChart from './MileageChart';
+import MileageImportDialog from './MileageImportDialog';
 import VirtualMechanicChat from './VirtualMechanicChat';
 
 interface CarFleetProps {
@@ -334,6 +336,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
   const [editingFuel, setEditingFuel] = useState<FuelLog | null>(null);
   const [editingMaintenance, setEditingMaintenance] = useState<MaintenanceLog | null>(null);
   const [editingTire, setEditingTire] = useState<TireSet | null>(null);
+  const [showMileageImport, setShowMileageImport] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<{
     message: string;
     onConfirm: () => Promise<void>;
@@ -676,6 +679,28 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 {detailsLoading && (
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('syncing')}</span>
+                )}
+                {uid && activeSubPage === 'mileage_history' && (
+                  <button
+                    type="button"
+                    onClick={() => setShowMileageImport(true)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '7px 14px',
+                      borderRadius: '9999px',
+                      border: '1px solid var(--border-color)',
+                      backgroundColor: 'var(--bg-input)',
+                      color: 'var(--text-primary)',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <History size={14} color="var(--accent-bright)" />
+                    {t('importMileage')}
+                  </button>
                 )}
                 {uid &&
                   activeSubPage !== 'technical_sheet' &&
@@ -1375,6 +1400,23 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
           }}
           onCancel={() => setPendingConfirm(null)}
         />
+
+        {uid && showMileageImport && (
+          <MileageImportDialog
+            open={showMileageImport}
+            uid={uid}
+            carId={selectedCar.id}
+            fuelLogs={details.fuelLogs}
+            maintenanceLogs={details.maintenanceLogs}
+            inspections={details.inspections}
+            existingMileageLogs={details.mileageLogs}
+            onClose={() => setShowMileageImport(false)}
+            onImported={() => {
+              setShowMileageImport(false);
+              refetch();
+            }}
+          />
+        )}
       </div>
     );
   }

@@ -104,6 +104,13 @@ const translations = {
     latestMileage: 'Latest Mileage',
     trackedDistance: 'Tracked Distance',
     records: 'Records',
+    importMileage: 'Import',
+    mileageImportTitle: 'Import Mileage Logs',
+    mileageImportEmpty: 'No new mileage records found in Fuel, Service, or Inspection logs.',
+    mileageImportSubtitle: 'Found {count} mileage record(s) from other modules. Select which ones to import:',
+    mileageSourceFuel: 'Fuel Log',
+    mileageSourceService: 'Service History',
+    mileageSourceInspection: 'Inspection',
 
     // Add Subpage Entry
     addNewEntry: 'Add New Entry',
@@ -315,6 +322,13 @@ const translations = {
     latestMileage: 'Ultimul Kilometraj',
     trackedDistance: 'Distanță Urmărită',
     records: 'Înregistrări',
+    importMileage: 'Importă',
+    mileageImportTitle: 'Importă Kilometraj',
+    mileageImportEmpty: 'Nu s-au găsit kilometraje noi în Alimentări, Service sau ITP.',
+    mileageImportSubtitle: 'Am găsit {count} înregistrări de kilometraj din alte module. Selectează ce vrei să imporți:',
+    mileageSourceFuel: 'Alimentare',
+    mileageSourceService: 'Istoric Service',
+    mileageSourceInspection: 'ITP / Inspecție',
 
     // Add Subpage Entry
     addNewEntry: 'Adaugă Înregistrare',
