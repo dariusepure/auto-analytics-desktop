@@ -8,16 +8,30 @@ export default function ProtectedRoute({ children }: { children: JSX.Element }) 
     return (
       <div style={{
         display: 'flex',
+        flexDirection: 'column',
+        gap: '16px',
         height: '100vh',
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: 'var(--bg-app)',
-        color: 'var(--accent-text)',
-        fontFamily: 'sans-serif',
-        fontSize: '18px',
-        fontWeight: 'bold'
+        color: 'var(--text-primary)',
+        fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
       }}>
-        Loading Auto Analytics Pro...
+        <img
+          src="/logo.jpg"
+          alt="Auto Analytics Pro"
+          style={{
+            width: '56px',
+            height: '56px',
+            borderRadius: '14px',
+            objectFit: 'cover',
+            boxShadow: 'var(--card-shadow)',
+          }}
+        />
+        <div className="spinner" />
+        <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-muted)' }}>
+          Loading Auto Analytics Pro...
+        </span>
       </div>
     );
   }

@@ -374,8 +374,9 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
 
   if (loading) {
     return (
-      <div style={{ color: 'var(--text-muted)', padding: '24px 0', fontSize: '14px' }}>
-        {t('loadingCars')}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--text-muted)', padding: '28px 0', fontSize: '14px' }}>
+        <div className="spinner" style={{ width: '24px', height: '24px', borderWidth: '2.5px' }} />
+        <span>{t('loadingCars')}</span>
       </div>
     );
   }
@@ -466,7 +467,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
     ];
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      <div key={selectedCar.id} className="anim-fade-slide" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
         {/* Compact Desktop Car Header */}
         <div
           style={{
@@ -645,23 +646,27 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
               uid &&
               activeSubPage !== 'technical_sheet' &&
               activeSubPage !== 'virtual_mechanic' && (
-                <CarSubpageAddForm
-                  uid={uid}
-                  carId={selectedCar.id}
-                  subPage={activeSubPage as AddableSubPage}
-                  mileageLogs={details.mileageLogs}
-                  editingMileage={activeSubPage === 'mileage_history' ? editingMileage : null}
-                  onCancel={() => {
-                    setShowAddSubEntry(false);
-                    setEditingMileage(null);
-                  }}
-                  onSaved={() => {
-                    setShowAddSubEntry(false);
-                    setEditingMileage(null);
-                    refetch();
-                  }}
-                />
+                <div className="anim-scale-in">
+                  <CarSubpageAddForm
+                    uid={uid}
+                    carId={selectedCar.id}
+                    subPage={activeSubPage as AddableSubPage}
+                    mileageLogs={details.mileageLogs}
+                    editingMileage={activeSubPage === 'mileage_history' ? editingMileage : null}
+                    onCancel={() => {
+                      setShowAddSubEntry(false);
+                      setEditingMileage(null);
+                    }}
+                    onSaved={() => {
+                      setShowAddSubEntry(false);
+                      setEditingMileage(null);
+                      refetch();
+                    }}
+                  />
+                </div>
               )}
+
+            <div key={activeSubPage} className="anim-slide-right">
 
             {detailsError && (
               <div
@@ -1123,6 +1128,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
                 onMessagesChanged={refetch}
               />
             )}
+            </div>
           </div>
         </div>
       </div>
@@ -1130,7 +1136,7 @@ export default function CarFleet({ uid, cars, loading, error, isGuest }: CarFlee
   }
 
   return (
-    <div>
+    <div className="anim-fade-slide">
       {/* Ergonomic Desktop Toolbar */}
       <div
         style={{

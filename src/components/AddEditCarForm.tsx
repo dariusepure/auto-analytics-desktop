@@ -805,7 +805,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const currentTabIdx = tabOrder.indexOf(activeTab);
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '1080px' }}>
+    <form onSubmit={handleSubmit} className="anim-fade-slide" style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '1080px' }}>
       <input
         ref={photoInputRef}
         type="file"
@@ -1067,6 +1067,8 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
             {tabs[currentTabIdx].label}
           </h3>
 
+          <div key={activeTab} className="anim-slide-right">
+
           {activeTab === 'identity' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
               <MakeSelectField
@@ -1277,6 +1279,8 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
               </div>
             </div>
           )}
+
+          </div>
 
           {/* Bottom Step Navigation */}
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '22px', paddingTop: '14px', borderTop: '1px solid var(--border-color)' }}>

@@ -123,7 +123,7 @@ export default function SignIn() {
         </button>
       </div>
 
-      <div style={{
+      <div className="anim-scale-in" style={{
         backgroundColor: 'var(--bg-surface)',
         padding: '36px 32px',
         borderRadius: '20px',

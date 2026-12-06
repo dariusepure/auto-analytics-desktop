@@ -221,7 +221,7 @@ function DashboardLayout() {
         </header>
 
         {activeTab === 'dashboard' && (
-          <section>
+          <section key="tab-dashboard" className="anim-fade-slide">
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '18px' }}>
               <h2 style={{ margin: 0, fontSize: '26px', fontWeight: 800 }}>{t('yourCars')}</h2>
               {!isGuest && !carsLoading && (
@@ -248,7 +248,7 @@ function DashboardLayout() {
         )}
 
         {activeTab === 'settings' && (
-          <section style={{ maxWidth: '1240px' }}>
+          <section key="tab-settings" className="anim-fade-slide" style={{ maxWidth: '1240px' }}>
             <h2 style={{ margin: '0 0 18px 0', fontSize: '26px', fontWeight: 800 }}>{t('settingsTitle')}</h2>
 
             {/* Full-width Profile Banner */}
