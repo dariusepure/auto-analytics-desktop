@@ -1,4 +1,4 @@
-# 🏎️ Auto Analytics Pro (Desktop)
+# 🏎️ Auto Analytics (Desktop)
 **The Ultimate Desktop Companion for Your Vehicle Management with AI Integration**
 
 ---

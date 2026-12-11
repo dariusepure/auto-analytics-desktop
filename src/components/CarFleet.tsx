@@ -75,8 +75,10 @@ import { calculateFuelConsumption } from '../utils/fuelConsumption';
 import AddEditCarForm from './AddEditCarForm';
 import CarSubpageAddForm, { type AddableSubPage } from './CarSubpageAddForm';
 import ConfirmDialog from './ConfirmDialog';
+import FuelChart from './FuelChart';
 import MileageChart from './MileageChart';
 import MileageImportDialog from './MileageImportDialog';
+import { useToast } from './ToastContext';
 import VirtualMechanicChat from './VirtualMechanicChat';
 
 interface CarFleetProps {
@@ -116,14 +118,16 @@ function getValidityBadge(
   expiredLabel: string
 ): {
   label: string;
-  isExpired: boolean;
+  status: 'none' | 'ok' | 'warn' | 'danger';
 } {
-  if (!date) return { label: 'N/A', isExpired: false };
+  if (!date) return { label: 'N/A', status: 'none' };
   const expiry = computeExpiryDate(date, durationValue, durationUnit);
-  const isExpired = expiry.getTime() < Date.now();
+  const diffDays = Math.ceil((expiry.getTime() - Date.now()) / 86_400_000);
+  const isExpired = diffDays < 0;
+  const status: 'ok' | 'warn' | 'danger' = isExpired ? 'danger' : diffDays <= 30 ? 'warn' : 'ok';
   return {
     label: isExpired ? `${expiredLabel} (${formatDateShort(expiry)})` : `${validLabel} ${formatDateShort(expiry)}`,
-    isExpired,
+    status,
   };
 }
 
@@ -253,17 +257,33 @@ function CarDetailNavItem({
   title,
   icon,
   badge,
-  badgeDanger = false,
+  badgeStatus = 'none',
   active = false,
   onClick,
 }: {
   title: string;
   icon: React.ReactNode;
   badge?: string | null;
-  badgeDanger?: boolean;
+  badgeStatus?: 'none' | 'ok' | 'warn' | 'danger';
   active?: boolean;
   onClick: () => void;
 }) {
+  const badgeBg =
+    badgeStatus === 'danger'
+      ? 'var(--danger-bg)'
+      : badgeStatus === 'warn'
+        ? 'rgba(245, 158, 11, 0.16)'
+        : badgeStatus === 'ok'
+          ? 'rgba(16, 185, 129, 0.14)'
+          : 'var(--bg-badge)';
+  const badgeColor =
+    badgeStatus === 'danger'
+      ? 'var(--danger-text)'
+      : badgeStatus === 'warn'
+        ? '#f59e0b'
+        : badgeStatus === 'ok'
+          ? '#10b981'
+          : 'var(--accent-text)';
   return (
     <button
       type="button"
@@ -311,8 +331,8 @@ function CarDetailNavItem({
                 marginTop: '3px',
                 padding: '2px 8px',
                 borderRadius: '6px',
-                backgroundColor: badgeDanger ? 'var(--danger-bg)' : 'var(--bg-badge)',
-                color: badgeDanger ? 'var(--danger-text)' : 'var(--accent-text)',
+                backgroundColor: badgeBg,
+                color: badgeColor,
                 fontSize: '11px',
                 fontWeight: 700,
               }}
@@ -384,6 +404,7 @@ export default function CarFleet({
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'name' | 'year' | 'power'>('name');
   const { language, t } = useLanguage();
+  const { showToast } = useToast();
   const {
     accelerationLabel,
     consumptionLabel,
@@ -515,13 +536,13 @@ export default function CarFleet({
 
     const inspectionBadge = latestInspection
       ? getValidityBadge(latestInspection.date, latestInspection.durationValue, latestInspection.durationUnit, t('validUntil'), t('expired'))
-      : { label: 'N/A', isExpired: false };
+      : { label: 'N/A', status: 'none' as const };
     const insuranceBadge = latestInsurance
       ? getValidityBadge(latestInsurance.date, latestInsurance.durationValue, latestInsurance.durationUnit, t('validUntil'), t('expired'))
-      : { label: 'N/A', isExpired: false };
+      : { label: 'N/A', status: 'none' as const };
     const vignetteBadge = latestVignette
       ? getValidityBadge(latestVignette.date, latestVignette.durationValue, latestVignette.durationUnit, t('validUntil'), t('expired'))
-      : { label: 'N/A', isExpired: false };
+      : { label: 'N/A', status: 'none' as const };
 
     const subPageTitles: Record<DetailSubPage, string> = {
       technical_sheet: t('technicalSheet'),
@@ -540,13 +561,13 @@ export default function CarFleet({
       title: string;
       icon: (isActive: boolean) => React.ReactNode;
       badge?: string;
-      badgeDanger?: boolean;
+      badgeStatus?: 'none' | 'ok' | 'warn' | 'danger';
     }[] = [
       { key: 'technical_sheet', title: t('technicalSheet'), icon: (a) => <FileText size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
       { key: 'mileage_history', title: t('mileageHistory'), icon: (a) => <Gauge size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-      { key: 'inspection', title: t('inspection'), badge: inspectionBadge.label, badgeDanger: inspectionBadge.isExpired, icon: (a) => <ClipboardCheck size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-      { key: 'insurance', title: t('insurance'), badge: insuranceBadge.label, badgeDanger: insuranceBadge.isExpired, icon: (a) => <Shield size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-      { key: 'vignette', title: t('vignette'), badge: vignetteBadge.label, badgeDanger: vignetteBadge.isExpired, icon: (a) => <Ticket size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+      { key: 'inspection', title: t('inspection'), badge: inspectionBadge.label, badgeStatus: inspectionBadge.status, icon: (a) => <ClipboardCheck size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+      { key: 'insurance', title: t('insurance'), badge: insuranceBadge.label, badgeStatus: insuranceBadge.status, icon: (a) => <Shield size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+      { key: 'vignette', title: t('vignette'), badge: vignetteBadge.label, badgeStatus: vignetteBadge.status, icon: (a) => <Ticket size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
       { key: 'fuel_consumption', title: t('fuelConsumption'), icon: (a) => <Fuel size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
       { key: 'service_history', title: t('serviceHistory'), icon: (a) => <Wrench size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
       { key: 'tire_management', title: t('tireManagement'), icon: (a) => <TireIcon size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
@@ -668,7 +689,7 @@ export default function CarFleet({
                   title={item.title}
                   icon={item.icon(isActive)}
                   badge={item.badge}
-                  badgeDanger={item.badgeDanger}
+                  badgeStatus={item.badgeStatus}
                   active={isActive}
                   onClick={() => {
                     setActiveSubPage(item.key);
@@ -921,8 +942,16 @@ export default function CarFleet({
             })()}
 
             {activeSubPage === 'mileage_history' && (
-              details.mileageLogs.length === 0 ? (
-                <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>{t('noMileage')}</div>
+              detailsLoading && details.mileageLogs.length === 0 ? (
+                <SubpageSkeleton />
+              ) : details.mileageLogs.length === 0 ? (
+                <EmptySubpageState
+                  icon={<Gauge size={24} color="var(--accent-bright)" />}
+                  message={t('noMileage')}
+                  canAdd={Boolean(uid)}
+                  addLabel={t('add')}
+                  onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+                />
               ) : (
                 <>
                   <MileageChart logs={details.mileageLogs} />
@@ -975,8 +1004,16 @@ export default function CarFleet({
             )}
 
             {activeSubPage === 'inspection' && (
-              details.inspections.length === 0 ? (
-                <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>{t('noInspections')}</div>
+              detailsLoading && details.inspections.length === 0 ? (
+                <SubpageSkeleton />
+              ) : details.inspections.length === 0 ? (
+                <EmptySubpageState
+                  icon={<ClipboardCheck size={24} color="var(--accent-bright)" />}
+                  message={t('noInspections')}
+                  canAdd={Boolean(uid)}
+                  addLabel={t('add')}
+                  onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+                />
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <ExpirySummaryCards
@@ -1040,8 +1077,16 @@ export default function CarFleet({
             )}
 
             {activeSubPage === 'insurance' && (
-              details.insurances.length === 0 ? (
-                <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>{t('noInsurances')}</div>
+              detailsLoading && details.insurances.length === 0 ? (
+                <SubpageSkeleton />
+              ) : details.insurances.length === 0 ? (
+                <EmptySubpageState
+                  icon={<Shield size={24} color="var(--accent-bright)" />}
+                  message={t('noInsurances')}
+                  canAdd={Boolean(uid)}
+                  addLabel={t('add')}
+                  onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+                />
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <ExpirySummaryCards
@@ -1103,8 +1148,16 @@ export default function CarFleet({
             )}
 
             {activeSubPage === 'vignette' && (
-              details.vignettes.length === 0 ? (
-                <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>{t('noVignettes')}</div>
+              detailsLoading && details.vignettes.length === 0 ? (
+                <SubpageSkeleton />
+              ) : details.vignettes.length === 0 ? (
+                <EmptySubpageState
+                  icon={<Ticket size={24} color="var(--accent-bright)" />}
+                  message={t('noVignettes')}
+                  canAdd={Boolean(uid)}
+                  addLabel={t('add')}
+                  onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+                />
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <ExpirySummaryCards
@@ -1166,12 +1219,24 @@ export default function CarFleet({
             )}
 
             {activeSubPage === 'fuel_consumption' && (() => {
+              if (detailsLoading && details.fuelLogs.length === 0) {
+                return <SubpageSkeleton />;
+              }
               if (details.fuelLogs.length === 0) {
-                return <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>{t('noFuelLogs')}</div>;
+                return (
+                  <EmptySubpageState
+                    icon={<Fuel size={24} color="var(--accent-bright)" />}
+                    message={t('noFuelLogs')}
+                    canAdd={Boolean(uid)}
+                    addLabel={t('add')}
+                    onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+                  />
+                );
               }
               const { logs: fuelLogsWithCons, stats: fuelStats } = calculateFuelConsumption(details.fuelLogs);
               return (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <FuelChart logs={fuelLogsWithCons} />
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
                     <div
                       style={{
@@ -1286,8 +1351,16 @@ export default function CarFleet({
             })()}
 
             {activeSubPage === 'service_history' && (
-              details.maintenanceLogs.length === 0 ? (
-                <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>{t('noServiceHistory')}</div>
+              detailsLoading && details.maintenanceLogs.length === 0 ? (
+                <SubpageSkeleton />
+              ) : details.maintenanceLogs.length === 0 ? (
+                <EmptySubpageState
+                  icon={<Wrench size={24} color="var(--accent-bright)" />}
+                  message={t('noServiceHistory')}
+                  canAdd={Boolean(uid)}
+                  addLabel={t('add')}
+                  onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+                />
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {details.maintenanceLogs.map((log) => (
@@ -1346,8 +1419,16 @@ export default function CarFleet({
             )}
 
             {activeSubPage === 'tire_management' && (
-              details.tireSets.length === 0 ? (
-                <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>{t('noTireSets')}</div>
+              detailsLoading && details.tireSets.length === 0 ? (
+                <SubpageSkeleton />
+              ) : details.tireSets.length === 0 ? (
+                <EmptySubpageState
+                  icon={<TireIcon size={24} color="var(--accent-bright)" />}
+                  message={t('noTireSets')}
+                  canAdd={Boolean(uid)}
+                  addLabel={t('add')}
+                  onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+                />
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <TireSummaryCards tireSets={details.tireSets} />
@@ -1436,7 +1517,10 @@ export default function CarFleet({
           onConfirm={async () => {
             const action = pendingConfirm?.onConfirm;
             setPendingConfirm(null);
-            if (action) await action();
+            if (action) {
+              await action();
+              showToast(language === 'ro' ? 'Înregistrare ștearsă!' : 'Record deleted!', 'info');
+            }
           }}
           onCancel={() => setPendingConfirm(null)}
         />
@@ -1887,6 +1971,86 @@ function TireSummaryCards({ tireSets }: { tireSets: TireSet[] }) {
           {tireSets.length}
         </div>
       </div>
+    </div>
+  );
+}
+
+function SubpageSkeleton() {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <div className="skeleton-shimmer" style={{ height: '64px' }} />
+      <div className="skeleton-shimmer" style={{ height: '64px' }} />
+      <div className="skeleton-shimmer" style={{ height: '64px' }} />
+    </div>
+  );
+}
+
+function EmptySubpageState({
+  icon,
+  message,
+  canAdd,
+  addLabel,
+  onAdd,
+}: {
+  icon: React.ReactNode;
+  message: string;
+  canAdd: boolean;
+  addLabel: string;
+  onAdd: () => void;
+}) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        textAlign: 'center',
+        padding: '38px 20px',
+        borderRadius: '14px',
+        backgroundColor: 'var(--bg-input)',
+        border: '1px dashed var(--border-strong)',
+        gap: '12px',
+      }}
+    >
+      <div
+        style={{
+          width: '48px',
+          height: '48px',
+          borderRadius: '14px',
+          backgroundColor: 'var(--bg-badge)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {icon}
+      </div>
+      <div style={{ color: 'var(--text-muted)', fontSize: '14px', fontWeight: 500 }}>
+        {message}
+      </div>
+      {canAdd && (
+        <button
+          type="button"
+          onClick={onAdd}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '8px 16px',
+            borderRadius: '9999px',
+            border: 'none',
+            backgroundColor: 'var(--accent)',
+            color: '#ffffff',
+            fontSize: '13px',
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          <Plus size={14} />
+          {addLabel}
+        </button>
+      )}
     </div>
   );
 }

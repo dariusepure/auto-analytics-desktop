@@ -1,6 +1,6 @@
 {
   "name": "auto-analytics-pro",
-  "productName": "Auto Analytics Pro",
+  "productName": "Auto Analytics",
   "version": "1.0.0",
   "description": "Auto Analytics Desktop Application",
   "main": "dist-electron/main.js",
@@ -12,7 +12,7 @@
   },
   "build": {
     "appId": "com.dariusepure.autoanalyticspro",
-    "productName": "Auto Analytics Pro",
+    "productName": "Auto Analytics",
     "directories": {
       "output": "release"
     },

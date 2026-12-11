@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { auth } from '../firebase';
 import { useNavigate, Link } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { useAuth } from './useAuth';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import DevWorksBadge from '../components/DevWorksBadge';
+import LanguageFlag from '../components/LanguageFlag';
 
 export default function SignIn() {
   const [email, setEmail] = useState('');
@@ -14,11 +15,31 @@ export default function SignIn() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const googleAttemptRef = useRef(0);
 
   const navigate = useNavigate();
   const { continueAsGuest } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
+
+  useEffect(() => {
+    const ipc = (window as unknown as {
+      ipcRenderer?: {
+        on?: (channel: string, listener: (...args: unknown[]) => void) => void;
+        off?: (channel: string, listener: (...args: unknown[]) => void) => void;
+      };
+    }).ipcRenderer;
+    if (!ipc?.on) return;
+
+    const handlePopupClosed = () => {
+      setLoading(false);
+    };
+
+    ipc.on('auth-popup-closed', handlePopupClosed);
+    return () => {
+      ipc.off?.('auth-popup-closed', handlePopupClosed);
+    };
+  }, []);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,15 +64,25 @@ export default function SignIn() {
   const handleGoogleSignIn = async () => {
     setError('');
     setLoading(true);
+    const attemptId = ++googleAttemptRef.current;
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       await signInWithPopup(auth, provider);
+      googleAttemptRef.current++;
       navigate('/');
     } catch (err: any) {
+      if (googleAttemptRef.current !== attemptId) return;
       console.error(err);
-      setError(err?.message || 'Google Sign-In failed or was closed.');
+      if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') {
+        setError('');
+      } else {
+        setError(err?.message || 'Google Sign-In failed or was closed.');
+      }
     } finally {
+      if (googleAttemptRef.current === attemptId) {
+        googleAttemptRef.current++;
+      }
       setLoading(false);
     }
   };
@@ -65,65 +96,22 @@ export default function SignIn() {
     <div style={{
       display: 'flex',
       minHeight: '100vh',
+      width: '100%',
+      boxSizing: 'border-box',
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: 'var(--bg-app)',
       color: 'var(--text-primary)',
-      padding: '20px',
-      position: 'relative',
+      padding: '24px',
     }}>
-      <div style={{
-        position: 'absolute',
-        top: '20px',
-        right: '20px',
-        display: 'flex',
-        gap: '8px',
-      }}>
-        <button
-          type="button"
-          onClick={() => setLanguage(language === 'en' ? 'ro' : 'en')}
-          style={{
-            padding: '8px 12px',
-            borderRadius: '8px',
-            border: '1px solid var(--border-color)',
-            backgroundColor: 'var(--bg-surface)',
-            color: 'var(--text-primary)',
-            cursor: 'pointer',
-            fontSize: '13px',
-            fontWeight: 600,
-          }}
-        >
-          {language === 'en' ? '🇷🇴 RO' : '🇺🇸 EN'}
-        </button>
-        <button
-          type="button"
-          onClick={toggleTheme}
-          style={{
-            padding: '8px 12px',
-            borderRadius: '8px',
-            border: '1px solid var(--border-color)',
-            backgroundColor: 'var(--bg-surface)',
-            color: 'var(--text-primary)',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            fontSize: '13px',
-            fontWeight: 600,
-          }}
-        >
-          {theme === 'dark' ? <Sun size={15} color="#fbbf24" /> : <Moon size={15} color="#0284c7" />}
-          {theme === 'dark' ? 'Light' : 'Dark'}
-        </button>
-      </div>
-
       <div
         className="anim-scale-in"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
           width: '100%',
-          maxWidth: '940px',
+          maxWidth: '900px',
+          margin: '0 auto',
           backgroundColor: 'var(--bg-surface)',
           borderRadius: '24px',
           border: '1px solid var(--border-color)',
@@ -134,13 +122,13 @@ export default function SignIn() {
         {/* Left Feature Showcase Panel */}
         <div
           style={{
-            padding: '36px 32px',
+            padding: '28px 30px',
             background: 'linear-gradient(155deg, var(--bg-card-soft) 0%, var(--bg-input) 100%)',
             borderRight: '1px solid var(--border-color)',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            gap: '24px',
+            gap: '20px',
           }}
         >
           <div>
@@ -252,19 +240,64 @@ export default function SignIn() {
         {/* Right Sign-In Form Panel */}
         <div
           style={{
-            padding: '36px 32px',
+            padding: '28px 30px',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
           }}
         >
-          <div style={{ marginBottom: '24px' }}>
-            <h1 style={{ margin: 0, fontSize: '26px', fontWeight: 800, letterSpacing: '-0.02em' }}>
-              {t('signIn')}
-            </h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginTop: '6px', marginBottom: 0 }}>
-              {t('signInSubtitle')}
-            </p>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', marginBottom: '22px' }}>
+            <div>
+              <h1 style={{ margin: 0, fontSize: '26px', fontWeight: 800, letterSpacing: '-0.02em' }}>
+                {t('signIn')}
+              </h1>
+              <p style={{ color: 'var(--text-muted)', fontSize: '13.5px', marginTop: '6px', marginBottom: 0 }}>
+                {t('signInSubtitle')}
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={() => setLanguage(language === 'en' ? 'ro' : 'en')}
+                style={{
+                  padding: '6px 10px',
+                  borderRadius: '9999px',
+                  border: '1px solid var(--border-color)',
+                  backgroundColor: 'var(--bg-input)',
+                  color: 'var(--text-primary)',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <LanguageFlag code={language === 'en' ? 'ro' : 'gb'} />
+                <span>{language === 'en' ? 'RO' : 'EN'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                style={{
+                  padding: '6px 10px',
+                  borderRadius: '9999px',
+                  border: '1px solid var(--border-color)',
+                  backgroundColor: 'var(--bg-input)',
+                  color: 'var(--text-primary)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                }}
+              >
+                {theme === 'dark' ? <Sun size={14} color="#fbbf24" /> : <Moon size={14} color="#0284c7" />}
+                {theme === 'dark' ? 'Light' : 'Dark'}
+              </button>
+            </div>
           </div>
 
         {/* Error Alert */}

@@ -21,7 +21,7 @@ export default function ProtectedRoute({ children }: { children: JSX.Element }) 
       }}>
         <img
           src="/logo.jpg"
-          alt="Auto Analytics Pro"
+          alt="Auto Analytics"
           style={{
             width: '56px',
             height: '56px',

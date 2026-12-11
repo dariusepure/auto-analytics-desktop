@@ -30,7 +30,7 @@ export default function Login() {
   return (
     <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', backgroundColor: '#0f172a' }}>
       <div style={{ backgroundColor: '#1e293b', padding: '40px', borderRadius: '12px', width: '350px', border: '1px solid #334155' }}>
-        <h2 style={{ color: '#38bdf8', textAlign: 'center', marginBottom: '10px' }}>Auto Analytics Pro</h2>
+        <h2 style={{ color: '#38bdf8', textAlign: 'center', marginBottom: '10px' }}>Auto Analytics</h2>
         <p style={{ color: '#94a3b8', textAlign: 'center', marginBottom: '30px' }}>Sign in to access your fleet</p>
 
         {error && <div style={{ backgroundColor: '#7f1d1d', color: '#fca5a5', padding: '10px', borderRadius: '6px', marginBottom: '20px', fontSize: '14px' }}>{error}</div>}

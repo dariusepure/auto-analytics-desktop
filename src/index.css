@@ -177,15 +177,57 @@ button:active:not(:disabled) {
   transform: scale(0.98);
 }
 
+.titlebar-btn:hover {
+  background-color: var(--bg-card-soft) !important;
+  color: var(--text-primary) !important;
+}
+
+.titlebar-close:hover {
+  background-color: var(--danger-solid) !important;
+  color: #ffffff !important;
+}
+
+.subrow-card {
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+}
+
+.subrow-card:hover {
+  border-color: var(--border-strong) !important;
+  transform: translateY(-1px);
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--bg-input) 25%,
+    var(--bg-card-soft) 50%,
+    var(--bg-input) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: 12px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-fade-slide,
   .anim-slide-right,
-  .anim-scale-in {
+  .anim-scale-in,
+  .skeleton-shimmer {
     animation: none !important;
   }
   button,
   input,
-  select {
+  select,
+  .subrow-card {
     transition: none !important;
   }
 }

@@ -9,6 +9,7 @@ import type {
 import { addMileageLog } from '../services/carsService';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
+import { useToast } from './ToastContext';
 
 interface PotentialMileageLog {
   key: string;
@@ -40,8 +41,9 @@ export default function MileageImportDialog({
   onClose,
   onImported,
 }: MileageImportDialogProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const { formatDistance } = useUnits();
+  const { showToast } = useToast();
 
   const potentialLogs = useMemo(() => {
     const existingKms = new Set(existingMileageLogs.map((l) => Math.round(l.km)));
@@ -106,6 +108,11 @@ export default function MileageImportDialog({
     try {
       await Promise.all(
         chosen.map((item) => addMileageLog(uid, carId, { km: item.km, date: item.date }))
+      );
+      showToast(
+        language === 'ro'
+          ? `${chosen.length} kilometraje importate!`
+          : `Imported ${chosen.length} mileage record(s)!`
       );
       onImported();
     } finally {

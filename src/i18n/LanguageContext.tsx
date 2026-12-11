@@ -5,7 +5,7 @@ export type Language = 'en' | 'ro';
 const translations = {
   en: {
     // Sidebar & General
-    edition: 'Pro Desktop Edition',
+    edition: 'Desktop Edition',
     navFleet: 'My Vehicles',
     navAnalytics: 'Analytics & Stats',
     navSettings: 'Settings',
@@ -72,6 +72,18 @@ const translations = {
     applicationSection: 'Application',
     appLabel: 'App',
     firebaseProjectLabel: 'Firebase Project',
+    accountSection: 'Account',
+    changePassword: 'Change Password',
+    deleteAccount: 'Delete Account',
+    currentPasswordLabel: 'Current Password',
+    newPasswordLabel: 'New Password',
+    confirmPasswordLabel: 'Confirm New Password',
+    passwordMismatchError: 'Passwords do not match.',
+    passwordMinLengthError: 'Password must be at least 6 characters.',
+    passwordUpdatedMsg: 'Password updated successfully.',
+    deleteAccountConfirmMsg: 'This will permanently delete your account and cannot be undone.',
+    enterPasswordToDelete: 'Enter your password to confirm deletion',
+    logoutConfirmMsg: 'Are you sure you want to log out?',
 
     // Car Fleet & Car Details
     searchCars: 'Search cars...',
@@ -234,11 +246,11 @@ const translations = {
     sortYear: 'Sort: Year',
     sortPower: 'Sort: Power',
     editMileage: 'Edit Mileage',
-    loadingApp: 'Loading Auto Analytics Pro...',
+    loadingApp: 'Loading Auto Analytics...',
   },
   ro: {
     // Sidebar & General
-    edition: 'Ediție Desktop Pro',
+    edition: 'Ediție Desktop',
     navFleet: 'Vehiculele mele',
     navAnalytics: 'Analiză & Statistici',
     navSettings: 'Setări',
@@ -305,6 +317,18 @@ const translations = {
     applicationSection: 'Aplicație',
     appLabel: 'Aplicație',
     firebaseProjectLabel: 'Proiect Firebase',
+    accountSection: 'Cont',
+    changePassword: 'Schimbă Parola',
+    deleteAccount: 'Șterge Contul',
+    currentPasswordLabel: 'Parola Curentă',
+    newPasswordLabel: 'Parolă Nouă',
+    confirmPasswordLabel: 'Confirmă Parola Nouă',
+    passwordMismatchError: 'Parolele nu corespund.',
+    passwordMinLengthError: 'Parola trebuie să aibă cel puțin 6 caractere.',
+    passwordUpdatedMsg: 'Parola a fost actualizată cu succes.',
+    deleteAccountConfirmMsg: 'Această acțiune va șterge permanent contul tău și nu poate fi anulată.',
+    enterPasswordToDelete: 'Introdu parola pentru a confirma ștergerea',
+    logoutConfirmMsg: 'Sigur vrei să te deconectezi?',
 
     // Car Fleet & Car Details
     searchCars: 'Caută mașini...',
@@ -467,7 +491,7 @@ const translations = {
     sortYear: 'Sortare: An',
     sortPower: 'Sortare: Putere',
     editMileage: 'Editează Kilometraj',
-    loadingApp: 'Se încarcă Auto Analytics Pro...',
+    loadingApp: 'Se încarcă Auto Analytics...',
   },
 } as const;
 

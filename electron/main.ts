@@ -19,7 +19,7 @@ function createWindow() {
     height: 700,
     minWidth: 900,
     minHeight: 600,
-    title: 'Auto Analytics Pro',
+    title: 'Auto Analytics',
     icon: path.join(process.env.VITE_PUBLIC!, 'logo.jpg'),
     autoHideMenuBar: true,
     webPreferences: {
@@ -30,6 +30,16 @@ function createWindow() {
   });
 
   win.setMenuBarVisibility(false);
+
+  win.webContents.on('did-create-window', (childWin) => {
+    childWin.on('closed', () => {
+      if (win && !win.isDestroyed()) {
+        win.focus();
+        win.webContents.focus();
+        win.webContents.send('auth-popup-closed');
+      }
+    });
+  });
 
   if (VITE_DEV_SERVER_URL) {
     win.loadURL(VITE_DEV_SERVER_URL);

@@ -1,16 +1,25 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
-import { signOut } from 'firebase/auth';
+import {
+  deleteUser,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  signOut,
+  updatePassword,
+} from 'firebase/auth';
 import { auth } from './firebase';
 import SignIn from './auth/SignIn';
 import SignUp from './auth/SignUp';
 import ForgotPassword from './auth/ForgotPassword';
 import ProtectedRoute from './auth/ProtectedRoute';
 import { useAuth } from './auth/useAuth';
-import { Car, Settings, LogOut, UserCheck, WifiOff, Sun, Moon, Bell, Shield, Ticket, User, KeyRound, Ruler, Globe, Plus, X, Check } from 'lucide-react';
+import { Car, Settings, LogOut, UserCheck, WifiOff, Sun, Moon, Bell, Shield, Ticket, User, KeyRound, Ruler, Globe, Plus, X, Check, Lock, Trash2, AlertTriangle } from 'lucide-react';
 import { useCars } from './services/carsService';
 import CarFleet from './components/CarFleet';
+import ConfirmDialog from './components/ConfirmDialog';
 import DevWorksBadge from './components/DevWorksBadge';
+import LanguageFlag from './components/LanguageFlag';
+import { ToastProvider, useToast } from './components/ToastContext';
 import {
   getLocalGeminiKeyOverride,
   loadGeminiConfig,
@@ -58,18 +67,47 @@ function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: () =>
 
 function DashboardLayout() {
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [inspectionAlerts, setInspectionAlerts] = useState(true);
-  const [insuranceAlerts, setInsuranceAlerts] = useState(true);
-  const [vignetteAlerts, setVignetteAlerts] = useState(true);
+  const [inspectionAlerts, setInspectionAlerts] = useState(() => window.localStorage.getItem('alert_itp') !== 'false');
+  const [insuranceAlerts, setInsuranceAlerts] = useState(() => window.localStorage.getItem('alert_insurance') !== 'false');
+  const [vignetteAlerts, setVignetteAlerts] = useState(() => window.localStorage.getItem('alert_vignette') !== 'false');
   const [geminiOverride, setGeminiOverride] = useState(() => getLocalGeminiKeyOverride());
   const [remoteGeminiInfo, setRemoteGeminiInfo] = useState<GeminiRemoteConfig | null>(null);
   const [keySavedMsg, setKeySavedMsg] = useState('');
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [showDeleteAccount, setShowDeleteAccount] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+  const [currentPwd, setCurrentPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [confirmPwd, setConfirmPwd] = useState('');
+  const [pwdError, setPwdError] = useState('');
+  const [pwdSaving, setPwdSaving] = useState(false);
+
+  const [deletePwd, setDeletePwd] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  useEffect(() => {
+    window.localStorage.setItem('alert_itp', String(inspectionAlerts));
+  }, [inspectionAlerts]);
+
+  useEffect(() => {
+    window.localStorage.setItem('alert_insurance', String(insuranceAlerts));
+  }, [insuranceAlerts]);
+
+  useEffect(() => {
+    window.localStorage.setItem('alert_vignette', String(vignetteAlerts));
+  }, [vignetteAlerts]);
 
   useEffect(() => {
     loadGeminiConfig().then(setRemoteGeminiInfo);
   }, []);
   const { currentUser, isGuest, exitGuestMode } = useAuth();
+  const isPasswordUser = Boolean(
+    currentUser?.providerData.some((p) => p.providerId === 'password')
+  );
   const { language, setLanguage, t } = useLanguage();
+  const { showToast } = useToast();
   const { theme, toggleTheme } = useTheme();
   const { unitSystem, setUnitSystem } = useUnits();
   const { cars, loading: carsLoading, error: carsError } = useCars(
@@ -303,7 +341,7 @@ function DashboardLayout() {
                 gap: '5px',
               }}
             >
-              <Globe size={13} color="var(--accent-bright)" />
+              <LanguageFlag code={language === 'en' ? 'gb' : 'ro'} />
               {language === 'en' ? 'EN' : 'RO'}
             </button>
             <button
@@ -588,23 +626,39 @@ function DashboardLayout() {
                       <Globe size={18} color="var(--text-secondary)" />
                       <span style={{ fontSize: '15px', fontWeight: 600 }}>{t('languageLabel')}</span>
                     </div>
-                    <select
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value as 'en' | 'ro')}
-                      style={{
-                        padding: '7px 12px',
-                        borderRadius: '10px',
-                        border: '1px solid var(--border-color)',
-                        backgroundColor: 'var(--bg-input)',
-                        color: 'var(--text-primary)',
-                        fontSize: '13.5px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <option value="en">🇺🇸 English</option>
-                      <option value="ro">🇷🇴 Română</option>
-                    </select>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      {(
+                        [
+                          { value: 'en', label: 'English', flag: 'gb' },
+                          { value: 'ro', label: 'Română', flag: 'ro' },
+                        ] as const
+                      ).map((opt) => {
+                        const active = language === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setLanguage(opt.value)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '7px',
+                              padding: '7px 12px',
+                              borderRadius: '10px',
+                              border: `1px solid ${active ? 'var(--accent-bright)' : 'var(--border-color)'}`,
+                              backgroundColor: active ? 'var(--bg-card-soft)' : 'var(--bg-input)',
+                              color: active ? 'var(--accent-text)' : 'var(--text-primary)',
+                              fontSize: '13px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <LanguageFlag code={opt.flag} />
+                            <span>{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 
@@ -762,7 +816,7 @@ function DashboardLayout() {
                   }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: 'var(--text-muted)' }}>{t('appLabel')}</span>
-                      <span style={{ fontWeight: 600 }}>Auto Analytics Pro · Desktop</span>
+                      <span style={{ fontWeight: 600 }}>Auto Analytics · Desktop</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: 'var(--text-muted)' }}>{t('firebaseProjectLabel')}</span>
@@ -771,6 +825,101 @@ function DashboardLayout() {
                     <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '8px', marginTop: '4px' }}>
                       <DevWorksBadge compact />
                     </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent-text)', marginBottom: '10px' }}>
+                    {t('accountSection')}
+                  </div>
+                  <div style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: '16px',
+                    overflow: 'hidden',
+                    boxShadow: 'var(--card-shadow)',
+                  }}>
+                    <button
+                      type="button"
+                      onClick={() => setShowLogoutConfirm(true)}
+                      style={{
+                        width: '100%',
+                        padding: '14px 18px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        border: 'none',
+                        backgroundColor: 'transparent',
+                        color: 'var(--text-primary)',
+                        fontSize: '14.5px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <LogOut size={17} color="var(--text-secondary)" />
+                      <span>{isGuest ? t('exitGuestMode') : t('logOut')}</span>
+                    </button>
+
+                    {!isGuest && isPasswordUser && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCurrentPwd('');
+                          setNewPwd('');
+                          setConfirmPwd('');
+                          setPwdError('');
+                          setShowChangePassword(true);
+                        }}
+                        style={{
+                          width: '100%',
+                          padding: '14px 18px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '12px',
+                          border: 'none',
+                          borderTop: '1px solid var(--border-color)',
+                          backgroundColor: 'transparent',
+                          color: 'var(--text-primary)',
+                          fontSize: '14.5px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <Lock size={17} color="var(--accent-bright)" />
+                        <span>{t('changePassword')}</span>
+                      </button>
+                    )}
+
+                    {!isGuest && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeletePwd('');
+                          setDeleteError('');
+                          setShowDeleteAccount(true);
+                        }}
+                        style={{
+                          width: '100%',
+                          padding: '14px 18px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '12px',
+                          border: 'none',
+                          borderTop: '1px solid var(--border-color)',
+                          backgroundColor: 'transparent',
+                          color: 'var(--danger-text)',
+                          fontSize: '14.5px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <Trash2 size={17} color="var(--danger-text)" />
+                        <span>{t('deleteAccount')}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -899,24 +1048,339 @@ function DashboardLayout() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={showLogoutConfirm}
+        message={t('logoutConfirmMsg')}
+        confirmLabel={isGuest ? t('exitGuestMode') : t('logOut')}
+        onConfirm={async () => {
+          setShowLogoutConfirm(false);
+          await handleLogout();
+        }}
+        onCancel={() => setShowLogoutConfirm(false)}
+      />
+
+      {showChangePassword && (
+        <div
+          onClick={() => !pwdSaving && setShowChangePassword(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(2, 6, 23, 0.72)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '20px',
+          }}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setPwdError('');
+              if (newPwd.length < 6) {
+                setPwdError(t('passwordMinLengthError'));
+                return;
+              }
+              if (newPwd !== confirmPwd) {
+                setPwdError(t('passwordMismatchError'));
+                return;
+              }
+              if (!currentUser || !currentUser.email) return;
+              setPwdSaving(true);
+              try {
+                const cred = EmailAuthProvider.credential(currentUser.email, currentPwd);
+                await reauthenticateWithCredential(currentUser, cred);
+                await updatePassword(currentUser, newPwd);
+                setShowChangePassword(false);
+                showToast(t('passwordUpdatedMsg'));
+              } catch (err: any) {
+                setPwdError(err?.message || 'Failed to update password.');
+              } finally {
+                setPwdSaving(false);
+              }
+            }}
+            className="anim-scale-in"
+            style={{
+              width: '100%',
+              maxWidth: '400px',
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border-strong)',
+              borderRadius: '18px',
+              padding: '20px',
+              boxShadow: 'var(--card-shadow)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>{t('changePassword')}</h3>
+              <button
+                type="button"
+                onClick={() => setShowChangePassword(false)}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {pwdError && (
+              <div style={{
+                backgroundColor: 'var(--danger-bg)',
+                color: 'var(--danger-text)',
+                border: '1px solid var(--danger-border)',
+                borderRadius: '10px',
+                padding: '9px 12px',
+                fontSize: '12.5px',
+              }}>
+                {pwdError}
+              </div>
+            )}
+            <input
+              type="password"
+              required
+              placeholder={t('currentPasswordLabel')}
+              value={currentPwd}
+              onChange={(e) => setCurrentPwd(e.target.value)}
+              style={{
+                padding: '10px 12px',
+                borderRadius: '10px',
+                border: '1px solid var(--border-strong)',
+                backgroundColor: 'var(--bg-input)',
+                color: 'var(--text-primary)',
+                fontSize: '13.5px',
+                outline: 'none',
+              }}
+            />
+            <input
+              type="password"
+              required
+              placeholder={t('newPasswordLabel')}
+              value={newPwd}
+              onChange={(e) => setNewPwd(e.target.value)}
+              style={{
+                padding: '10px 12px',
+                borderRadius: '10px',
+                border: '1px solid var(--border-strong)',
+                backgroundColor: 'var(--bg-input)',
+                color: 'var(--text-primary)',
+                fontSize: '13.5px',
+                outline: 'none',
+              }}
+            />
+            <input
+              type="password"
+              required
+              placeholder={t('confirmPasswordLabel')}
+              value={confirmPwd}
+              onChange={(e) => setConfirmPwd(e.target.value)}
+              style={{
+                padding: '10px 12px',
+                borderRadius: '10px',
+                border: '1px solid var(--border-strong)',
+                backgroundColor: 'var(--bg-input)',
+                color: 'var(--text-primary)',
+                fontSize: '13.5px',
+                outline: 'none',
+              }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setShowChangePassword(false)}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '9999px',
+                  border: '1px solid var(--border-color)',
+                  backgroundColor: 'var(--bg-input)',
+                  color: 'var(--text-primary)',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="submit"
+                disabled={pwdSaving}
+                style={{
+                  padding: '8px 18px',
+                  borderRadius: '9999px',
+                  border: 'none',
+                  backgroundColor: 'var(--accent)',
+                  color: '#ffffff',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: pwdSaving ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {pwdSaving ? t('saving') : t('save')}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showDeleteAccount && (
+        <div
+          onClick={() => !deletingAccount && setShowDeleteAccount(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(2, 6, 23, 0.72)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '20px',
+          }}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!currentUser) return;
+              setDeleteError('');
+              setDeletingAccount(true);
+              try {
+                if (isPasswordUser && currentUser.email) {
+                  const cred = EmailAuthProvider.credential(currentUser.email, deletePwd);
+                  await reauthenticateWithCredential(currentUser, cred);
+                }
+                await deleteUser(currentUser);
+                setShowDeleteAccount(false);
+                exitGuestMode();
+                navigate('/login');
+              } catch (err: any) {
+                setDeleteError(err?.message || 'Failed to delete account.');
+              } finally {
+                setDeletingAccount(false);
+              }
+            }}
+            className="anim-scale-in"
+            style={{
+              width: '100%',
+              maxWidth: '400px',
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--danger-border)',
+              borderRadius: '18px',
+              padding: '20px',
+              boxShadow: 'var(--card-shadow)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{
+                width: '34px',
+                height: '34px',
+                borderRadius: '10px',
+                backgroundColor: 'var(--danger-bg)',
+                color: 'var(--danger-text)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}>
+                <AlertTriangle size={18} />
+              </div>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--danger-text)' }}>
+                {t('deleteAccount')}
+              </h3>
+            </div>
+            <div style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+              {t('deleteAccountConfirmMsg')}
+            </div>
+            {deleteError && (
+              <div style={{
+                backgroundColor: 'var(--danger-bg)',
+                color: 'var(--danger-text)',
+                border: '1px solid var(--danger-border)',
+                borderRadius: '10px',
+                padding: '9px 12px',
+                fontSize: '12.5px',
+              }}>
+                {deleteError}
+              </div>
+            )}
+            {isPasswordUser && (
+              <input
+                type="password"
+                required
+                placeholder={t('enterPasswordToDelete')}
+                value={deletePwd}
+                onChange={(e) => setDeletePwd(e.target.value)}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-strong)',
+                  backgroundColor: 'var(--bg-input)',
+                  color: 'var(--text-primary)',
+                  fontSize: '13.5px',
+                  outline: 'none',
+                }}
+              />
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setShowDeleteAccount(false)}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '9999px',
+                  border: '1px solid var(--border-color)',
+                  backgroundColor: 'var(--bg-input)',
+                  color: 'var(--text-primary)',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="submit"
+                disabled={deletingAccount}
+                style={{
+                  padding: '8px 18px',
+                  borderRadius: '9999px',
+                  border: 'none',
+                  backgroundColor: 'var(--danger-solid)',
+                  color: '#ffffff',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: deletingAccount ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {deletingAccount ? t('saving') : t('deleteAccount')}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<SignIn />} />
-      <Route path="/signup" element={<SignUp />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route
-        path="*"
-        element={
-          <ProtectedRoute>
-            <DashboardLayout />
-          </ProtectedRoute>
-        }
-      />
-    </Routes>
+    <ToastProvider>
+      <Routes>
+        <Route path="/login" element={<SignIn />} />
+        <Route path="/signup" element={<SignUp />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route
+          path="*"
+          element={
+            <ProtectedRoute>
+              <DashboardLayout />
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
+    </ToastProvider>
   );
 }

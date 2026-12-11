@@ -12,6 +12,7 @@ import type {
 } from '../models/CarDetails';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
+import { useToast } from './ToastContext';
 import { SERVICE_OPERATIONS, TIRE_BRANDS } from '../data/carOptions';
 import {
   addFuelLog,
@@ -100,6 +101,7 @@ export default function CarSubpageAddForm({
   onSaved,
 }: CarSubpageAddFormProps) {
   const { language, t } = useLanguage();
+  const { showToast } = useToast();
   const {
     convertDistance,
     distanceLabel,
@@ -318,6 +320,7 @@ export default function CarSubpageAddForm({
         }
       }
 
+      showToast(language === 'ro' ? 'Înregistrare salvată!' : 'Record saved!');
       onSaved();
     } catch (err: any) {
       setError(err?.message || 'Failed to save entry.');
