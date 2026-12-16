@@ -627,6 +627,20 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const [error, setError] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (scannedModal) {
+        e.stopPropagation();
+        setScannedModal(null);
+      } else if (!saving && !scanning) {
+        onCancel();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [scannedModal, saving, scanning, onCancel]);
   const { t } = useLanguage();
   const {
     accelerationLabel,

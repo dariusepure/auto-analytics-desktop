@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import type {
   FuelLog,
@@ -73,6 +73,15 @@ export default function MileageImportDialog({
     () => new Set(potentialLogs.map((l) => l.key))
   );
   const [importing, setImporting] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !importing) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, importing, onClose]);
 
   if (!open) return null;
 

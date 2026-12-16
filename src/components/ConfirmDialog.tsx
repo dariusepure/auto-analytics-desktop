@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -17,6 +18,16 @@ export default function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const { language, t } = useLanguage();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onCancel]);
+
   if (!open) return null;
 
   return (

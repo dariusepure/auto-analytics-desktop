@@ -14,7 +14,7 @@ import ForgotPassword from './auth/ForgotPassword';
 import ProtectedRoute from './auth/ProtectedRoute';
 import { useAuth } from './auth/useAuth';
 import { Car, Settings, LogOut, UserCheck, WifiOff, Sun, Moon, Bell, Shield, Ticket, User, KeyRound, Ruler, Globe, Plus, X, Check, Lock, Trash2, AlertTriangle } from 'lucide-react';
-import { useCars } from './services/carsService';
+import { useCars, useExpirationAlerts } from './services/carsService';
 import CarFleet from './components/CarFleet';
 import ConfirmDialog from './components/ConfirmDialog';
 import DevWorksBadge from './components/DevWorksBadge';
@@ -113,6 +113,12 @@ function DashboardLayout() {
   const { cars, loading: carsLoading, error: carsError } = useCars(
     isGuest ? null : currentUser?.uid ?? null
   );
+  const expirationAlerts = useExpirationAlerts(
+    isGuest ? null : currentUser?.uid ?? null,
+    cars,
+    { inspection: inspectionAlerts, insurance: insuranceAlerts, vignette: vignetteAlerts }
+  );
+  const [alertsDismissed, setAlertsDismissed] = useState(false);
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [showQuickPicker, setShowQuickPicker] = useState(false);
   const pinnedStorageKey = `pinned_quick_cars_${isGuest ? 'guest' : currentUser?.uid ?? 'guest'}`;
@@ -158,6 +164,18 @@ function DashboardLayout() {
       // Ignore storage quota errors
     }
   };
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showQuickPicker) setShowQuickPicker(false);
+      if (showLogoutConfirm) setShowLogoutConfirm(false);
+      if (showChangePassword && !pwdSaving) setShowChangePassword(false);
+      if (showDeleteAccount && !deletingAccount) setShowDeleteAccount(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showQuickPicker, showLogoutConfirm, showChangePassword, pwdSaving, showDeleteAccount, deletingAccount]);
+
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -445,6 +463,74 @@ function DashboardLayout() {
                 </span>
               )}
             </div>
+
+            {!selectedCarId && expirationAlerts.length > 0 && !alertsDismissed && (
+              <div
+                className="anim-fade-slide"
+                style={{
+                  marginBottom: '18px',
+                  padding: '12px 16px',
+                  borderRadius: '14px',
+                  backgroundColor: 'var(--bg-surface)',
+                  border: `1px solid ${expirationAlerts.some((a) => a.daysLeft < 0) ? 'var(--danger-border)' : 'rgba(245, 158, 11, 0.45)'}`,
+                  boxShadow: 'var(--card-shadow)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    <Bell size={15} color={expirationAlerts.some((a) => a.daysLeft < 0) ? 'var(--danger-text)' : '#f59e0b'} />
+                    <span>
+                      {language === 'ro'
+                        ? `Alerte expirare (${expirationAlerts.length})`
+                        : `Expiration Alerts (${expirationAlerts.length})`}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAlertsDismissed(true)}
+                    style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '2px' }}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {expirationAlerts.map((alert) => {
+                    const isExpired = alert.daysLeft < 0;
+                    const kindLabel =
+                      alert.kind === 'inspection'
+                        ? t('inspection')
+                        : alert.kind === 'insurance'
+                          ? t('insurance')
+                          : t('vignette');
+                    return (
+                      <button
+                        key={`${alert.carId}-${alert.kind}`}
+                        type="button"
+                        onClick={() => setSelectedCarId(alert.carId)}
+                        style={{
+                          padding: '6px 11px',
+                          borderRadius: '9999px',
+                          border: `1px solid ${isExpired ? 'var(--danger-border)' : 'rgba(245, 158, 11, 0.4)'}`,
+                          backgroundColor: isExpired ? 'var(--danger-bg)' : 'rgba(245, 158, 11, 0.14)',
+                          color: isExpired ? 'var(--danger-text)' : '#f59e0b',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {alert.carName} · {kindLabel}:{' '}
+                        {isExpired
+                          ? `${t('expired')} (${Math.abs(alert.daysLeft)}d)`
+                          : `${alert.daysLeft}d`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <CarFleet
               uid={isGuest ? null : currentUser?.uid ?? null}
               cars={cars}

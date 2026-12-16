@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Award,
@@ -402,6 +402,7 @@ export default function CarFleet({
     null;
   const [editingTarget, setEditingTarget] = useState<Car | 'new' | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [sortBy, setSortBy] = useState<'name' | 'year' | 'power'>('name');
   const { language, t } = useLanguage();
   const { showToast } = useToast();
@@ -438,6 +439,34 @@ export default function CarFleet({
       },
     });
   };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        if (!selectedCar && !editingTarget) {
+          e.preventDefault();
+          searchInputRef.current?.focus();
+          searchInputRef.current?.select();
+        }
+      } else if (e.key === 'Escape') {
+        if (pendingConfirm) {
+          setPendingConfirm(null);
+        } else if (showMileageImport) {
+          setShowMileageImport(false);
+        } else if (showAddSubEntry || activeEditingId !== null) {
+          setShowAddSubEntry(false);
+          clearEditingStates();
+        } else if (selectedCar && !editingTarget) {
+          setSelectedCar(null);
+          setActiveSubPage('technical_sheet');
+        } else if (!selectedCar && !editingTarget && searchQuery) {
+          setSearchQuery('');
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [selectedCar, editingTarget, pendingConfirm, showMileageImport, showAddSubEntry, activeEditingId, searchQuery]);
 
   const filteredCars = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1570,6 +1599,7 @@ export default function CarFleet({
             style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
           />
           <input
+            ref={searchInputRef}
             type="text"
             placeholder={t('searchCars')}
             value={searchQuery}

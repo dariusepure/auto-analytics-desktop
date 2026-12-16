@@ -12,18 +12,19 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import type { Car } from '../models/Car';
-import type {
-  CarSubcollectionsData,
-  DiagnosisMessage,
-  DurationUnit,
-  FuelLog,
-  Insurance,
-  MaintenanceLog,
-  MileageLog,
-  TireSet,
-  VehicleInspection,
-  Vignette,
+import { getCarDisplayName, type Car } from '../models/Car';
+import {
+  computeExpiryDate,
+  type CarSubcollectionsData,
+  type DiagnosisMessage,
+  type DurationUnit,
+  type FuelLog,
+  type Insurance,
+  type MaintenanceLog,
+  type MileageLog,
+  type TireSet,
+  type VehicleInspection,
+  type Vignette,
 } from '../models/CarDetails';
 
 function readString(data: DocumentData, keys: string[], fallback = ''): string {
@@ -790,4 +791,89 @@ export async function addDiagnosisMessage(
 export async function clearDiagnosisMessages(uid: string, carId: string): Promise<void> {
   const snap = await getDocs(collection(db, 'users', uid, 'cars', carId, 'diagnosis'));
   await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+}
+
+export interface ExpirationAlertItem {
+  carId: string;
+  carName: string;
+  kind: 'inspection' | 'insurance' | 'vignette';
+  expiryDate: Date;
+  daysLeft: number;
+}
+
+export function useExpirationAlerts(
+  uid: string | null,
+  cars: Car[],
+  enabled: { inspection: boolean; insurance: boolean; vignette: boolean }
+): ExpirationAlertItem[] {
+  const [alerts, setAlerts] = useState<ExpirationAlertItem[]>([]);
+  const carIdsKey = cars.map((c) => c.id).join(',');
+
+  useEffect(() => {
+    if (!uid || cars.length === 0 || (!enabled.inspection && !enabled.insurance && !enabled.vignette)) {
+      setAlerts([]);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadAlerts() {
+      const results: ExpirationAlertItem[] = [];
+      await Promise.all(
+        cars.map(async (car) => {
+          const carName = getCarDisplayName(car);
+          const basePath = ['users', uid!, 'cars', car.id] as const;
+          const [inspSnap, insSnap, vigSnap] = await Promise.all([
+            enabled.inspection ? getDocs(collection(db, ...basePath, 'inspections')) : Promise.resolve(null),
+            enabled.insurance ? getDocs(collection(db, ...basePath, 'insurances')) : Promise.resolve(null),
+            enabled.vignette ? getDocs(collection(db, ...basePath, 'vignettes')) : Promise.resolve(null),
+          ]);
+
+          const checkDocs = (
+            snap: typeof inspSnap,
+            kind: ExpirationAlertItem['kind'],
+            defaultUnit: DurationUnit
+          ) => {
+            if (!snap || snap.empty) return;
+            const parsed = snap.docs
+              .map((d) => {
+                const data = d.data();
+                return {
+                  date: readDate(data, ['date']),
+                  durationValue: readNumber(data, ['durationValue', 'duration_value'], 1),
+                  durationUnit: readDurationUnit(data, defaultUnit),
+                };
+              })
+              .sort((a, b) => b.date.getTime() - a.date.getTime());
+            const latest = parsed[0];
+            if (!latest) return;
+            const expiryDate = computeExpiryDate(latest.date, latest.durationValue, latest.durationUnit);
+            const daysLeft = Math.ceil((expiryDate.getTime() - Date.now()) / 86_400_000);
+            if (daysLeft <= 30) {
+              results.push({ carId: car.id, carName, kind, expiryDate, daysLeft });
+            }
+          };
+
+          checkDocs(inspSnap, 'inspection', 'YEARS');
+          checkDocs(insSnap, 'insurance', 'MONTHS');
+          checkDocs(vigSnap, 'vignette', 'MONTHS');
+        })
+      );
+
+      if (!cancelled) {
+        results.sort((a, b) => a.daysLeft - b.daysLeft);
+        setAlerts(results);
+      }
+    }
+
+    loadAlerts().catch(() => {
+      if (!cancelled) setAlerts([]);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [uid, carIdsKey, enabled.inspection, enabled.insurance, enabled.vignette]);
+
+  return alerts;
 }
