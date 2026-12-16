@@ -71,7 +71,7 @@ import {
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
 import { getBrandLogoUrl } from '../utils/brandLogos';
-import { getServiceOperationLabel } from '../data/carOptions';
+import { COUNTRIES, getServiceOperationLabel } from '../data/carOptions';
 import { calculateFuelConsumption } from '../utils/fuelConsumption';
 import AddEditCarForm from './AddEditCarForm';
 import CarSubpageAddForm, { type AddableSubPage } from './CarSubpageAddForm';
@@ -472,16 +472,16 @@ export default function CarFleet({
     const list = !q
       ? [...cars]
       : cars.filter((car) => {
-        const displayName = getCarDisplayName(car).toLowerCase();
-        return (
-          displayName.includes(q) ||
-          car.name.toLowerCase().includes(q) ||
-          car.licensePlate.toLowerCase().includes(q) ||
-          car.fuelType.toLowerCase().includes(q) ||
-          car.vehicleType.toLowerCase().includes(q) ||
-          String(car.year).includes(q)
-        );
-      });
+          const displayName = getCarDisplayName(car).toLowerCase();
+          return (
+            displayName.includes(q) ||
+            car.name.toLowerCase().includes(q) ||
+            car.licensePlate.toLowerCase().includes(q) ||
+            car.fuelType.toLowerCase().includes(q) ||
+            car.vehicleType.toLowerCase().includes(q) ||
+            String(car.year).includes(q)
+          );
+        });
 
     list.sort((a, b) => {
       if (sortBy === 'year') return b.year - a.year;
@@ -591,16 +591,16 @@ export default function CarFleet({
       badge?: string;
       badgeStatus?: 'none' | 'ok' | 'warn' | 'danger';
     }[] = [
-        { key: 'technical_sheet', title: t('technicalSheet'), icon: (a) => <FileText size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-        { key: 'mileage_history', title: t('mileageHistory'), icon: (a) => <Gauge size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-        { key: 'inspection', title: t('inspection'), badge: inspectionBadge.label, badgeStatus: inspectionBadge.status, icon: (a) => <ClipboardCheck size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-        { key: 'insurance', title: t('insurance'), badge: insuranceBadge.label, badgeStatus: insuranceBadge.status, icon: (a) => <Shield size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-        { key: 'vignette', title: t('vignette'), badge: vignetteBadge.label, badgeStatus: vignetteBadge.status, icon: (a) => <Ticket size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-        { key: 'fuel_consumption', title: t('fuelConsumption'), icon: (a) => <Fuel size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-        { key: 'service_history', title: t('serviceHistory'), icon: (a) => <Wrench size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-        { key: 'tire_management', title: t('tireManagement'), icon: (a) => <TireIcon size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-        { key: 'virtual_mechanic', title: t('virtualMechanic'), icon: (a) => <Bot size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
-      ];
+      { key: 'technical_sheet', title: t('technicalSheet'), icon: (a) => <FileText size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+      { key: 'mileage_history', title: t('mileageHistory'), icon: (a) => <Gauge size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+      { key: 'inspection', title: t('inspection'), badge: inspectionBadge.label, badgeStatus: inspectionBadge.status, icon: (a) => <ClipboardCheck size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+      { key: 'insurance', title: t('insurance'), badge: insuranceBadge.label, badgeStatus: insuranceBadge.status, icon: (a) => <Shield size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+      { key: 'vignette', title: t('vignette'), badge: vignetteBadge.label, badgeStatus: vignetteBadge.status, icon: (a) => <Ticket size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+      { key: 'fuel_consumption', title: t('fuelConsumption'), icon: (a) => <Fuel size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+      { key: 'service_history', title: t('serviceHistory'), icon: (a) => <Wrench size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+      { key: 'tire_management', title: t('tireManagement'), icon: (a) => <TireIcon size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+      { key: 'virtual_mechanic', title: t('virtualMechanic'), icon: (a) => <Bot size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+    ];
 
     return (
       <div key={selectedCar.id} className="anim-fade-slide" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
@@ -833,302 +833,393 @@ export default function CarFleet({
 
             <div key={activeSubPage} className="anim-slide-right">
 
-              {detailsError && (
-                <div
-                  style={{
-                    backgroundColor: 'var(--danger-bg)',
-                    color: 'var(--danger-text)',
-                    padding: '12px 14px',
-                    borderRadius: '10px',
-                    border: '1px solid var(--danger-border)',
-                    marginBottom: '14px',
-                    fontSize: '13px',
-                  }}
-                >
-                  Error loading car subcollections: {detailsError}
-                </div>
-              )}
+            {detailsError && (
+              <div
+                style={{
+                  backgroundColor: 'var(--danger-bg)',
+                  color: 'var(--danger-text)',
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--danger-border)',
+                  marginBottom: '14px',
+                  fontSize: '13px',
+                }}
+              >
+                Error loading car subcollections: {detailsError}
+              </div>
+            )}
 
-              {activeSubPage === 'technical_sheet' && (() => {
-                const ic = 'var(--accent-bright)';
-                type SpecRow = [string, string, React.ReactNode];
+            {activeSubPage === 'technical_sheet' && (() => {
+              const ic = 'var(--accent-bright)';
+              type SpecRow = [string, React.ReactNode, React.ReactNode];
+              const plateCode = selectedCar.plateCountry.trim();
+              const mfgCountry = selectedCar.manufacturingCountry.trim();
 
-                const identitySpecs: SpecRow[] = (
+              const identitySpecs: SpecRow[] = (
+                [
+                  [t('fieldMake'), selectedCar.make.trim(), <CarIcon size={15} color={ic} />],
+                  [t('fieldModel'), selectedCar.model.trim(), <Tag size={15} color={ic} />],
+                  [t('fieldEngineBadge'), selectedCar.engineVariant.trim(), <Award size={15} color={ic} />],
+                  [t('fieldGeneration'), selectedCar.generation.trim(), <Layers size={15} color={ic} />],
+                  [t('fieldYear'), selectedCar.year > 0 ? String(selectedCar.year) : '', <Calendar size={15} color={ic} />],
+                  [t('fieldColor'), selectedCar.color.trim(), <Palette size={15} color={ic} />],
                   [
-                    [t('fieldMake'), selectedCar.make.trim(), <CarIcon size={15} color={ic} />],
-                    [t('fieldModel'), selectedCar.model.trim(), <Tag size={15} color={ic} />],
-                    [t('fieldEngineBadge'), selectedCar.engineVariant.trim(), <Award size={15} color={ic} />],
-                    [t('fieldGeneration'), selectedCar.generation.trim(), <Layers size={15} color={ic} />],
-                    [t('fieldYear'), selectedCar.year > 0 ? String(selectedCar.year) : '', <Calendar size={15} color={ic} />],
-                    [t('fieldColor'), selectedCar.color.trim(), <Palette size={15} color={ic} />],
-                    [t('fieldLicensePlate'), selectedCar.licensePlate ? `${selectedCar.plateCountry} ${selectedCar.licensePlate}`.trim() : '', <Hash size={15} color={ic} />],
-                    [t('fieldVin'), selectedCar.vin.trim(), <QrCode size={15} color={ic} />],
-                    [t('fieldVehicleType'), selectedCar.vehicleType.trim(), <CarIcon size={15} color={ic} />],
-                    [t('fieldMfgCountry'), selectedCar.manufacturingCountry.trim(), <Globe size={15} color={ic} />],
-                  ] as SpecRow[]
-                ).filter(([, value]) => value !== '');
-
-                const performanceSpecs: SpecRow[] = (
+                    t('fieldLicensePlate'),
+                    selectedCar.licensePlate ? (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        {plateCode && <InlineCountryFlag value={plateCode} />}
+                        <span>{selectedCar.licensePlate.trim()}</span>
+                      </span>
+                    ) : '',
+                    <Hash size={15} color={ic} />,
+                  ],
+                  [t('fieldVin'), selectedCar.vin.trim(), <QrCode size={15} color={ic} />],
+                  [t('fieldVehicleType'), selectedCar.vehicleType.trim(), <CarIcon size={15} color={ic} />],
                   [
-                    [t('fieldEngineSize'), selectedCar.engineSize.trim(), <EngineIcon size={15} color={ic} />],
-                    [t('fieldFuelType'), selectedCar.fuelType.trim(), <Fuel size={15} color={ic} />],
-                    [t('fieldFuelSystem'), selectedCar.fuelSystem.trim(), <Droplets size={15} color={ic} />],
-                    [t('fieldAspiration'), selectedCar.aspiration.trim(), <Flame size={15} color={ic} />],
-                    [t('fieldPower'), selectedCar.power > 0 ? `${selectedCar.power} ${selectedCar.powerUnit || 'hp'}` : '', <Zap size={15} color={ic} />],
-                    [t('fieldTorque'), selectedCar.torque > 0 ? `${selectedCar.torque} Nm` : '', <Gauge size={15} color={ic} />],
-                    [t('fieldEngineCode'), selectedCar.engineCode.trim(), <Cpu size={15} color={ic} />],
-                    [t('fieldEngineLayout'), selectedCar.engineLayout.trim(), <Sliders size={15} color={ic} />],
-                    [t('fieldCylinders'), selectedCar.numberOfCylinders > 0 ? String(selectedCar.numberOfCylinders) : '', <EngineIcon size={15} color={ic} />],
-                    [t('fieldValves'), selectedCar.valvesPerCylinder > 0 ? String(selectedCar.valvesPerCylinder) : '', <Cog size={15} color={ic} />],
-                    [t('fieldCylinderLayout'), selectedCar.cylinderLayout.trim(), <Layers size={15} color={ic} />],
-                    [accelerationLabel, selectedCar.acceleration0to100 > 0 ? `${selectedCar.acceleration0to100} s` : '', <Timer size={15} color={ic} />],
-                    [t('fieldTopSpeed'), selectedCar.topSpeed > 0 ? formatSpeed(selectedCar.topSpeed) : '', <Gauge size={15} color={ic} />],
-                    [t('fieldEmission'), selectedCar.emissionStandard.trim(), <Leaf size={15} color={ic} />],
-                    [t('fieldCo2'), selectedCar.co2Emissions > 0 ? formatCo2(selectedCar.co2Emissions) : '', <Cloud size={15} color={ic} />],
-                    [t('fieldConsUrban'), selectedCar.fuelConsumptionUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionUrban) : '', <Fuel size={15} color={ic} />],
-                    [t('fieldConsExtra'), selectedCar.fuelConsumptionExtraUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionExtraUrban) : '', <Fuel size={15} color={ic} />],
-                    [t('fieldConsCombined'), selectedCar.fuelConsumptionCombined > 0 ? formatConsumption(selectedCar.fuelConsumptionCombined) : '', <Fuel size={15} color={ic} />],
-                    [t('fieldGearbox'), [selectedCar.gearboxType, selectedCar.gears ? `${selectedCar.gears}` : ''].filter(Boolean).join(' · '), <Cog size={15} color={ic} />],
-                    [t('fieldDrivetrain'), selectedCar.drivetrain.trim(), <Compass size={15} color={ic} />],
-                    [t('fieldFrontSusp'), selectedCar.frontSuspension.trim(), <Sliders size={15} color={ic} />],
-                    [t('fieldRearSusp'), selectedCar.rearSuspension.trim(), <Sliders size={15} color={ic} />],
-                    [t('fieldFrontBrakes'), selectedCar.frontBrakes.trim(), <Disc size={15} color={ic} />],
-                    [t('fieldRearBrakes'), selectedCar.rearBrakes.trim(), <Disc size={15} color={ic} />],
-                  ] as SpecRow[]
-                ).filter(([, value]) => value !== '');
+                    t('fieldMfgCountry'),
+                    mfgCountry ? (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        <InlineCountryFlag value={mfgCountry} />
+                        <span>{mfgCountry}</span>
+                      </span>
+                    ) : '',
+                    <Globe size={15} color={ic} />,
+                  ],
+                ] as SpecRow[]
+              ).filter(([, value]) => value !== '' && value !== null && value !== undefined && value !== false);
 
-                const dimensionSpecs: SpecRow[] = (
+              const performanceSpecs: SpecRow[] = (
+                [
+                  [t('fieldEngineSize'), selectedCar.engineSize.trim(), <EngineIcon size={15} color={ic} />],
+                  [t('fieldFuelType'), selectedCar.fuelType.trim(), <Fuel size={15} color={ic} />],
+                  [t('fieldFuelSystem'), selectedCar.fuelSystem.trim(), <Droplets size={15} color={ic} />],
+                  [t('fieldAspiration'), selectedCar.aspiration.trim(), <Flame size={15} color={ic} />],
+                  [t('fieldPower'), selectedCar.power > 0 ? `${selectedCar.power} ${selectedCar.powerUnit || 'hp'}` : '', <Zap size={15} color={ic} />],
+                  [t('fieldTorque'), selectedCar.torque > 0 ? `${selectedCar.torque} Nm` : '', <Gauge size={15} color={ic} />],
+                  [t('fieldEngineCode'), selectedCar.engineCode.trim(), <Cpu size={15} color={ic} />],
+                  [t('fieldEngineLayout'), selectedCar.engineLayout.trim(), <Sliders size={15} color={ic} />],
+                  [t('fieldCylinders'), selectedCar.numberOfCylinders > 0 ? String(selectedCar.numberOfCylinders) : '', <EngineIcon size={15} color={ic} />],
+                  [t('fieldValves'), selectedCar.valvesPerCylinder > 0 ? String(selectedCar.valvesPerCylinder) : '', <Cog size={15} color={ic} />],
+                  [t('fieldCylinderLayout'), selectedCar.cylinderLayout.trim(), <Layers size={15} color={ic} />],
+                  [accelerationLabel, selectedCar.acceleration0to100 > 0 ? `${selectedCar.acceleration0to100} s` : '', <Timer size={15} color={ic} />],
+                  [t('fieldTopSpeed'), selectedCar.topSpeed > 0 ? formatSpeed(selectedCar.topSpeed) : '', <Gauge size={15} color={ic} />],
+                  [t('fieldEmission'), selectedCar.emissionStandard.trim(), <Leaf size={15} color={ic} />],
+                  [t('fieldCo2'), selectedCar.co2Emissions > 0 ? formatCo2(selectedCar.co2Emissions) : '', <Cloud size={15} color={ic} />],
+                  [t('fieldConsUrban'), selectedCar.fuelConsumptionUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionUrban) : '', <Fuel size={15} color={ic} />],
+                  [t('fieldConsExtra'), selectedCar.fuelConsumptionExtraUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionExtraUrban) : '', <Fuel size={15} color={ic} />],
+                  [t('fieldConsCombined'), selectedCar.fuelConsumptionCombined > 0 ? formatConsumption(selectedCar.fuelConsumptionCombined) : '', <Fuel size={15} color={ic} />],
+                  [t('fieldGearbox'), [selectedCar.gearboxType, selectedCar.gears ? `${selectedCar.gears}` : ''].filter(Boolean).join(' · '), <Cog size={15} color={ic} />],
+                  [t('fieldDrivetrain'), selectedCar.drivetrain.trim(), <Compass size={15} color={ic} />],
+                  [t('fieldFrontSusp'), selectedCar.frontSuspension.trim(), <Sliders size={15} color={ic} />],
+                  [t('fieldRearSusp'), selectedCar.rearSuspension.trim(), <Sliders size={15} color={ic} />],
+                  [t('fieldFrontBrakes'), selectedCar.frontBrakes.trim(), <Disc size={15} color={ic} />],
+                  [t('fieldRearBrakes'), selectedCar.rearBrakes.trim(), <Disc size={15} color={ic} />],
+                ] as SpecRow[]
+              ).filter(([, value]) => value !== '');
+
+              const dimensionSpecs: SpecRow[] = (
+                [
                   [
-                    [
-                      t('fieldTires'),
-                      selectedCar.tireWidth > 0 && selectedCar.tireAspectRatio > 0 && selectedCar.tireDiameter > 0
-                        ? `${selectedCar.tireWidth}/${selectedCar.tireAspectRatio} R${selectedCar.tireDiameter}`
-                        : '',
-                      <TireIcon size={15} color={ic} />,
-                    ],
-                    [t('fieldLength'), selectedCar.length > 0 ? formatLength(selectedCar.length) : '', <Ruler size={15} color={ic} />],
-                    [t('fieldWidth'), selectedCar.width > 0 ? formatLength(selectedCar.width) : '', <Ruler size={15} color={ic} />],
-                    [t('fieldHeight'), selectedCar.height > 0 ? formatLength(selectedCar.height) : '', <Ruler size={15} color={ic} />],
-                    [t('fieldWheelbase'), selectedCar.wheelbase > 0 ? formatLength(selectedCar.wheelbase) : '', <Ruler size={15} color={ic} />],
-                    [t('fieldWeight'), selectedCar.weight > 0 ? formatWeight(selectedCar.weight) : '', <Scale size={15} color={ic} />],
-                    [t('fieldDoors'), selectedCar.numberOfDoors > 0 ? String(selectedCar.numberOfDoors) : '', <DoorOpen size={15} color={ic} />],
-                    [t('fieldSeats'), selectedCar.numberOfSeats > 0 ? String(selectedCar.numberOfSeats) : '', <Users size={15} color={ic} />],
-                    [t('fieldBootSpace'), selectedCar.bootSpace > 0 ? `${selectedCar.bootSpace} L` : '', <Package size={15} color={ic} />],
-                    [t('fieldFuelTank'), selectedCar.fuelTankCapacity > 0 ? formatVolume(selectedCar.fuelTankCapacity) : '', <Fuel size={15} color={ic} />],
-                    [t('fieldBattery'), selectedCar.batteryCapacity > 0 ? `${selectedCar.batteryCapacity} kWh` : '', <BatteryCharging size={15} color={ic} />],
-                  ] as SpecRow[]
-                ).filter(([, value]) => value !== '');
+                    t('fieldTires'),
+                    selectedCar.tireWidth > 0 && selectedCar.tireAspectRatio > 0 && selectedCar.tireDiameter > 0
+                      ? `${selectedCar.tireWidth}/${selectedCar.tireAspectRatio} R${selectedCar.tireDiameter}`
+                      : '',
+                    <TireIcon size={15} color={ic} />,
+                  ],
+                  [t('fieldLength'), selectedCar.length > 0 ? formatLength(selectedCar.length) : '', <Ruler size={15} color={ic} />],
+                  [t('fieldWidth'), selectedCar.width > 0 ? formatLength(selectedCar.width) : '', <Ruler size={15} color={ic} />],
+                  [t('fieldHeight'), selectedCar.height > 0 ? formatLength(selectedCar.height) : '', <Ruler size={15} color={ic} />],
+                  [t('fieldWheelbase'), selectedCar.wheelbase > 0 ? formatLength(selectedCar.wheelbase) : '', <Ruler size={15} color={ic} />],
+                  [t('fieldWeight'), selectedCar.weight > 0 ? formatWeight(selectedCar.weight) : '', <Scale size={15} color={ic} />],
+                  [t('fieldDoors'), selectedCar.numberOfDoors > 0 ? String(selectedCar.numberOfDoors) : '', <DoorOpen size={15} color={ic} />],
+                  [t('fieldSeats'), selectedCar.numberOfSeats > 0 ? String(selectedCar.numberOfSeats) : '', <Users size={15} color={ic} />],
+                  [t('fieldBootSpace'), selectedCar.bootSpace > 0 ? `${selectedCar.bootSpace} L` : '', <Package size={15} color={ic} />],
+                  [t('fieldFuelTank'), selectedCar.fuelTankCapacity > 0 ? formatVolume(selectedCar.fuelTankCapacity) : '', <Fuel size={15} color={ic} />],
+                  [t('fieldBattery'), selectedCar.batteryCapacity > 0 ? `${selectedCar.batteryCapacity} kWh` : '', <BatteryCharging size={15} color={ic} />],
+                ] as SpecRow[]
+              ).filter(([, value]) => value !== '');
 
-                const hasSafety = selectedCar.airbags > 0 || selectedCar.equipments.length > 0;
+              const hasSafety = selectedCar.airbags > 0 || selectedCar.equipments.length > 0;
 
-                if (
-                  identitySpecs.length === 0 &&
-                  performanceSpecs.length === 0 &&
-                  dimensionSpecs.length === 0 &&
-                  !hasSafety
-                ) {
-                  return (
-                    <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>
-                      {t('noTechSpecs')}
-                    </div>
-                  );
-                }
+              if (
+                identitySpecs.length === 0 &&
+                performanceSpecs.length === 0 &&
+                dimensionSpecs.length === 0 &&
+                !hasSafety
+              ) {
+                return (
+                  <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>
+                    {t('noTechSpecs')}
+                  </div>
+                );
+              }
 
-                const renderCategory = (title: string, catIcon: React.ReactNode, items: SpecRow[]) => (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div
-                        style={{
-                          width: '28px',
-                          height: '28px',
-                          borderRadius: '50%',
-                          backgroundColor: 'var(--bg-badge)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {catIcon}
-                      </div>
-                      <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--accent-text)' }}>
-                        {title}
-                      </h4>
-                    </div>
+              const renderCategory = (title: string, catIcon: React.ReactNode, items: SpecRow[]) => (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <div
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(215px, 1fr))',
-                        gap: '10px',
+                        width: '28px',
+                        height: '28px',
+                        borderRadius: '50%',
+                        backgroundColor: 'var(--bg-badge)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
                       }}
                     >
-                      {items.map(([label, value, icon]) => (
+                      {catIcon}
+                    </div>
+                    <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--accent-text)' }}>
+                      {title}
+                    </h4>
+                  </div>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(215px, 1fr))',
+                      gap: '10px',
+                    }}
+                  >
+                    {items.map(([label, value, icon]) => (
+                      <div
+                        key={label}
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          border: '1px solid var(--border-color)',
+                          padding: '10px 12px',
+                          borderRadius: '12px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                        }}
+                      >
                         <div
-                          key={label}
                           style={{
-                            backgroundColor: 'var(--bg-input)',
-                            border: '1px solid var(--border-color)',
-                            padding: '10px 12px',
-                            borderRadius: '12px',
+                            width: '32px',
+                            height: '32px',
+                            borderRadius: '8px',
+                            backgroundColor: 'var(--bg-badge)',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '10px',
+                            justifyContent: 'center',
+                            flexShrink: 0,
                           }}
                         >
-                          <div
-                            style={{
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '8px',
-                              backgroundColor: 'var(--bg-badge)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0,
-                            }}
-                          >
-                            {icon}
-                          </div>
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ color: 'var(--text-muted)', fontSize: '11px', marginBottom: '2px' }}>{label}</div>
-                            <div style={{ color: 'var(--text-primary)', fontSize: '13px', fontWeight: 700, wordBreak: 'break-word' }}>
-                              {value}
-                            </div>
-                          </div>
+                          {icon}
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-
-                return (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                    {identitySpecs.length > 0 &&
-                      renderCategory(t('tabIdentity'), <CarIcon size={15} color={ic} />, identitySpecs)}
-                    {performanceSpecs.length > 0 &&
-                      renderCategory(t('tabEngine'), <EngineIcon size={15} color={ic} />, performanceSpecs)}
-                    {dimensionSpecs.length > 0 &&
-                      renderCategory(t('tabDimensions'), <Ruler size={15} color={ic} />, dimensionSpecs)}
-
-                    {hasSafety && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <div
-                            style={{
-                              width: '28px',
-                              height: '28px',
-                              borderRadius: '50%',
-                              backgroundColor: 'var(--bg-badge)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0,
-                            }}
-                          >
-                            <ShieldCheck size={15} color={ic} />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '11px', marginBottom: '2px' }}>{label}</div>
+                          <div style={{ color: 'var(--text-primary)', fontSize: '13px', fontWeight: 700, wordBreak: 'break-word' }}>
+                            {value}
                           </div>
-                          <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--accent-text)' }}>
-                            {t('tabSafety')}
-                          </h4>
-                        </div>
-
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                          {selectedCar.airbags > 0 && (
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                padding: '6px 12px',
-                                borderRadius: '10px',
-                                backgroundColor: 'var(--bg-badge)',
-                                border: '1px solid var(--border-color)',
-                                color: 'var(--accent-text)',
-                                fontSize: '12.5px',
-                                fontWeight: 700,
-                              }}
-                            >
-                              <Shield size={14} color={ic} />
-                              {t('fieldAirbags')}: {selectedCar.airbags}
-                            </span>
-                          )}
-                          {selectedCar.equipments.map((eq) => (
-                            <span
-                              key={eq}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                padding: '6px 12px',
-                                borderRadius: '10px',
-                                backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                                border: '1px solid rgba(16, 185, 129, 0.35)',
-                                color: '#10b981',
-                                fontSize: '12.5px',
-                                fontWeight: 700,
-                                letterSpacing: '0.02em',
-                              }}
-                            >
-                              <CheckCircle2 size={14} color="#10b981" />
-                              {eq.toUpperCase()}
-                            </span>
-                          ))}
                         </div>
                       </div>
-                    )}
+                    ))}
                   </div>
-                );
-              })()}
+                </div>
+              );
 
-              {activeSubPage === 'mileage_history' && (
-                detailsLoading && details.mileageLogs.length === 0 ? (
-                  <SubpageSkeleton />
-                ) : details.mileageLogs.length === 0 ? (
-                  <EmptySubpageState
-                    icon={<Gauge size={24} color="var(--accent-bright)" />}
-                    message={t('noMileage')}
-                    canAdd={Boolean(uid)}
-                    addLabel={t('add')}
-                    onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
-                  />
-                ) : (
-                  <>
-                    <MileageChart logs={details.mileageLogs} />
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                  {identitySpecs.length > 0 &&
+                    renderCategory(t('tabIdentity'), <CarIcon size={15} color={ic} />, identitySpecs)}
+                  {performanceSpecs.length > 0 &&
+                    renderCategory(t('tabEngine'), <EngineIcon size={15} color={ic} />, performanceSpecs)}
+                  {dimensionSpecs.length > 0 &&
+                    renderCategory(t('tabDimensions'), <Ruler size={15} color={ic} />, dimensionSpecs)}
+
+                  {hasSafety && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {details.mileageLogs.map((log) => (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <div
-                          key={log.id}
                           style={{
-                            backgroundColor: 'var(--bg-input)',
-                            border: '1px solid var(--border-color)',
-                            borderRadius: '12px',
-                            padding: '12px 16px',
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '50%',
+                            backgroundColor: 'var(--bg-badge)',
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: '12px',
-                            fontSize: '14px',
+                            justifyContent: 'center',
+                            flexShrink: 0,
                           }}
                         >
-                          <div>
-                            <div style={{ fontWeight: 700 }}>{formatDistance(log.km)}</div>
-                            <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
-                              {formatDateShort(log.date)}
-                            </div>
+                          <ShieldCheck size={15} color={ic} />
+                        </div>
+                        <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--accent-text)' }}>
+                          {t('tabSafety')}
+                        </h4>
+                      </div>
+
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {selectedCar.airbags > 0 && (
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              padding: '6px 12px',
+                              borderRadius: '10px',
+                              backgroundColor: 'var(--bg-badge)',
+                              border: '1px solid var(--border-color)',
+                              color: 'var(--accent-text)',
+                              fontSize: '12.5px',
+                              fontWeight: 700,
+                            }}
+                          >
+                            <Shield size={14} color={ic} />
+                            {t('fieldAirbags')}: {selectedCar.airbags}
+                          </span>
+                        )}
+                        {selectedCar.equipments.map((eq) => (
+                          <span
+                            key={eq}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              padding: '6px 12px',
+                              borderRadius: '10px',
+                              backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                              border: '1px solid rgba(16, 185, 129, 0.35)',
+                              color: '#10b981',
+                              fontSize: '12.5px',
+                              fontWeight: 700,
+                              letterSpacing: '0.02em',
+                            }}
+                          >
+                            <CheckCircle2 size={14} color="#10b981" />
+                            {eq.toUpperCase()}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {activeSubPage === 'mileage_history' && (
+              detailsLoading && details.mileageLogs.length === 0 ? (
+                <SubpageSkeleton />
+              ) : details.mileageLogs.length === 0 ? (
+                <EmptySubpageState
+                  icon={<Gauge size={24} color="var(--accent-bright)" />}
+                  message={t('noMileage')}
+                  canAdd={Boolean(uid)}
+                  addLabel={t('add')}
+                  onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+                />
+              ) : (
+                <>
+                  <MileageChart logs={details.mileageLogs} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {details.mileageLogs.map((log) => (
+                      <div
+                        key={log.id}
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          border: '1px solid var(--border-color)',
+                          borderRadius: '12px',
+                          padding: '12px 16px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '12px',
+                          fontSize: '14px',
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontWeight: 700 }}>{formatDistance(log.km)}</div>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
+                            {formatDateShort(log.date)}
                           </div>
+                        </div>
+                        {uid && (
+                          <SubpageRowActions
+                            editTitle="Edit Mileage"
+                            deleteTitle="Delete Mileage"
+                            onEdit={() => {
+                              setShowAddSubEntry(false);
+                              setEditingMileage(log);
+                            }}
+                            onDelete={() => {
+                              setPendingConfirm({
+                                message: `Delete ${formatDistance(log.km)}?`,
+                                onConfirm: async () => {
+                                  await deleteMileageLog(uid, selectedCar.id, log.id);
+                                  refetch();
+                                },
+                              });
+                            }}
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )
+            )}
+
+            {activeSubPage === 'inspection' && (
+              detailsLoading && details.inspections.length === 0 ? (
+                <SubpageSkeleton />
+              ) : details.inspections.length === 0 ? (
+                <EmptySubpageState
+                  icon={<ClipboardCheck size={24} color="var(--accent-bright)" />}
+                  message={t('noInspections')}
+                  canAdd={Boolean(uid)}
+                  addLabel={t('add')}
+                  onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+                />
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <ExpirySummaryCards
+                    latest={details.inspections[0]}
+                    totalCount={details.inspections.length}
+                  />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {details.inspections.map((item) => {
+                    const expiry = computeExpiryDate(item.date, item.durationValue, item.durationUnit);
+                    return (
+                      <div
+                        key={item.id}
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          border: '1px solid var(--border-color)',
+                          borderRadius: '12px',
+                          padding: '12px 16px',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: '14px',
+                        }}
+                      >
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 700 }}>
+                            {formatDateShort(item.date)} → {formatDateShort(expiry)}
+                          </div>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
+                            Duration: {item.durationValue} {item.durationUnit.toLowerCase()}
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                          <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+                            {item.mileage > 0 ? formatDistance(item.mileage) : '—'}
+                          </span>
                           {uid && (
                             <SubpageRowActions
-                              editTitle="Edit Mileage"
-                              deleteTitle="Delete Mileage"
+                              editTitle="Edit Inspection"
+                              deleteTitle="Delete Inspection"
                               onEdit={() => {
                                 setShowAddSubEntry(false);
-                                setEditingMileage(log);
+                                setEditingInspection(item);
                               }}
                               onDelete={() => {
                                 setPendingConfirm({
-                                  message: `Delete ${formatDistance(log.km)}?`,
+                                  message: `Delete inspection (${formatDateShort(item.date)})?`,
                                   onConfirm: async () => {
-                                    await deleteMileageLog(uid, selectedCar.id, log.id);
+                                    await deleteInspection(uid, selectedCar.id, item.id);
                                     refetch();
                                   },
                                 });
@@ -1136,373 +1227,231 @@ export default function CarFleet({
                             />
                           )}
                         </div>
-                      ))}
-                    </div>
-                  </>
-                )
-              )}
-
-              {activeSubPage === 'inspection' && (
-                detailsLoading && details.inspections.length === 0 ? (
-                  <SubpageSkeleton />
-                ) : details.inspections.length === 0 ? (
-                  <EmptySubpageState
-                    icon={<ClipboardCheck size={24} color="var(--accent-bright)" />}
-                    message={t('noInspections')}
-                    canAdd={Boolean(uid)}
-                    addLabel={t('add')}
-                    onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
-                  />
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <ExpirySummaryCards
-                      latest={details.inspections[0]}
-                      totalCount={details.inspections.length}
-                    />
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {details.inspections.map((item) => {
-                        const expiry = computeExpiryDate(item.date, item.durationValue, item.durationUnit);
-                        return (
-                          <div
-                            key={item.id}
-                            style={{
-                              backgroundColor: 'var(--bg-input)',
-                              border: '1px solid var(--border-color)',
-                              borderRadius: '12px',
-                              padding: '12px 16px',
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              fontSize: '14px',
-                            }}
-                          >
-                            <div style={{ flex: 1 }}>
-                              <div style={{ fontWeight: 700 }}>
-                                {formatDateShort(item.date)} → {formatDateShort(expiry)}
-                              </div>
-                              <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
-                                Duration: {item.durationValue} {item.durationUnit.toLowerCase()}
-                              </div>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                              <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                                {item.mileage > 0 ? formatDistance(item.mileage) : '—'}
-                              </span>
-                              {uid && (
-                                <SubpageRowActions
-                                  editTitle="Edit Inspection"
-                                  deleteTitle="Delete Inspection"
-                                  onEdit={() => {
-                                    setShowAddSubEntry(false);
-                                    setEditingInspection(item);
-                                  }}
-                                  onDelete={() => {
-                                    setPendingConfirm({
-                                      message: `Delete inspection (${formatDateShort(item.date)})?`,
-                                      onConfirm: async () => {
-                                        await deleteInspection(uid, selectedCar.id, item.id);
-                                        refetch();
-                                      },
-                                    });
-                                  }}
-                                />
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )
-              )}
-
-              {activeSubPage === 'insurance' && (
-                detailsLoading && details.insurances.length === 0 ? (
-                  <SubpageSkeleton />
-                ) : details.insurances.length === 0 ? (
-                  <EmptySubpageState
-                    icon={<Shield size={24} color="var(--accent-bright)" />}
-                    message={t('noInsurances')}
-                    canAdd={Boolean(uid)}
-                    addLabel={t('add')}
-                    onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
-                  />
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <ExpirySummaryCards
-                      latest={details.insurances[0]}
-                      totalCount={details.insurances.length}
-                    />
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {details.insurances.map((item) => {
-                        const expiry = computeExpiryDate(item.date, item.durationValue, item.durationUnit);
-                        return (
-                          <div
-                            key={item.id}
-                            style={{
-                              backgroundColor: 'var(--bg-input)',
-                              border: '1px solid var(--border-color)',
-                              borderRadius: '12px',
-                              padding: '12px 16px',
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              fontSize: '14px',
-                            }}
-                          >
-                            <div style={{ flex: 1 }}>
-                              <div style={{ fontWeight: 700 }}>{item.provider || 'Insurance Policy'}</div>
-                              <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
-                                {formatDateShort(item.date)} → {formatDateShort(expiry)}
-                              </div>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                              <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                                {item.durationValue} {item.durationUnit.toLowerCase()}
-                              </span>
-                              {uid && (
-                                <SubpageRowActions
-                                  editTitle="Edit Insurance"
-                                  deleteTitle="Delete Insurance"
-                                  onEdit={() => {
-                                    setShowAddSubEntry(false);
-                                    setEditingInsurance(item);
-                                  }}
-                                  onDelete={() => {
-                                    setPendingConfirm({
-                                      message: `Delete ${item.provider || 'Insurance Policy'}?`,
-                                      onConfirm: async () => {
-                                        await deleteInsurance(uid, selectedCar.id, item.id);
-                                        refetch();
-                                      },
-                                    });
-                                  }}
-                                />
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )
-              )}
-
-              {activeSubPage === 'vignette' && (
-                detailsLoading && details.vignettes.length === 0 ? (
-                  <SubpageSkeleton />
-                ) : details.vignettes.length === 0 ? (
-                  <EmptySubpageState
-                    icon={<Ticket size={24} color="var(--accent-bright)" />}
-                    message={t('noVignettes')}
-                    canAdd={Boolean(uid)}
-                    addLabel={t('add')}
-                    onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
-                  />
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <ExpirySummaryCards
-                      latest={details.vignettes[0]}
-                      totalCount={details.vignettes.length}
-                    />
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {details.vignettes.map((item) => {
-                        const expiry = computeExpiryDate(item.date, item.durationValue, item.durationUnit);
-                        return (
-                          <div
-                            key={item.id}
-                            style={{
-                              backgroundColor: 'var(--bg-input)',
-                              border: '1px solid var(--border-color)',
-                              borderRadius: '12px',
-                              padding: '12px 16px',
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              fontSize: '14px',
-                            }}
-                          >
-                            <div style={{ flex: 1 }}>
-                              <div style={{ fontWeight: 700 }}>{item.country || 'Vignette'}</div>
-                              <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
-                                {formatDateShort(item.date)} → {formatDateShort(expiry)}
-                              </div>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                              <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                                {item.durationValue} {item.durationUnit.toLowerCase()}
-                              </span>
-                              {uid && (
-                                <SubpageRowActions
-                                  editTitle="Edit Vignette"
-                                  deleteTitle="Delete Vignette"
-                                  onEdit={() => {
-                                    setShowAddSubEntry(false);
-                                    setEditingVignette(item);
-                                  }}
-                                  onDelete={() => {
-                                    setPendingConfirm({
-                                      message: `Delete ${item.country || 'Vignette'}?`,
-                                      onConfirm: async () => {
-                                        await deleteVignette(uid, selectedCar.id, item.id);
-                                        refetch();
-                                      },
-                                    });
-                                  }}
-                                />
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )
-              )}
-
-              {activeSubPage === 'fuel_consumption' && (() => {
-                if (detailsLoading && details.fuelLogs.length === 0) {
-                  return <SubpageSkeleton />;
-                }
-                if (details.fuelLogs.length === 0) {
-                  return (
-                    <EmptySubpageState
-                      icon={<Fuel size={24} color="var(--accent-bright)" />}
-                      message={t('noFuelLogs')}
-                      canAdd={Boolean(uid)}
-                      addLabel={t('add')}
-                      onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
-                    />
-                  );
-                }
-                const { logs: fuelLogsWithCons, stats: fuelStats } = calculateFuelConsumption(details.fuelLogs);
-                return (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <FuelChart logs={fuelLogsWithCons} />
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
-                      <div
-                        style={{
-                          backgroundColor: 'var(--bg-input)',
-                          border: '1px solid var(--border-color)',
-                          borderRadius: '12px',
-                          padding: '12px 16px',
-                        }}
-                      >
-                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>
-                          {t('avgConsumption')}
-                        </div>
-                        <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--accent-text)' }}>
-                          {fuelStats.avgConsumptionLPer100km !== null
-                            ? formatConsumption(Number(fuelStats.avgConsumptionLPer100km.toFixed(2)))
-                            : `-- ${consumptionLabel}`}
-                        </div>
                       </div>
-                      <div
-                        style={{
-                          backgroundColor: 'var(--bg-input)',
-                          border: '1px solid var(--border-color)',
-                          borderRadius: '12px',
-                          padding: '12px 16px',
-                        }}
-                      >
-                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>
-                          {t('totalFuel')}
-                        </div>
-                        <div style={{ fontSize: '18px', fontWeight: 700 }}>
-                          {formatVolume(Number(fuelStats.totalLiters.toFixed(1)))}
-                        </div>
-                      </div>
-                    </div>
-
-                    {fuelStats.avgConsumptionLPer100km === null && (
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '10px',
-                          padding: '10px 14px',
-                          borderRadius: '10px',
-                          backgroundColor: 'var(--bg-input)',
-                          border: '1px solid var(--border-color)',
-                          color: 'var(--text-secondary)',
-                          fontSize: '13px',
-                        }}
-                      >
-                        <Info size={16} color="var(--accent-bright)" style={{ flexShrink: 0 }} />
-                        <span>{t('fuelAddFullTankHint')}</span>
-                      </div>
-                    )}
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {fuelLogsWithCons.map(({ log, consumptionLPer100km }) => (
-                        <div
-                          key={log.id}
-                          style={{
-                            backgroundColor: 'var(--bg-input)',
-                            border: '1px solid var(--border-color)',
-                            borderRadius: '12px',
-                            padding: '12px 16px',
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: '12px',
-                            fontSize: '14px',
-                          }}
-                        >
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700 }}>
-                              {formatDistance(log.km)}
-                            </div>
-                            <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
-                              {formatVolume(Number(log.liters.toFixed(2)))} · {log.isFullTank ? t('fullTank') : t('partialTank')} · {formatDateShort(log.date)}
-                            </div>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                            {consumptionLPer100km !== null && (
-                              <div style={{ textAlign: 'right' }}>
-                                <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--accent-text)' }}>
-                                  {formatConsumption(Number(consumptionLPer100km.toFixed(2)))}
-                                </div>
-                              </div>
-                            )}
-                            {uid && (
-                              <SubpageRowActions
-                                editTitle="Edit Fuel Log"
-                                deleteTitle="Delete Fuel Log"
-                                onEdit={() => {
-                                  setShowAddSubEntry(false);
-                                  setEditingFuel(log);
-                                }}
-                                onDelete={() => {
-                                  setPendingConfirm({
-                                    message: `Delete ${formatVolume(Number(log.liters.toFixed(2)))} (${formatDistance(log.km)})?`,
-                                    onConfirm: async () => {
-                                      await deleteFuelLog(uid, selectedCar.id, log.id);
-                                      refetch();
-                                    },
-                                  });
-                                }}
-                              />
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    );
+                  })}
                   </div>
-                );
-              })()}
+                </div>
+              )
+            )}
 
-              {activeSubPage === 'service_history' && (
-                detailsLoading && details.maintenanceLogs.length === 0 ? (
-                  <SubpageSkeleton />
-                ) : details.maintenanceLogs.length === 0 ? (
-                  <EmptySubpageState
-                    icon={<Wrench size={24} color="var(--accent-bright)" />}
-                    message={t('noServiceHistory')}
-                    canAdd={Boolean(uid)}
-                    addLabel={t('add')}
-                    onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+            {activeSubPage === 'insurance' && (
+              detailsLoading && details.insurances.length === 0 ? (
+                <SubpageSkeleton />
+              ) : details.insurances.length === 0 ? (
+                <EmptySubpageState
+                  icon={<Shield size={24} color="var(--accent-bright)" />}
+                  message={t('noInsurances')}
+                  canAdd={Boolean(uid)}
+                  addLabel={t('add')}
+                  onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+                />
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <ExpirySummaryCards
+                    latest={details.insurances[0]}
+                    totalCount={details.insurances.length}
                   />
-                ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {details.maintenanceLogs.map((log) => (
+                  {details.insurances.map((item) => {
+                    const expiry = computeExpiryDate(item.date, item.durationValue, item.durationUnit);
+                    return (
+                      <div
+                        key={item.id}
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          border: '1px solid var(--border-color)',
+                          borderRadius: '12px',
+                          padding: '12px 16px',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: '14px',
+                        }}
+                      >
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 700 }}>{item.provider || 'Insurance Policy'}</div>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
+                            {formatDateShort(item.date)} → {formatDateShort(expiry)}
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                          <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+                            {item.durationValue} {item.durationUnit.toLowerCase()}
+                          </span>
+                          {uid && (
+                            <SubpageRowActions
+                              editTitle="Edit Insurance"
+                              deleteTitle="Delete Insurance"
+                              onEdit={() => {
+                                setShowAddSubEntry(false);
+                                setEditingInsurance(item);
+                              }}
+                              onDelete={() => {
+                                setPendingConfirm({
+                                  message: `Delete ${item.provider || 'Insurance Policy'}?`,
+                                  onConfirm: async () => {
+                                    await deleteInsurance(uid, selectedCar.id, item.id);
+                                    refetch();
+                                  },
+                                });
+                              }}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  </div>
+                </div>
+              )
+            )}
+
+            {activeSubPage === 'vignette' && (
+              detailsLoading && details.vignettes.length === 0 ? (
+                <SubpageSkeleton />
+              ) : details.vignettes.length === 0 ? (
+                <EmptySubpageState
+                  icon={<Ticket size={24} color="var(--accent-bright)" />}
+                  message={t('noVignettes')}
+                  canAdd={Boolean(uid)}
+                  addLabel={t('add')}
+                  onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+                />
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <ExpirySummaryCards
+                    latest={details.vignettes[0]}
+                    totalCount={details.vignettes.length}
+                  />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {details.vignettes.map((item) => {
+                    const expiry = computeExpiryDate(item.date, item.durationValue, item.durationUnit);
+                    return (
+                      <div
+                        key={item.id}
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          border: '1px solid var(--border-color)',
+                          borderRadius: '12px',
+                          padding: '12px 16px',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: '14px',
+                        }}
+                      >
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 700 }}>{item.country || 'Vignette'}</div>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
+                            {formatDateShort(item.date)} → {formatDateShort(expiry)}
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                          <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+                            {item.durationValue} {item.durationUnit.toLowerCase()}
+                          </span>
+                          {uid && (
+                            <SubpageRowActions
+                              editTitle="Edit Vignette"
+                              deleteTitle="Delete Vignette"
+                              onEdit={() => {
+                                setShowAddSubEntry(false);
+                                setEditingVignette(item);
+                              }}
+                              onDelete={() => {
+                                setPendingConfirm({
+                                  message: `Delete ${item.country || 'Vignette'}?`,
+                                  onConfirm: async () => {
+                                    await deleteVignette(uid, selectedCar.id, item.id);
+                                    refetch();
+                                  },
+                                });
+                              }}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  </div>
+                </div>
+              )
+            )}
+
+            {activeSubPage === 'fuel_consumption' && (() => {
+              if (detailsLoading && details.fuelLogs.length === 0) {
+                return <SubpageSkeleton />;
+              }
+              if (details.fuelLogs.length === 0) {
+                return (
+                  <EmptySubpageState
+                    icon={<Fuel size={24} color="var(--accent-bright)" />}
+                    message={t('noFuelLogs')}
+                    canAdd={Boolean(uid)}
+                    addLabel={t('add')}
+                    onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+                  />
+                );
+              }
+              const { logs: fuelLogsWithCons, stats: fuelStats } = calculateFuelConsumption(details.fuelLogs);
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <FuelChart logs={fuelLogsWithCons} />
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+                    <div
+                      style={{
+                        backgroundColor: 'var(--bg-input)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '12px',
+                        padding: '12px 16px',
+                      }}
+                    >
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                        {t('avgConsumption')}
+                      </div>
+                      <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--accent-text)' }}>
+                        {fuelStats.avgConsumptionLPer100km !== null
+                          ? formatConsumption(Number(fuelStats.avgConsumptionLPer100km.toFixed(2)))
+                          : `-- ${consumptionLabel}`}
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        backgroundColor: 'var(--bg-input)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '12px',
+                        padding: '12px 16px',
+                      }}
+                    >
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                        {t('totalFuel')}
+                      </div>
+                      <div style={{ fontSize: '18px', fontWeight: 700 }}>
+                        {formatVolume(Number(fuelStats.totalLiters.toFixed(1)))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {fuelStats.avgConsumptionLPer100km === null && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        padding: '10px 14px',
+                        borderRadius: '10px',
+                        backgroundColor: 'var(--bg-input)',
+                        border: '1px solid var(--border-color)',
+                        color: 'var(--text-secondary)',
+                        fontSize: '13px',
+                      }}
+                    >
+                      <Info size={16} color="var(--accent-bright)" style={{ flexShrink: 0 }} />
+                      <span>{t('fuelAddFullTankHint')}</span>
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {fuelLogsWithCons.map(({ log, consumptionLPer100km }) => (
                       <div
                         key={log.id}
                         style={{
@@ -1512,38 +1461,40 @@ export default function CarFleet({
                           padding: '12px 16px',
                           display: 'flex',
                           justifyContent: 'space-between',
+                          alignItems: 'center',
                           gap: '12px',
                           fontSize: '14px',
                         }}
                       >
                         <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: 700 }}>{getServiceOperationLabel(log.category || 'General', language)}</div>
-                          {log.description && (
-                            <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '3px' }}>
-                              {log.description}
-                            </div>
-                          )}
-                          <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '3px' }}>
-                            {formatDateShort(log.date)}
+                          <div style={{ fontWeight: 700 }}>
+                            {formatDistance(log.km)}
+                          </div>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
+                            {formatVolume(Number(log.liters.toFixed(2)))} · {log.isFullTank ? t('fullTank') : t('partialTank')} · {formatDateShort(log.date)}
                           </div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                          <span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                            {log.km > 0 ? formatDistance(log.km) : '—'}
-                          </span>
+                          {consumptionLPer100km !== null && (
+                            <div style={{ textAlign: 'right' }}>
+                              <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--accent-text)' }}>
+                                {formatConsumption(Number(consumptionLPer100km.toFixed(2)))}
+                              </div>
+                            </div>
+                          )}
                           {uid && (
                             <SubpageRowActions
-                              editTitle="Edit Service Log"
-                              deleteTitle="Delete Service Log"
+                              editTitle="Edit Fuel Log"
+                              deleteTitle="Delete Fuel Log"
                               onEdit={() => {
                                 setShowAddSubEntry(false);
-                                setEditingMaintenance(log);
+                                setEditingFuel(log);
                               }}
                               onDelete={() => {
                                 setPendingConfirm({
-                                  message: `Delete ${getServiceOperationLabel(log.category || 'General', language)} (${formatDateShort(log.date)})?`,
+                                  message: `Delete ${formatVolume(Number(log.liters.toFixed(2)))} (${formatDistance(log.km)})?`,
                                   onConfirm: async () => {
-                                    await deleteMaintenanceLog(uid, selectedCar.id, log.id);
+                                    await deleteFuelLog(uid, selectedCar.id, log.id);
                                     refetch();
                                   },
                                 });
@@ -1554,98 +1505,167 @@ export default function CarFleet({
                       </div>
                     ))}
                   </div>
-                )
-              )}
+                </div>
+              );
+            })()}
 
-              {activeSubPage === 'tire_management' && (
-                detailsLoading && details.tireSets.length === 0 ? (
-                  <SubpageSkeleton />
-                ) : details.tireSets.length === 0 ? (
-                  <EmptySubpageState
-                    icon={<TireIcon size={24} color="var(--accent-bright)" />}
-                    message={t('noTireSets')}
-                    canAdd={Boolean(uid)}
-                    addLabel={t('add')}
-                    onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
-                  />
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <TireSummaryCards tireSets={details.tireSets} />
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {details.tireSets.map((tire) => (
-                        <div
-                          key={tire.id}
-                          style={{
-                            backgroundColor: 'var(--bg-input)',
-                            border: '1px solid var(--border-color)',
-                            borderRadius: '12px',
-                            padding: '12px 16px',
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            fontSize: '14px',
-                          }}
-                        >
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700 }}>
-                              {tire.brand || 'Tires'} · {tire.season}
-                            </div>
-                            <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
-                              {tire.width > 0 ? `${tire.width}/${tire.ratio} R${tire.diameter}` : 'Size N/A'}
-                              {tire.dotWeek && tire.dotYear ? ` · DOT ${tire.dotWeek}/${tire.dotYear}` : ''}
-                            </div>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                            {tire.isActive && (
-                              <span
-                                style={{
-                                  padding: '3px 9px',
-                                  borderRadius: '6px',
-                                  backgroundColor: 'var(--bg-badge)',
-                                  color: 'var(--accent-text)',
-                                  fontSize: '12px',
-                                  fontWeight: 700,
-                                }}
-                              >
-                                {t('active')}
-                              </span>
-                            )}
-                            {uid && (
-                              <SubpageRowActions
-                                editTitle="Edit Tire Set"
-                                deleteTitle="Delete Tire Set"
-                                onEdit={() => {
-                                  setShowAddSubEntry(false);
-                                  setEditingTire(tire);
-                                }}
-                                onDelete={() => {
-                                  setPendingConfirm({
-                                    message: `Delete ${tire.brand || 'Tires'} (${tire.season})?`,
-                                    onConfirm: async () => {
-                                      await deleteTireSet(uid, selectedCar.id, tire.id);
-                                      refetch();
-                                    },
-                                  });
-                                }}
-                              />
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )
-              )}
-
-              {activeSubPage === 'virtual_mechanic' && (
-                <VirtualMechanicChat
-                  uid={uid}
-                  car={selectedCar}
-                  details={details}
-                  initialMessages={details.diagnosisMessages}
-                  onMessagesChanged={refetch}
+            {activeSubPage === 'service_history' && (
+              detailsLoading && details.maintenanceLogs.length === 0 ? (
+                <SubpageSkeleton />
+              ) : details.maintenanceLogs.length === 0 ? (
+                <EmptySubpageState
+                  icon={<Wrench size={24} color="var(--accent-bright)" />}
+                  message={t('noServiceHistory')}
+                  canAdd={Boolean(uid)}
+                  addLabel={t('add')}
+                  onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
                 />
-              )}
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {details.maintenanceLogs.map((log) => (
+                    <div
+                      key={log.id}
+                      style={{
+                        backgroundColor: 'var(--bg-input)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '12px',
+                        padding: '12px 16px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        fontSize: '14px',
+                      }}
+                    >
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 700 }}>{getServiceOperationLabel(log.category || 'General', language)}</div>
+                        {log.description && (
+                          <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '3px' }}>
+                            {log.description}
+                          </div>
+                        )}
+                        <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '3px' }}>
+                          {formatDateShort(log.date)}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                        <span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                          {log.km > 0 ? formatDistance(log.km) : '—'}
+                        </span>
+                        {uid && (
+                          <SubpageRowActions
+                            editTitle="Edit Service Log"
+                            deleteTitle="Delete Service Log"
+                            onEdit={() => {
+                              setShowAddSubEntry(false);
+                              setEditingMaintenance(log);
+                            }}
+                            onDelete={() => {
+                              setPendingConfirm({
+                                message: `Delete ${getServiceOperationLabel(log.category || 'General', language)} (${formatDateShort(log.date)})?`,
+                                onConfirm: async () => {
+                                  await deleteMaintenanceLog(uid, selectedCar.id, log.id);
+                                  refetch();
+                                },
+                              });
+                            }}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            )}
+
+            {activeSubPage === 'tire_management' && (
+              detailsLoading && details.tireSets.length === 0 ? (
+                <SubpageSkeleton />
+              ) : details.tireSets.length === 0 ? (
+                <EmptySubpageState
+                  icon={<TireIcon size={24} color="var(--accent-bright)" />}
+                  message={t('noTireSets')}
+                  canAdd={Boolean(uid)}
+                  addLabel={t('add')}
+                  onAdd={() => { clearEditingStates(); setShowAddSubEntry(true); }}
+                />
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <TireSummaryCards tireSets={details.tireSets} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {details.tireSets.map((tire) => (
+                    <div
+                      key={tire.id}
+                      style={{
+                        backgroundColor: 'var(--bg-input)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '12px',
+                        padding: '12px 16px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        fontSize: '14px',
+                      }}
+                    >
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 700 }}>
+                          {tire.brand || 'Tires'} · {tire.season}
+                        </div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
+                          {tire.width > 0 ? `${tire.width}/${tire.ratio} R${tire.diameter}` : 'Size N/A'}
+                          {tire.dotWeek && tire.dotYear ? ` · DOT ${tire.dotWeek}/${tire.dotYear}` : ''}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                        {tire.isActive && (
+                          <span
+                            style={{
+                              padding: '3px 9px',
+                              borderRadius: '6px',
+                              backgroundColor: 'var(--bg-badge)',
+                              color: 'var(--accent-text)',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                            }}
+                          >
+                            {t('active')}
+                          </span>
+                        )}
+                        {uid && (
+                          <SubpageRowActions
+                            editTitle="Edit Tire Set"
+                            deleteTitle="Delete Tire Set"
+                            onEdit={() => {
+                              setShowAddSubEntry(false);
+                              setEditingTire(tire);
+                            }}
+                            onDelete={() => {
+                              setPendingConfirm({
+                                message: `Delete ${tire.brand || 'Tires'} (${tire.season})?`,
+                                onConfirm: async () => {
+                                  await deleteTireSet(uid, selectedCar.id, tire.id);
+                                  refetch();
+                                },
+                              });
+                            }}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  </div>
+                </div>
+              )
+            )}
+
+            {activeSubPage === 'virtual_mechanic' && (
+              <VirtualMechanicChat
+                uid={uid}
+                car={selectedCar}
+                details={details}
+                initialMessages={details.diagnosisMessages}
+                onMessagesChanged={refetch}
+              />
+            )}
             </div>
           </div>
         </div>
@@ -2112,6 +2132,33 @@ function TireSummaryCards({ tireSets }: { tireSets: TireSet[] }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function InlineCountryFlag({ value }: { value: string }) {
+  const [failed, setFailed] = useState(false);
+  const q = value.trim().toLowerCase();
+  const match = COUNTRIES.find(
+    (c) => c.code.toLowerCase() === q || c.name.toLowerCase() === q
+  );
+  const code = match?.code ?? (/^[a-z]{2}$/i.test(q) ? q : '');
+  if (!code || failed) return null;
+
+  return (
+    <img
+      src={`https://flagcdn.com/w40/${code.toLowerCase()}.png`}
+      alt={code.toUpperCase()}
+      onError={() => setFailed(true)}
+      style={{
+        width: '18px',
+        height: '13px',
+        objectFit: 'cover',
+        borderRadius: '3px',
+        border: '1px solid var(--border-color)',
+        flexShrink: 0,
+        display: 'block',
+      }}
+    />
   );
 }
 
