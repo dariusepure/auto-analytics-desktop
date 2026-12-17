@@ -5,6 +5,12 @@ node_modules/
 dist/
 dist-electron/
 release/
+.vite/
+*.tsbuildinfo
+*.deb
+*.AppImage
+*.snap
+*.exe
 
 # Logs
 logs/
@@ -23,3 +29,4 @@ yarn-error.log*
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+.idea/

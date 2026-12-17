@@ -1,18 +1,20 @@
 {
-  "name": "auto-analytics-pro",
+  "name": "auto-analytics-desktop",
   "productName": "Auto Analytics",
   "version": "1.0.0",
   "description": "Auto Analytics Desktop Application",
+  "author": "Darius Epure <dariusdevworks@gmail.com>",
   "main": "dist-electron/main.js",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build && electron-builder",
+    "build:linux": "tsc && vite build && electron-builder --linux deb",
     "preview": "vite preview"
   },
   "build": {
     "appId": "com.dariusepure.autoanalyticspro",
-    "productName": "Auto Analytics",
+    "productName": "AutoAnalytics",
     "directories": {
       "output": "release"
     },
@@ -23,6 +25,20 @@
     "win": {
       "target": [
         "portable"
+      ]
+    },
+    "linux": {
+      "target": [
+        "deb"
+      ],
+      "icon": "build/icons",
+      "category": "Utility",
+      "desktop": {
+        "Name": "Auto Analytics"
+      },
+      "executableArgs": [
+        "--no-sandbox",
+        "--ozone-platform-hint=auto"
       ]
     }
   },
