@@ -13,7 +13,7 @@
     "preview": "vite preview"
   },
   "build": {
-    "appId": "com.dariusepure.autoanalyticspro",
+    "appId": "com.dariusepure.autoanalyticsdesktop",
     "productName": "AutoAnalytics",
     "directories": {
       "output": "release"
