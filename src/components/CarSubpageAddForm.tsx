@@ -13,7 +13,7 @@ import type {
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
 import { useToast } from './ToastContext';
-import { SERVICE_OPERATIONS, TIRE_BRANDS } from '../data/carOptions';
+import { getCarOptionLabel, SERVICE_OPERATIONS, TIRE_BRANDS } from '../data/carOptions';
 import {
   addFuelLog,
   addInspection,
@@ -511,9 +511,9 @@ export default function CarSubpageAddForm({
             <div>
               <label style={labelStyle}>{t('seasonLabel')}</label>
               <select value={season} onChange={(e) => setSeason(e.target.value)} style={inputStyle}>
-                <option value="SUMMER">Summer</option>
-                <option value="WINTER">Winter</option>
-                <option value="ALL_SEASON">All Season</option>
+                <option value="SUMMER">{getCarOptionLabel('SUMMER', language)}</option>
+                <option value="WINTER">{getCarOptionLabel('WINTER', language)}</option>
+                <option value="ALL_SEASON">{getCarOptionLabel('ALL_SEASON', language)}</option>
               </select>
             </div>
             <div>
@@ -523,10 +523,10 @@ export default function CarSubpageAddForm({
                 onChange={(e) => setTireBrandSelect(e.target.value)}
                 style={inputStyle}
               >
-                <option value="">-- Select --</option>
+                <option value="">-- {t('selectOption')} --</option>
                 {TIRE_BRANDS.map((brand) => (
                   <option key={brand} value={brand}>
-                    {brand}
+                    {getCarOptionLabel(brand, language)}
                   </option>
                 ))}
               </select>

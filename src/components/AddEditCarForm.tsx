@@ -32,6 +32,8 @@ import {
   FUEL_SYSTEMS_BY_FUEL,
   FUEL_TYPES,
   GEARBOX_TYPES,
+  getCarOptionLabel,
+  getCountryLabel,
   POWER_UNITS,
   REAR_SUSPENSION_OPTIONS,
   SAFETY_EQUIPMENTS,
@@ -164,9 +166,11 @@ function MakeSelectField({
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
-  const filtered = CAR_BRANDS.filter((b) =>
-    b.toLowerCase().includes(query.trim().toLowerCase())
-  );
+  const { language } = useLanguage();
+  const filtered = CAR_BRANDS.filter((b) => {
+    const q = query.trim().toLowerCase();
+    return b.toLowerCase().includes(q) || getCarOptionLabel(b, language).toLowerCase().includes(q);
+  });
   const selectedLogo = getBrandLogoUrl(value);
 
   return (
@@ -196,7 +200,7 @@ function MakeSelectField({
             <CarIcon size={16} color="var(--text-muted)" style={{ flexShrink: 0 }} />
           )}
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: value ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-            {value || selectLabel}
+            {value ? getCarOptionLabel(value, language) : selectLabel}
           </span>
         </span>
         <ChevronDown size={15} color="var(--text-muted)" style={{ flexShrink: 0 }} />
@@ -275,7 +279,7 @@ function MakeSelectField({
                   ) : (
                     <CarIcon size={16} color="var(--text-muted)" style={{ flexShrink: 0 }} />
                   )}
-                  <span>{brand}</span>
+                  <span>{getCarOptionLabel(brand, language)}</span>
                 </button>
               );
             })}
@@ -419,15 +423,20 @@ function CountrySelectField({
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
+  const { language } = useLanguage();
   const selected = COUNTRIES.find((c) =>
     mode === 'code'
       ? c.code.toUpperCase() === value.trim().toUpperCase()
-      : c.name.toLowerCase() === value.trim().toLowerCase()
+      : c.name.toLowerCase() === value.trim().toLowerCase() || c.nameRo.toLowerCase() === value.trim().toLowerCase()
   );
 
   const filtered = COUNTRIES.filter((c) => {
     const q = query.trim().toLowerCase();
-    return c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q);
+    return (
+      c.name.toLowerCase().includes(q) ||
+      c.nameRo.toLowerCase().includes(q) ||
+      c.code.toLowerCase().includes(q)
+    );
   });
 
   return (
@@ -451,7 +460,7 @@ function CountrySelectField({
             <>
               <CountryFlag code={selected.code} />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>
-                {selected.name}
+                {getCountryLabel(selected, language)}
               </span>
             </>
           ) : (
@@ -528,7 +537,7 @@ function CountrySelectField({
                   }}
                 >
                   <CountryFlag code={country.code} />
-                  <span>{country.name}</span>
+                  <span>{getCountryLabel(country, language)}</span>
                 </button>
               );
             })}
@@ -641,7 +650,9 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [scannedModal, saving, scanning, onCancel]);
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const toOptions = (items: string[]) =>
+    items.map((item) => ({ value: item, label: getCarOptionLabel(item, language) }));
   const {
     accelerationLabel,
     co2Label,
@@ -1241,7 +1252,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 placeholder={t('selectOption')}
                 value={color}
                 onChange={setColor}
-                options={CAR_COLORS.map((c) => ({ value: c, label: c }))}
+                options={toOptions(CAR_COLORS)}
               />
               <CountrySelectField
                 label={t('fieldPlateCountry')}
@@ -1267,7 +1278,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 placeholder={t('selectOption')}
                 value={vehicleType}
                 onChange={setVehicleType}
-                options={VEHICLE_TYPES.map((vt) => ({ value: vt, label: vt }))}
+                options={toOptions(VEHICLE_TYPES)}
               />
               <CountrySelectField
                 label={t('fieldMfgCountry')}
@@ -1290,7 +1301,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                   setFuelType(v);
                   setFuelSystem('');
                 }}
-                options={FUEL_TYPES.map((f) => ({ value: f, label: f }))}
+                options={toOptions(FUEL_TYPES)}
               />
               {fuelSystemOptions.length > 0 ? (
                 <SelectField
@@ -1298,7 +1309,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                   placeholder={t('selectOption')}
                   value={fuelSystem}
                   onChange={setFuelSystem}
-                  options={fuelSystemOptions.map((fs) => ({ value: fs, label: fs }))}
+                  options={toOptions(fuelSystemOptions)}
                 />
               ) : (
                 <TextField label={t('fieldFuelSystem')} value={fuelSystem} onChange={setFuelSystem} />
@@ -1310,14 +1321,14 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 placeholder={t('selectOption')}
                 value={engineLayout}
                 onChange={setEngineLayout}
-                options={ENGINE_LAYOUTS.map((o) => ({ value: o, label: o }))}
+                options={toOptions(ENGINE_LAYOUTS)}
               />
               <SelectField
                 label={t('fieldCylinderLayout')}
                 placeholder={t('selectOption')}
                 value={cylinderLayout}
                 onChange={setCylinderLayout}
-                options={CYLINDER_LAYOUTS.map((o) => ({ value: o, label: o }))}
+                options={toOptions(CYLINDER_LAYOUTS)}
               />
               <TextField label={t('fieldCylinders')} value={numberOfCylinders} onChange={(v) => setNumberOfCylinders(v.replace(/\D/g, ''))} />
               <TextField label={t('fieldValves')} value={valvesPerCylinder} onChange={(v) => setValvesPerCylinder(v.replace(/\D/g, ''))} />
@@ -1326,7 +1337,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 placeholder={t('selectOption')}
                 value={aspiration}
                 onChange={setAspiration}
-                options={ASPIRATION_OPTIONS.map((o) => ({ value: o, label: o }))}
+                options={toOptions(ASPIRATION_OPTIONS)}
               />
               <TextField label={t('fieldPower')} value={power} onChange={(v) => setPower(v.replace(/\D/g, ''))} />
               <SelectField
@@ -1334,7 +1345,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 placeholder={t('selectOption')}
                 value={powerUnit}
                 onChange={setPowerUnit}
-                options={POWER_UNITS.map((o) => ({ value: o, label: o }))}
+                options={toOptions(POWER_UNITS)}
               />
               <TextField label={`${t('fieldTorque')} (Nm)`} value={torque} onChange={(v) => setTorque(v.replace(/\D/g, ''))} />
               <SelectField
@@ -1342,7 +1353,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 placeholder={t('selectOption')}
                 value={emissionStandard}
                 onChange={setEmissionStandard}
-                options={EMISSION_STANDARDS.map((o) => ({ value: o, label: o }))}
+                options={toOptions(EMISSION_STANDARDS)}
               />
               <TextField label={`${t('fieldCo2')} (${co2Label})`} value={co2Emissions} onChange={(v) => setCo2Emissions(v.replace(/\D/g, ''))} />
               <TextField label={`${t('fieldConsCombined')} (${consumptionLabel})`} value={fuelConsumptionCombined} onChange={setFuelConsumptionCombined} />
@@ -1355,7 +1366,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 placeholder={t('selectOption')}
                 value={gearboxType}
                 onChange={setGearboxType}
-                options={GEARBOX_TYPES.map((o) => ({ value: o, label: o }))}
+                options={toOptions(GEARBOX_TYPES)}
               />
               <TextField label={t('fieldGears')} value={gears} onChange={setGears} />
               <SelectField
@@ -1363,7 +1374,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 placeholder={t('selectOption')}
                 value={drivetrain}
                 onChange={setDrivetrain}
-                options={DRIVETRAIN_OPTIONS.map((o) => ({ value: o, label: o }))}
+                options={toOptions(DRIVETRAIN_OPTIONS)}
               />
               <TextField label={`${t('fieldTopSpeed')} (${speedLabel})`} value={topSpeed} onChange={setTopSpeed} />
               <TextField label={`${accelerationLabel} (s)`} value={acceleration0to100} onChange={setAcceleration0to100} />
@@ -1385,28 +1396,28 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 placeholder={t('selectOption')}
                 value={frontSuspension}
                 onChange={setFrontSuspension}
-                options={FRONT_SUSPENSION_OPTIONS.map((o) => ({ value: o, label: o }))}
+                options={toOptions(FRONT_SUSPENSION_OPTIONS)}
               />
               <SelectField
                 label={t('fieldRearSusp')}
                 placeholder={t('selectOption')}
                 value={rearSuspension}
                 onChange={setRearSuspension}
-                options={REAR_SUSPENSION_OPTIONS.map((o) => ({ value: o, label: o }))}
+                options={toOptions(REAR_SUSPENSION_OPTIONS)}
               />
               <SelectField
                 label={t('fieldFrontBrakes')}
                 placeholder={t('selectOption')}
                 value={frontBrakes}
                 onChange={setFrontBrakes}
-                options={BRAKE_OPTIONS.map((o) => ({ value: o, label: o }))}
+                options={toOptions(BRAKE_OPTIONS)}
               />
               <SelectField
                 label={t('fieldRearBrakes')}
                 placeholder={t('selectOption')}
                 value={rearBrakes}
                 onChange={setRearBrakes}
-                options={BRAKE_OPTIONS.map((o) => ({ value: o, label: o }))}
+                options={toOptions(BRAKE_OPTIONS)}
               />
               <TextField label={`${t('fieldTireWidth')} (mm)`} value={tireWidth} onChange={(v) => setTireWidth(v.replace(/\D/g, ''))} />
               <TextField label={`${t('fieldTireRatio')} (%)`} value={tireAspectRatio} onChange={(v) => setTireAspectRatio(v.replace(/\D/g, ''))} />
