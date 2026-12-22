@@ -48,7 +48,7 @@ export default function DevWorksBadge({ compact = false }: { compact?: boolean }
           opacity: 0.75,
         }}
       >
-        v1.0.0
+        v{__APP_VERSION__}
       </span>
     </div>
   );
