@@ -1,7 +1,7 @@
 {
   "name": "auto-analytics-desktop",
   "productName": "Auto Analytics",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Smart vehicle management with cloud sync and virtual mechanic",
   "author": "Darius DevWorks <dariusdevworks@gmail.com>",
   "main": "dist-electron/main.js",
@@ -14,7 +14,7 @@
   },
   "build": {
     "appId": "com.dariusepure.autoanalyticsdesktop",
-    "productName": "AutoAnalytics",
+    "productName": "Auto Analytics",
     "directories": {
       "output": "release"
     },
@@ -32,7 +32,8 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "shortcutName": "Auto Analytics"
     },
     "linux": {
       "target": [
