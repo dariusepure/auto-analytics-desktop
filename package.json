@@ -24,8 +24,9 @@
     ],
     "win": {
       "target": [
-        "portable"
-      ]
+        "nsis"
+      ],
+      "icon": "build/icons/512x512.png"
     },
     "linux": {
       "target": [
