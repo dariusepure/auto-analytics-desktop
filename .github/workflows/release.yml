@@ -82,8 +82,10 @@ jobs:
           path: ${{ matrix.artifact_glob }}
 
       - name: Publish to GitHub Release
-        if: needs.prepare.outputs.should_release == 'true'
+        if: needs.prepare.outputs.should_release == 'true' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           files: ${{ matrix.artifact_glob }}
