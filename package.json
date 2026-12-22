@@ -1,7 +1,7 @@
 {
   "name": "auto-analytics-desktop",
   "productName": "Auto Analytics",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Smart vehicle management with cloud sync and virtual mechanic",
   "author": "Darius DevWorks <dariusdevworks@gmail.com>",
   "main": "dist-electron/main.js",
