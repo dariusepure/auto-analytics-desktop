@@ -50,11 +50,11 @@ jobs:
         include:
           - os: ubuntu-latest
             platform: linux
-            build_cmd: npm run build:linux
+            build_cmd: npm run build:linux -- --publish never
             artifact_glob: release/*.deb
           - os: windows-latest
             platform: windows
-            build_cmd: npm run build
+            build_cmd: npm run build -- --publish never
             artifact_glob: release/*.exe
 
     runs-on: ${{ matrix.os }}
