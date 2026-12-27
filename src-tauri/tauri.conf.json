@@ -27,6 +27,7 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "Darius DevWorks",
     "category": "Utility",
     "targets": ["nsis", "deb"],
     "icon": [
