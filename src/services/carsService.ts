@@ -12,6 +12,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { deleteLocalCache, readLocalCache, writeLocalCache } from './localCache';
 import { getCarDisplayName, type Car } from '../models/Car';
 import {
   computeExpiryDate,
@@ -193,16 +194,29 @@ export function useCars(uid: string | null) {
       return;
     }
 
+    let cancelled = false;
+    let snapshotReceived = false;
+    const cacheKey = `cars_${uid}`;
+
     setLoading(true);
     setError(null);
+
+    // Offline-first hydration from local Rust disk cache (instant startup)
+    readLocalCache<Car[]>(cacheKey).then((cached) => {
+      if (cancelled || snapshotReceived || !cached) return;
+      setCars(cached);
+      setLoading(false);
+    });
 
     const carsRef = collection(db, 'users', uid, 'cars');
     const unsubscribe = onSnapshot(
       carsRef,
       (snapshot) => {
+        snapshotReceived = true;
         const list = snapshot.docs.map(mapDocToCar);
         setCars(list);
         setLoading(false);
+        void writeLocalCache(cacheKey, list);
       },
       (err) => {
         setError(err.message || 'Failed to load cars from Firestore.');
@@ -210,7 +224,10 @@ export function useCars(uid: string | null) {
       }
     );
 
-    return () => unsubscribe();
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, [uid]);
 
   return { cars, loading, error };
@@ -247,8 +264,18 @@ export function useCarDetails(uid: string | null, carId: string | null) {
     }
 
     let cancelled = false;
+    let remoteReceived = false;
+    const cacheKey = `car_details_${uid}_${carId}`;
+
     setLoading(true);
     setError(null);
+
+    // Offline-first hydration from local Rust disk cache
+    readLocalCache<CarSubcollectionsData>(cacheKey).then((cached) => {
+      if (cancelled || remoteReceived || !cached) return;
+      setDetails(cached);
+      setLoading(false);
+    });
 
     const basePath = ['users', uid, 'cars', carId] as const;
 
@@ -373,7 +400,8 @@ export function useCarDetails(uid: string | null, carId: string | null) {
           })
           .sort((a, b) => a.timestamp - b.timestamp);
 
-        setDetails({
+        remoteReceived = true;
+        const freshDetails: CarSubcollectionsData = {
           mileageLogs,
           inspections,
           insurances,
@@ -382,8 +410,10 @@ export function useCarDetails(uid: string | null, carId: string | null) {
           maintenanceLogs,
           tireSets,
           diagnosisMessages,
-        });
+        };
+        setDetails(freshDetails);
         setLoading(false);
+        void writeLocalCache(cacheKey, freshDetails);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -477,6 +507,7 @@ export async function saveCar(uid: string, car: Omit<Car, 'id' | 'createdAt' | '
  */
 export async function deleteCar(uid: string, carId: string): Promise<void> {
   await deleteDoc(doc(db, 'users', uid, 'cars', carId));
+  void deleteLocalCache(`car_details_${uid}_${carId}`);
 }
 
 export async function addMileageLog(

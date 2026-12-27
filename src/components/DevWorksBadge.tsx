@@ -1,15 +1,11 @@
+import { openUrl } from '@tauri-apps/plugin-opener';
+
 const DEVWORKS_URL = 'https://dariusdevworks.com';
 
-function openDevWorksSite() {
-  const ipc = (
-    window as unknown as {
-      ipcRenderer?: { invoke: (ch: string, arg?: unknown) => Promise<unknown> };
-    }
-  ).ipcRenderer;
-
-  if (ipc?.invoke) {
-    ipc.invoke('open-external', DEVWORKS_URL);
-  } else {
+async function openDevWorksSite() {
+  try {
+    await openUrl(DEVWORKS_URL);
+  } catch {
     window.open(DEVWORKS_URL, '_blank', 'noopener,noreferrer');
   }
 }
@@ -29,7 +25,7 @@ export default function DevWorksBadge({ compact = false }: { compact?: boolean }
         href={DEVWORKS_URL}
         onClick={(e) => {
           e.preventDefault();
-          openDevWorksSite();
+          void openDevWorksSite();
         }}
         style={{
           color: 'var(--accent-text)',

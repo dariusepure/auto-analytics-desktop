@@ -38,14 +38,14 @@
 
 | Category | Technology |
 | :--- | :--- |
-| **Desktop Runtime** | **Electron 31** & **electron-builder** |
+| **Desktop Runtime** | **Tauri v2** (Rust + native WebView2 / WebKitGTK) |
 | **UI Framework** | **React 18** + **TypeScript 5.4** + **Lucide Icons** |
-| **Build Tool** | **Vite 5** (`vite-plugin-electron`) |
+| **Build Tool** | **Vite 5** |
 | **Routing** | **React Router 7** |
 | **AI Integration** | **Google Gemini REST API** + **Firebase Remote Config** |
 | **Cloud Backend** | **Firebase** (Authentication, Cloud Firestore, Remote Config, Analytics) |
 | **Charts** | **Custom Interactive SVG Charts** |
-| **Packaging** | **Windows Portable Executable** (cross-platform ready) |
+| **Packaging** | **Windows NSIS Installer (`.exe`) & Linux Debian (`.deb`)** |
 
 ---
 
@@ -62,14 +62,14 @@
 
 3. **Run in development mode:**
    ```bash
-   npm run dev
+   npm run tauri:dev
    ```
 
-4. **Build desktop package:**
+4. **Build desktop installer:**
    ```bash
-   npm run build
+   npm run tauri:build
    ```
-   The packaged executable is generated in the `release/` directory.
+   The packaged installer is generated in `src-tauri/target/release/bundle/`.
 
 ---
 
