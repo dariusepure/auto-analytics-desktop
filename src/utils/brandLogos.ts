@@ -52,6 +52,7 @@ const AVAILABLE_BRANDS = new Set([
   'mini',
   'mitsubishi',
   'morgan',
+  'moskvitch',
   'nissan',
   'opel',
   'pagani',
@@ -72,6 +73,7 @@ const AVAILABLE_BRANDS = new Set([
   'suzuki',
   'tesla',
   'toyota',
+  'trabant',
   'triumph',
   'tvr',
   'vauxhall',
@@ -92,7 +94,7 @@ const BRAND_ALIASES: Record<string, string> = {
 
 /**
  * Resolves a car make string (e.g. "Volkswagen", "Citroën", "Mercedes-Benz")
- * to its corresponding brand logo path under `/brands/<slug>.png`, or `null`.
+ * to its corresponding brand logo path under `/logos/<slug>.png`, or `null`.
  */
 export function getBrandLogoUrl(make: string): string | null {
   const trimmed = make.trim();
@@ -107,7 +109,7 @@ export function getBrandLogoUrl(make: string): string | null {
 
   const slug = BRAND_ALIASES[normalized] ?? normalized;
   if (AVAILABLE_BRANDS.has(slug)) {
-    return `/brands/${slug}.png`;
+    return `/logos/${slug}.png`;
   }
   return null;
 }
