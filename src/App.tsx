@@ -21,9 +21,16 @@ import DevWorksBadge from './components/DevWorksBadge';
 import LanguageFlag from './components/LanguageFlag';
 import { ToastProvider, useToast } from './components/ToastContext';
 import {
+  AI_PROVIDER_META,
+  detectProviderFromKey,
+  fetchAvailableModels,
   getLocalGeminiKeyOverride,
+  getLocalModelOverride,
   loadGeminiConfig,
   setLocalGeminiKeyOverride,
+  setLocalModelOverride,
+  setLocalProviderOverride,
+  type AiProviderId,
   type GeminiRemoteConfig,
 } from './services/geminiService';
 import { useLanguage } from './i18n/LanguageContext';
@@ -73,6 +80,15 @@ function DashboardLayout() {
   const [geminiOverride, setGeminiOverride] = useState(() => getLocalGeminiKeyOverride());
   const [remoteGeminiInfo, setRemoteGeminiInfo] = useState<GeminiRemoteConfig | null>(null);
   const [keySavedMsg, setKeySavedMsg] = useState('');
+  const [detectingModels, setDetectingModels] = useState(false);
+  const [modelPickerModal, setModelPickerModal] = useState<{
+    provider: AiProviderId;
+    models: string[];
+    selected: string;
+    query: string;
+    usedFallback: boolean;
+    error?: string;
+  } | null>(null);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [showDeleteAccount, setShowDeleteAccount] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -171,10 +187,11 @@ function DashboardLayout() {
       if (showLogoutConfirm) setShowLogoutConfirm(false);
       if (showChangePassword && !pwdSaving) setShowChangePassword(false);
       if (showDeleteAccount && !deletingAccount) setShowDeleteAccount(false);
+      if (modelPickerModal) setModelPickerModal(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showQuickPicker, showLogoutConfirm, showChangePassword, pwdSaving, showDeleteAccount, deletingAccount]);
+  }, [showQuickPicker, showLogoutConfirm, showChangePassword, pwdSaving, showDeleteAccount, deletingAccount, modelPickerModal]);
 
   const navigate = useNavigate();
 
@@ -808,9 +825,9 @@ function DashboardLayout() {
                           Status:{' '}
                           <strong style={{ color: 'var(--text-primary)' }}>
                             {remoteGeminiInfo?.source === 'remote_config'
-                              ? `Remote Config (${remoteGeminiInfo.modelName})`
+                              ? `Remote Config · ${remoteGeminiInfo.providerLabel} (${remoteGeminiInfo.modelName})`
                               : remoteGeminiInfo?.source === 'local_override'
-                              ? `Local override (${remoteGeminiInfo.modelName})`
+                              ? `${remoteGeminiInfo.providerLabel} (${remoteGeminiInfo.modelName})`
                               : 'No key in Remote Config'}
                           </strong>
                         </span>
@@ -840,7 +857,11 @@ function DashboardLayout() {
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <input
                         type="password"
-                        placeholder={t('geminiPlaceholder')}
+                        placeholder={
+                          language === 'ro'
+                            ? 'Cheie API (Gemini, OpenAI, Groq, OpenRouter, Claude, xAI)...'
+                            : 'API key (Gemini, OpenAI, Groq, OpenRouter, Claude, xAI)...'
+                        }
                         value={geminiOverride}
                         onChange={(e) => {
                           setGeminiOverride(e.target.value);
@@ -859,11 +880,57 @@ function DashboardLayout() {
                       />
                       <button
                         type="button"
+                        disabled={detectingModels}
                         onClick={async () => {
-                          setLocalGeminiKeyOverride(geminiOverride);
-                          const updated = await loadGeminiConfig();
-                          setRemoteGeminiInfo(updated);
-                          setKeySavedMsg('Saved');
+                          const trimmed = geminiOverride.trim();
+                          if (!trimmed) {
+                            setLocalGeminiKeyOverride('');
+                            const updated = await loadGeminiConfig();
+                            setRemoteGeminiInfo(updated);
+                            setKeySavedMsg(
+                              language === 'ro'
+                                ? 'Resetat la Firebase Remote Config'
+                                : 'Reset to Firebase Remote Config'
+                            );
+                            showToast(
+                              language === 'ro'
+                                ? 'Folosești din nou Remote Config'
+                                : 'Switched back to Remote Config',
+                              'info'
+                            );
+                            return;
+                          }
+
+                          const detected = detectProviderFromKey(trimmed);
+                          setDetectingModels(true);
+                          setKeySavedMsg(
+                            language === 'ro'
+                              ? `Detectat: ${AI_PROVIDER_META[detected].label} — se încarcă modelele...`
+                              : `Detected: ${AI_PROVIDER_META[detected].label} — loading models...`
+                          );
+                          try {
+                            setLocalGeminiKeyOverride(trimmed);
+                            setLocalProviderOverride(detected);
+                            const { models, usedFallback, error } = await fetchAvailableModels(detected, trimmed);
+                            const existingModel = getLocalModelOverride();
+                            const initialSelected =
+                              existingModel && models.includes(existingModel)
+                                ? existingModel
+                                : models.includes(AI_PROVIDER_META[detected].defaultModel)
+                                  ? AI_PROVIDER_META[detected].defaultModel
+                                  : models[0];
+                            setModelPickerModal({
+                              provider: detected,
+                              models,
+                              selected: initialSelected,
+                              query: '',
+                              usedFallback,
+                              error,
+                            });
+                            setKeySavedMsg('');
+                          } finally {
+                            setDetectingModels(false);
+                          }
                         }}
                         style={{
                           padding: '10px 16px',
@@ -873,12 +940,20 @@ function DashboardLayout() {
                           color: '#ffffff',
                           fontSize: '13px',
                           fontWeight: 600,
-                          cursor: 'pointer',
+                          cursor: detectingModels ? 'not-allowed' : 'pointer',
                         }}
                       >
-                        {t('save')}
+                        {detectingModels ? '...' : t('save')}
                       </button>
                     </div>
+                    {geminiOverride.trim() && (
+                      <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                        {language === 'ro' ? 'Provider detectat: ' : 'Detected provider: '}
+                        <strong style={{ color: 'var(--accent-text)' }}>
+                          {AI_PROVIDER_META[detectProviderFromKey(geminiOverride)].label}
+                        </strong>
+                      </div>
+                    )}
                     {keySavedMsg && (
                       <div style={{ fontSize: '12px', color: 'var(--accent-text)' }}>{keySavedMsg}</div>
                     )}
@@ -1129,6 +1204,177 @@ function DashboardLayout() {
                 }}
               >
                 {language === 'ro' ? 'Gata' : 'Done'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modelPickerModal && (
+        <div
+          onClick={() => setModelPickerModal(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(2, 6, 23, 0.72)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1050,
+            padding: '20px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="anim-scale-in"
+            style={{
+              width: '100%',
+              maxWidth: '460px',
+              maxHeight: '80vh',
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border-strong)',
+              borderRadius: '18px',
+              padding: '20px',
+              boxShadow: 'var(--card-shadow)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>
+                  {language === 'ro'
+                    ? `Alege modelul (${AI_PROVIDER_META[modelPickerModal.provider].label})`
+                    : `Choose Model (${AI_PROVIDER_META[modelPickerModal.provider].label})`}
+                </h3>
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                  {language === 'ro'
+                    ? `${modelPickerModal.models.length} modele disponibile`
+                    : `${modelPickerModal.models.length} model(s) available`}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModelPickerModal(null)}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {modelPickerModal.usedFallback && modelPickerModal.error && (
+              <div style={{
+                backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                color: '#f59e0b',
+                border: '1px solid rgba(245, 158, 11, 0.35)',
+                borderRadius: '10px',
+                padding: '8px 10px',
+                fontSize: '12px',
+              }}>
+                {language === 'ro'
+                  ? 'Nu am putut încărca lista live — afișăm modelele recomandate.'
+                  : 'Could not load live model list — showing recommended models.'}
+              </div>
+            )}
+
+            <input
+              type="text"
+              placeholder={language === 'ro' ? 'Caută model...' : 'Search model...'}
+              value={modelPickerModal.query}
+              onChange={(e) =>
+                setModelPickerModal((prev) => (prev ? { ...prev, query: e.target.value } : null))
+              }
+              style={{
+                padding: '9px 12px',
+                borderRadius: '10px',
+                border: '1px solid var(--border-strong)',
+                backgroundColor: 'var(--bg-input)',
+                color: 'var(--text-primary)',
+                fontSize: '13px',
+                outline: 'none',
+              }}
+            />
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', overflowY: 'auto', maxHeight: '280px' }}>
+              {modelPickerModal.models
+                .filter((m) => m.toLowerCase().includes(modelPickerModal.query.trim().toLowerCase()))
+                .map((modelId) => {
+                  const active = modelPickerModal.selected === modelId;
+                  return (
+                    <button
+                      key={modelId}
+                      type="button"
+                      onClick={() =>
+                        setModelPickerModal((prev) => (prev ? { ...prev, selected: modelId } : null))
+                      }
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        borderRadius: '10px',
+                        border: `1px solid ${active ? 'var(--accent-bright)' : 'var(--border-color)'}`,
+                        backgroundColor: active ? 'var(--bg-card-soft)' : 'var(--bg-input)',
+                        color: active ? 'var(--accent-text)' : 'var(--text-primary)',
+                        fontSize: '13px',
+                        fontWeight: active ? 700 : 500,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {modelId}
+                      </span>
+                      {active && <Check size={15} color="var(--accent-bright)" />}
+                    </button>
+                  );
+                })}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setModelPickerModal(null)}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '9999px',
+                  border: '1px solid var(--border-color)',
+                  backgroundColor: 'var(--bg-input)',
+                  color: 'var(--text-primary)',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const { provider, selected } = modelPickerModal;
+                  setLocalProviderOverride(provider);
+                  setLocalModelOverride(selected);
+                  const updated = await loadGeminiConfig();
+                  setRemoteGeminiInfo(updated);
+                  setModelPickerModal(null);
+                  setKeySavedMsg(`${AI_PROVIDER_META[provider].label} · ${selected}`);
+                  showToast(`${AI_PROVIDER_META[provider].label}: ${selected}`);
+                }}
+                style={{
+                  padding: '8px 18px',
+                  borderRadius: '9999px',
+                  border: 'none',
+                  backgroundColor: 'var(--accent)',
+                  color: '#ffffff',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {language === 'ro' ? 'Confirmă modelul' : 'Confirm Model'}
               </button>
             </div>
           </div>

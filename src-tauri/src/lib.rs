@@ -81,8 +81,8 @@ fn build_auth_html(cfg: &FirebaseConfigPayload) -> String {
 <body>
   <div class="card">
     <h2 id="title">Auto Analytics</h2>
-    <p id="status">Opening Google Sign-In...</p>
-    <button id="btn" style="display:none;">Continue with Google</button>
+    <p id="status">Click below to sign in with your Google account.</p>
+    <button id="btn">Continue with Google</button>
     <div id="err" class="err"></div>
   </div>
   <script>
@@ -117,46 +117,26 @@ fn build_auth_html(cfg: &FirebaseConfigPayload) -> String {
       titleEl.textContent = 'Signed in!';
       statusEl.textContent = 'You can close this tab and return to Auto Analytics.';
       btnEl.style.display = 'none';
-      setTimeout(() => window.close(), 1200);
+      setTimeout(() => window.close(), 300);
     }}
 
     async function startPopup() {{
       errEl.textContent = '';
+      btnEl.disabled = true;
+      btnEl.textContent = 'Signing in...';
       statusEl.textContent = 'Complete Google Sign-In in the popup window...';
       try {{
         const result = await auth.signInWithPopup(provider);
         await finishSignIn(result);
       }} catch (e) {{
         errEl.textContent = e && e.message ? e.message : String(e);
+        btnEl.disabled = false;
+        btnEl.textContent = 'Continue with Google';
         btnEl.style.display = 'inline-block';
       }}
     }}
 
     btnEl.addEventListener('click', startPopup);
-
-    (async () => {{
-      try {{
-        const redirectResult = await auth.getRedirectResult();
-        if (redirectResult && redirectResult.credential) {{
-          await finishSignIn(redirectResult);
-          return;
-        }}
-      }} catch (e) {{
-        errEl.textContent = e && e.message ? e.message : String(e);
-      }}
-
-      if (!sessionStorage.getItem('aa_redirect_started')) {{
-        sessionStorage.setItem('aa_redirect_started', '1');
-        try {{
-          await auth.signInWithRedirect(provider);
-          return;
-        }} catch (e) {{
-          errEl.textContent = e && e.message ? e.message : String(e);
-        }}
-      }}
-      statusEl.textContent = 'Click below to continue with your Google account.';
-      btnEl.style.display = 'inline-block';
-    }})();
   </script>
 </body>
 </html>"#
@@ -164,7 +144,7 @@ fn build_auth_html(cfg: &FirebaseConfigPayload) -> String {
 }
 
 fn read_http_request(stream: &mut std::net::TcpStream) -> Option<(String, String, String)> {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
     let mut buf = Vec::new();
     let mut chunk = [0u8; 4096];
     let header_end;
@@ -238,60 +218,89 @@ async fn google_auth(
         .map_err(|e| format!("Failed to open browser: {e}"))?;
 
     let result = tauri::async_runtime::spawn_blocking(move || -> Result<GoogleAuthResult, String> {
-        let deadline = Instant::now() + Duration::from_secs(180);
-        loop {
-            if Instant::now() > deadline {
-                return Err("Google Sign-In timed out.".to_string());
-            }
-            match listener.accept() {
-                Ok((mut stream, _)) => {
-                    if let Some((method, path, body)) = read_http_request(&mut stream) {
-                        if method == "OPTIONS" {
-                            let resp = "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\n\r\n";
-                            let _ = stream.write_all(resp.as_bytes());
-                        } else if method == "POST" && path.starts_with("/callback") {
-                            let parsed: serde_json::Value =
-                                serde_json::from_str(&body).unwrap_or_default();
-                            let resp = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 11\r\n\r\n{\"ok\":true}";
-                            let _ = stream.write_all(resp.as_bytes());
-                            let _ = stream.flush();
+        use std::sync::{
+            atomic::{AtomicBool, Ordering},
+            mpsc, Arc,
+        };
 
-                            if let Some(id_token) =
-                                parsed.get("idToken").and_then(|v| v.as_str())
-                            {
-                                let access_token = parsed
-                                    .get("accessToken")
-                                    .and_then(|v| v.as_str())
-                                    .map(|s| s.to_string());
-                                return Ok(GoogleAuthResult {
-                                    id_token: id_token.to_string(),
-                                    access_token,
-                                });
+        let (tx, rx) = mpsc::channel::<Result<GoogleAuthResult, String>>();
+        let done = Arc::new(AtomicBool::new(false));
+        let done_accept = Arc::clone(&done);
+        let html = Arc::new(html);
+        let deadline = Instant::now() + Duration::from_secs(180);
+
+        std::thread::spawn(move || {
+            while !done_accept.load(Ordering::Relaxed) && Instant::now() < deadline {
+                match listener.accept() {
+                    Ok((mut stream, _)) => {
+                        let tx = tx.clone();
+                        let html = Arc::clone(&html);
+                        let done_conn = Arc::clone(&done_accept);
+                        std::thread::spawn(move || {
+                            if let Some((method, path, body)) = read_http_request(&mut stream) {
+                                if method == "OPTIONS" {
+                                    let resp = "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nConnection: close\r\n\r\n";
+                                    let _ = stream.write_all(resp.as_bytes());
+                                    let _ = stream.flush();
+                                } else if path == "/favicon.ico" {
+                                    let resp = "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n";
+                                    let _ = stream.write_all(resp.as_bytes());
+                                    let _ = stream.flush();
+                                } else if method == "POST" && path.starts_with("/callback") {
+                                    let parsed: serde_json::Value =
+                                        serde_json::from_str(&body).unwrap_or_default();
+                                    let resp = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"ok\":true}";
+                                    let _ = stream.write_all(resp.as_bytes());
+                                    let _ = stream.flush();
+
+                                    done_conn.store(true, Ordering::Relaxed);
+                                    if let Some(id_token) =
+                                        parsed.get("idToken").and_then(|v| v.as_str())
+                                    {
+                                        let access_token = parsed
+                                            .get("accessToken")
+                                            .and_then(|v| v.as_str())
+                                            .map(|s| s.to_string());
+                                        let _ = tx.send(Ok(GoogleAuthResult {
+                                            id_token: id_token.to_string(),
+                                            access_token,
+                                        }));
+                                    } else {
+                                        let err_msg = parsed
+                                            .get("error")
+                                            .and_then(|v| v.as_str())
+                                            .unwrap_or("Google Sign-In failed.")
+                                            .to_string();
+                                        let _ = tx.send(Err(err_msg));
+                                    }
+                                } else {
+                                    let resp = format!(
+                                        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                                        html.len(),
+                                        html
+                                    );
+                                    let _ = stream.write_all(resp.as_bytes());
+                                    let _ = stream.flush();
+                                }
                             }
-                            let err_msg = parsed
-                                .get("error")
-                                .and_then(|v| v.as_str())
-                                .unwrap_or("Google Sign-In failed.")
-                                .to_string();
-                            return Err(err_msg);
-                        } else {
-                            let resp = format!(
-                                "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\r\n{}",
-                                html.len(),
-                                html
-                            );
-                            let _ = stream.write_all(resp.as_bytes());
-                            let _ = stream.flush();
-                        }
+                        });
+                    }
+                    Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                        std::thread::sleep(Duration::from_millis(15));
+                    }
+                    Err(e) => {
+                        let _ = tx.send(Err(format!("Auth server error: {e}")));
+                        break;
                     }
                 }
-                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                    std::thread::sleep(Duration::from_millis(80));
-                }
-                Err(e) => {
-                    return Err(format!("Auth server error: {e}"));
-                }
             }
+        });
+
+        let wait_res = rx.recv_timeout(Duration::from_secs(180));
+        done.store(true, Ordering::Relaxed);
+        match wait_res {
+            Ok(res) => res,
+            Err(_) => Err("Google Sign-In timed out.".to_string()),
         }
     })
     .await
