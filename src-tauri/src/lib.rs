@@ -1,3 +1,5 @@
+mod car_specs;
+
 use std::fs;
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -359,12 +361,16 @@ fn delete_local_cache(app: tauri::AppHandle, key: String) -> Result<(), String> 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(car_specs::CarSpecsState::default())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             google_auth,
             read_local_cache,
             write_local_cache,
-            delete_local_cache
+            delete_local_cache,
+            car_specs::specs_get_brands,
+            car_specs::specs_get_models,
+            car_specs::specs_load_model
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
