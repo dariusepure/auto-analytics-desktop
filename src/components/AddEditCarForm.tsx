@@ -7,8 +7,11 @@ import {
   ChevronDown,
   ChevronRight,
   Cpu,
+  Disc,
   FileUp,
+  Gauge,
   ImagePlus,
+  Leaf,
   Ruler,
   Save,
   Search,
@@ -68,7 +71,7 @@ interface AddEditCarFormProps {
   onSaved: () => void;
 }
 
-type FormTab = 'identity' | 'engine' | 'dimensions' | 'safety';
+type FormTab = 'identity' | 'engine' | 'emissions' | 'transmission' | 'dimensions' | 'chassis' | 'safety';
 
 const inputStyle: React.CSSProperties = {
   width: '100%',
@@ -1469,18 +1472,24 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   };
 
   const identityFilled = [make, model, generation, engineVariant, year, color, licensePlate, vin, vehicleType, manufacturingCountry].filter((v) => v.trim() !== '').length;
-  const engineFilled = [fuelType, fuelSystem, engineSize, engineCode, engineLayout, cylinderLayout, numberOfCylinders, valvesPerCylinder, aspiration, power, torque, emissionStandard, co2Emissions, fuelConsumptionCombined, fuelConsumptionUrban, fuelConsumptionExtraUrban, fuelTankCapacity, batteryCapacity, gearboxType, gears, drivetrain, topSpeed, acceleration0to100].filter((v) => v.trim() !== '').length;
-  const dimensionsFilled = [length, width, height, wheelbase, weight, numberOfDoors, numberOfSeats, bootSpace, frontSuspension, rearSuspension, frontBrakes, rearBrakes, tireWidth, tireAspectRatio, tireDiameter].filter((v) => v.trim() !== '').length;
-  const safetyFilled = (airbags.trim() !== '' ? 1 : 0) + equipments.length;
+  const engineFilled = [fuelType, fuelSystem, engineSize, engineCode, engineLayout, cylinderLayout, numberOfCylinders, valvesPerCylinder, aspiration, power, torque].filter((v) => v.trim() !== '').length;
+  const emissionsFilled = [emissionStandard, co2Emissions, fuelConsumptionCombined, fuelConsumptionUrban, fuelConsumptionExtraUrban].filter((v) => v.trim() !== '').length + (adBlue ? 1 : 0) + (particulateFilter && particulateFilter.toLowerCase() !== 'none' ? 1 : 0);
+  const transmissionFilled = [gearboxType, gears, drivetrain, topSpeed, acceleration0to100].filter((v) => v.trim() !== '').length;
+  const dimensionsFilled = [length, width, height, wheelbase, weight, numberOfDoors, numberOfSeats, bootSpace, fuelTankCapacity, batteryCapacity].filter((v) => v.trim() !== '').length;
+  const chassisFilled = [frontSuspension, rearSuspension, frontBrakes, rearBrakes, tireWidth, tireAspectRatio, tireDiameter].filter((v) => v.trim() !== '').length;
+  const safetyFilled = (airbags.trim() !== '' ? 1 : 0) + (euroNcapStars.trim() !== '' ? 1 : 0) + equipments.length;
 
   const tabs: { key: FormTab; label: string; count: number; icon: (a: boolean) => React.ReactNode }[] = [
     { key: 'identity', label: t('tabIdentity'), count: identityFilled, icon: (a) => <Tag size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
     { key: 'engine', label: t('tabEngine'), count: engineFilled, icon: (a) => <Cpu size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+    { key: 'emissions', label: t('tabEmissions'), count: emissionsFilled, icon: (a) => <Leaf size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+    { key: 'transmission', label: t('tabTransmission'), count: transmissionFilled, icon: (a) => <Gauge size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
     { key: 'dimensions', label: t('tabDimensions'), count: dimensionsFilled, icon: (a) => <Ruler size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+    { key: 'chassis', label: t('tabChassis'), count: chassisFilled, icon: (a) => <Disc size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
     { key: 'safety', label: t('tabSafety'), count: safetyFilled, icon: (a) => <ShieldCheck size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
   ];
 
-  const tabOrder: FormTab[] = ['identity', 'engine', 'dimensions', 'safety'];
+  const tabOrder: FormTab[] = ['identity', 'engine', 'emissions', 'transmission', 'dimensions', 'chassis', 'safety'];
   const currentTabIdx = tabOrder.indexOf(activeTab);
 
   return (
@@ -1976,6 +1985,11 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 options={toOptions(POWER_UNITS)}
               />
               <TextField label={`${t('fieldTorque')} (Nm)`} value={torque} onChange={(v) => setTorque(v.replace(/\D/g, ''))} />
+            </div>
+          )}
+
+          {activeTab === 'emissions' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
               <SelectField
                 label={t('fieldEmission')}
                 placeholder={t('selectOption')}
@@ -2055,8 +2069,11 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
               <TextField label={`${t('fieldConsCombined')} (${consumptionLabel})`} value={fuelConsumptionCombined} onChange={setFuelConsumptionCombined} />
               <TextField label={`${t('fieldConsUrban')} (${consumptionLabel})`} value={fuelConsumptionUrban} onChange={setFuelConsumptionUrban} />
               <TextField label={`${t('fieldConsExtra')} (${consumptionLabel})`} value={fuelConsumptionExtraUrban} onChange={setFuelConsumptionExtraUrban} />
-              <TextField label={`${t('fieldFuelTank')} (${volumeLabel})`} value={fuelTankCapacity} onChange={setFuelTankCapacity} />
-              <TextField label={`${t('fieldBattery')} (kWh)`} value={batteryCapacity} onChange={setBatteryCapacity} />
+            </div>
+          )}
+
+          {activeTab === 'transmission' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
               <SelectField
                 label={t('fieldGearbox')}
                 placeholder={t('selectOption')}
@@ -2102,6 +2119,13 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
               <TextField label={t('fieldDoors')} value={numberOfDoors} onChange={(v) => setNumberOfDoors(v.replace(/\D/g, ''))} />
               <TextField label={t('fieldSeats')} value={numberOfSeats} onChange={(v) => setNumberOfSeats(v.replace(/\D/g, ''))} />
               <TextField label={`${t('fieldBootSpace')} (L)`} value={bootSpace} onChange={(v) => setBootSpace(v.replace(/\D/g, ''))} />
+              <TextField label={`${t('fieldFuelTank')} (${volumeLabel})`} value={fuelTankCapacity} onChange={setFuelTankCapacity} />
+              <TextField label={`${t('fieldBattery')} (kWh)`} value={batteryCapacity} onChange={setBatteryCapacity} />
+            </div>
+          )}
+
+          {activeTab === 'chassis' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
               <SelectField
                 label={t('fieldFrontSusp')}
                 placeholder={t('selectOption')}

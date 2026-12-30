@@ -888,7 +888,7 @@ export default function CarFleet({
                 ] as SpecRow[]
               ).filter(([, value]) => value !== '' && value !== null && value !== undefined && value !== false);
 
-              const performanceSpecs: SpecRow[] = (
+              const engineSpecs: SpecRow[] = (
                 [
                   [t('fieldEngineSize'), selectedCar.engineSize.trim(), <EngineIcon size={15} color={ic} />],
                   [t('fieldFuelType'), selectedCar.fuelType.trim(), <Fuel size={15} color={ic} />],
@@ -901,8 +901,11 @@ export default function CarFleet({
                   [t('fieldCylinders'), selectedCar.numberOfCylinders > 0 ? String(selectedCar.numberOfCylinders) : '', <EngineIcon size={15} color={ic} />],
                   [t('fieldValves'), selectedCar.valvesPerCylinder > 0 ? String(selectedCar.valvesPerCylinder) : '', <Cog size={15} color={ic} />],
                   [t('fieldCylinderLayout'), selectedCar.cylinderLayout.trim(), <Layers size={15} color={ic} />],
-                  [accelerationLabel, selectedCar.acceleration0to100 > 0 ? `${selectedCar.acceleration0to100} s` : '', <Timer size={15} color={ic} />],
-                  [t('fieldTopSpeed'), selectedCar.topSpeed > 0 ? formatSpeed(selectedCar.topSpeed) : '', <Gauge size={15} color={ic} />],
+                ] as SpecRow[]
+              ).filter(([, value]) => value !== '');
+
+              const emissionSpecs: SpecRow[] = (
+                [
                   [t('fieldEmission'), selectedCar.emissionStandard.trim(), <Leaf size={15} color={ic} />],
                   [
                     t('fieldParticulateFilter'),
@@ -921,17 +924,39 @@ export default function CarFleet({
                   [t('fieldConsUrban'), selectedCar.fuelConsumptionUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionUrban) : '', <Fuel size={15} color={ic} />],
                   [t('fieldConsExtra'), selectedCar.fuelConsumptionExtraUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionExtraUrban) : '', <Fuel size={15} color={ic} />],
                   [t('fieldConsCombined'), selectedCar.fuelConsumptionCombined > 0 ? formatConsumption(selectedCar.fuelConsumptionCombined) : '', <Fuel size={15} color={ic} />],
+                ] as SpecRow[]
+              ).filter(([, value]) => value !== '');
+
+              const transmissionSpecs: SpecRow[] = (
+                [
+                  [accelerationLabel, selectedCar.acceleration0to100 > 0 ? `${selectedCar.acceleration0to100} s` : '', <Timer size={15} color={ic} />],
+                  [t('fieldTopSpeed'), selectedCar.topSpeed > 0 ? formatSpeed(selectedCar.topSpeed) : '', <Gauge size={15} color={ic} />],
                   [t('fieldGearbox'), [selectedCar.gearboxType, selectedCar.gears ? `${selectedCar.gears}` : ''].filter(Boolean).join(' · '), <Cog size={15} color={ic} />],
                   [t('fieldDrivetrain'), selectedCar.drivetrain.trim(), <Compass size={15} color={ic} />],
-                  [t('fieldFrontSusp'), selectedCar.frontSuspension.trim(), <Sliders size={15} color={ic} />],
-                  [t('fieldRearSusp'), selectedCar.rearSuspension.trim(), <Sliders size={15} color={ic} />],
-                  [t('fieldFrontBrakes'), selectedCar.frontBrakes.trim(), <Disc size={15} color={ic} />],
-                  [t('fieldRearBrakes'), selectedCar.rearBrakes.trim(), <Disc size={15} color={ic} />],
                 ] as SpecRow[]
               ).filter(([, value]) => value !== '');
 
               const dimensionSpecs: SpecRow[] = (
                 [
+                  [t('fieldLength'), selectedCar.length > 0 ? formatLength(selectedCar.length) : '', <Ruler size={15} color={ic} />],
+                  [t('fieldWidth'), selectedCar.width > 0 ? formatLength(selectedCar.width) : '', <Ruler size={15} color={ic} />],
+                  [t('fieldHeight'), selectedCar.height > 0 ? formatLength(selectedCar.height) : '', <Ruler size={15} color={ic} />],
+                  [t('fieldWheelbase'), selectedCar.wheelbase > 0 ? formatLength(selectedCar.wheelbase) : '', <Ruler size={15} color={ic} />],
+                  [t('fieldSeats'), selectedCar.numberOfSeats > 0 ? String(selectedCar.numberOfSeats) : '', <Users size={15} color={ic} />],
+                  [t('fieldDoors'), selectedCar.numberOfDoors > 0 ? String(selectedCar.numberOfDoors) : '', <DoorOpen size={15} color={ic} />],
+                  [t('fieldWeight'), selectedCar.weight > 0 ? formatWeight(selectedCar.weight) : '', <Scale size={15} color={ic} />],
+                  [t('fieldBootSpace'), selectedCar.bootSpace > 0 ? `${selectedCar.bootSpace} L` : '', <Package size={15} color={ic} />],
+                  [t('fieldFuelTank'), selectedCar.fuelTankCapacity > 0 ? formatVolume(selectedCar.fuelTankCapacity) : '', <Fuel size={15} color={ic} />],
+                  [t('fieldBattery'), selectedCar.batteryCapacity > 0 ? `${selectedCar.batteryCapacity} kWh` : '', <BatteryCharging size={15} color={ic} />],
+                ] as SpecRow[]
+              ).filter(([, value]) => value !== '');
+
+              const chassisSpecs: SpecRow[] = (
+                [
+                  [t('fieldFrontSusp'), selectedCar.frontSuspension.trim(), <Sliders size={15} color={ic} />],
+                  [t('fieldRearSusp'), selectedCar.rearSuspension.trim(), <Sliders size={15} color={ic} />],
+                  [t('fieldFrontBrakes'), selectedCar.frontBrakes.trim(), <Disc size={15} color={ic} />],
+                  [t('fieldRearBrakes'), selectedCar.rearBrakes.trim(), <Disc size={15} color={ic} />],
                   [
                     t('fieldTires'),
                     selectedCar.tireWidth > 0 && selectedCar.tireAspectRatio > 0 && selectedCar.tireDiameter > 0
@@ -939,16 +964,6 @@ export default function CarFleet({
                       : '',
                     <TireIcon size={15} color={ic} />,
                   ],
-                  [t('fieldLength'), selectedCar.length > 0 ? formatLength(selectedCar.length) : '', <Ruler size={15} color={ic} />],
-                  [t('fieldWidth'), selectedCar.width > 0 ? formatLength(selectedCar.width) : '', <Ruler size={15} color={ic} />],
-                  [t('fieldHeight'), selectedCar.height > 0 ? formatLength(selectedCar.height) : '', <Ruler size={15} color={ic} />],
-                  [t('fieldWheelbase'), selectedCar.wheelbase > 0 ? formatLength(selectedCar.wheelbase) : '', <Ruler size={15} color={ic} />],
-                  [t('fieldWeight'), selectedCar.weight > 0 ? formatWeight(selectedCar.weight) : '', <Scale size={15} color={ic} />],
-                  [t('fieldDoors'), selectedCar.numberOfDoors > 0 ? String(selectedCar.numberOfDoors) : '', <DoorOpen size={15} color={ic} />],
-                  [t('fieldSeats'), selectedCar.numberOfSeats > 0 ? String(selectedCar.numberOfSeats) : '', <Users size={15} color={ic} />],
-                  [t('fieldBootSpace'), selectedCar.bootSpace > 0 ? `${selectedCar.bootSpace} L` : '', <Package size={15} color={ic} />],
-                  [t('fieldFuelTank'), selectedCar.fuelTankCapacity > 0 ? formatVolume(selectedCar.fuelTankCapacity) : '', <Fuel size={15} color={ic} />],
-                  [t('fieldBattery'), selectedCar.batteryCapacity > 0 ? `${selectedCar.batteryCapacity} kWh` : '', <BatteryCharging size={15} color={ic} />],
                 ] as SpecRow[]
               ).filter(([, value]) => value !== '');
 
@@ -959,8 +974,11 @@ export default function CarFleet({
 
               if (
                 identitySpecs.length === 0 &&
-                performanceSpecs.length === 0 &&
+                engineSpecs.length === 0 &&
+                emissionSpecs.length === 0 &&
+                transmissionSpecs.length === 0 &&
                 dimensionSpecs.length === 0 &&
+                chassisSpecs.length === 0 &&
                 !hasSafety
               ) {
                 return (
@@ -1041,10 +1059,16 @@ export default function CarFleet({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   {identitySpecs.length > 0 &&
                     renderCategory(t('tabIdentity'), <CarIcon size={15} color={ic} />, identitySpecs)}
-                  {performanceSpecs.length > 0 &&
-                    renderCategory(t('tabEngine'), <EngineIcon size={15} color={ic} />, performanceSpecs)}
+                  {engineSpecs.length > 0 &&
+                    renderCategory(t('tabEngine'), <EngineIcon size={15} color={ic} />, engineSpecs)}
+                  {emissionSpecs.length > 0 &&
+                    renderCategory(t('tabEmissions'), <Leaf size={15} color={ic} />, emissionSpecs)}
+                  {transmissionSpecs.length > 0 &&
+                    renderCategory(t('tabTransmission'), <Gauge size={15} color={ic} />, transmissionSpecs)}
                   {dimensionSpecs.length > 0 &&
                     renderCategory(t('tabDimensions'), <Ruler size={15} color={ic} />, dimensionSpecs)}
+                  {chassisSpecs.length > 0 &&
+                    renderCategory(t('tabChassis'), <Disc size={15} color={ic} />, chassisSpecs)}
 
                   {hasSafety && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
