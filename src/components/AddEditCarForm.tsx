@@ -57,6 +57,7 @@ import {
   POWER_UNITS,
   REAR_SUSPENSION_OPTIONS,
   SAFETY_EQUIPMENTS,
+  VALVETRAIN_OPTIONS,
   VEHICLE_TYPES,
 } from '../data/carOptions';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -801,6 +802,12 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const [cylinderLayout, setCylinderLayout] = useState(initialCar?.cylinderLayout ?? '');
   const [numberOfCylinders, setNumberOfCylinders] = useState(strNum(initialCar?.numberOfCylinders));
   const [valvesPerCylinder, setValvesPerCylinder] = useState(strNum(initialCar?.valvesPerCylinder));
+  const [totalValves, setTotalValves] = useState(() => {
+    const c = initialCar?.numberOfCylinders ?? 0;
+    const v = initialCar?.valvesPerCylinder ?? 0;
+    return c > 0 && v > 0 ? String(c * v) : '';
+  });
+  const [valvetrain, setValvetrain] = useState(initialCar?.valvetrain ?? '');
   const [aspiration, setAspiration] = useState(initialCar?.aspiration ?? '');
   const [power, setPower] = useState(strNum(initialCar?.power));
   const [powerUnit, setPowerUnit] = useState(initialCar?.powerUnit || 'hp');
@@ -952,12 +959,34 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
     return matched.length > 0 ? matched : DRIVETRAIN_OPTIONS;
   }, [variantsForBadge]);
 
+  const aspirationCatalogOptions = useMemo(() => {
+    const matched = distinctValues(variantsForBadge, (s) => s.aspiration).filter((a) =>
+      ASPIRATION_OPTIONS.includes(a)
+    );
+    return matched.length > 0 ? matched : ASPIRATION_OPTIONS;
+  }, [variantsForBadge]);
+
+  const valvetrainCatalogOptions = useMemo(() => {
+    const matched = distinctValues(variantsForBadge, (s) => s.valvetrain);
+    return matched.length > 0 ? matched : VALVETRAIN_OPTIONS;
+  }, [variantsForBadge]);
+
+  const cylinderLayoutCatalogOptions = useMemo(() => {
+    const matched = distinctValues(variantsForBadge, (s) => s.mappedCylinderLayout).filter((c) =>
+      CYLINDER_LAYOUTS.includes(c)
+    );
+    return matched.length > 0 ? matched : CYLINDER_LAYOUTS;
+  }, [variantsForBadge]);
+
   const clearEngineSpecs = () => {
     setEngineCode('');
     setEngineSize('');
     setFuelType('');
     setFuelSystem('');
     setAspiration('');
+    setValvesPerCylinder('');
+    setTotalValves('');
+    setValvetrain('');
     setPower('');
     setTorque('');
     setCylinderLayout('');
@@ -1056,6 +1085,21 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
     const uCylCount = uniqueValue(specs, (s) => s.mappedCylinderCount);
     if (uCylCount) setNumberOfCylinders(uCylCount);
     else if (resetAmbiguous) setNumberOfCylinders('');
+
+    const uValvesPerCyl = uniqueValue(specs, (s) => s.valvesPerCylinder);
+    if (uValvesPerCyl) {
+      setValvesPerCylinder(uValvesPerCyl);
+      const cylNum = parseInt(uCylCount || numberOfCylinders, 10) || 0;
+      const vpcNum = parseInt(uValvesPerCyl, 10) || 0;
+      if (cylNum > 0 && vpcNum > 0) setTotalValves(String(cylNum * vpcNum));
+    } else if (resetAmbiguous) {
+      setValvesPerCylinder('');
+      setTotalValves('');
+    }
+
+    const uValvetrain = uniqueValue(specs, (s) => s.valvetrain);
+    if (uValvetrain) setValvetrain(uValvetrain);
+    else if (resetAmbiguous) setValvetrain('');
 
     const uEuro = uniqueValue(specs, (s) => s.euroStandard);
     if (uEuro && EMISSION_STANDARDS.includes(uEuro)) setEmissionStandard(uEuro);
@@ -1376,7 +1420,13 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
     setEquipments((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   };
 
-  const fuelSystemOptions = FUEL_SYSTEMS_BY_FUEL[fuelType] ?? [];
+  const fuelSystemOptions = useMemo(() => {
+    const base = FUEL_SYSTEMS_BY_FUEL[fuelType] ?? [];
+    const matched = distinctValues(variantsForBadge, (s) => s.mappedFuelSystem).filter((fs) =>
+      base.includes(fs)
+    );
+    return matched.length > 0 ? matched : base;
+  }, [variantsForBadge, fuelType]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1412,6 +1462,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
         cylinderLayout,
         numberOfCylinders: toInt(numberOfCylinders),
         valvesPerCylinder: toInt(valvesPerCylinder),
+        valvetrain,
         aspiration,
         power: toInt(power),
         powerUnit,
@@ -1472,7 +1523,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   };
 
   const identityFilled = [make, model, generation, engineVariant, year, color, licensePlate, vin, vehicleType, manufacturingCountry].filter((v) => v.trim() !== '').length;
-  const engineFilled = [fuelType, fuelSystem, engineSize, engineCode, engineLayout, cylinderLayout, numberOfCylinders, valvesPerCylinder, aspiration, power, torque].filter((v) => v.trim() !== '').length;
+  const engineFilled = [fuelType, fuelSystem, engineSize, engineCode, engineLayout, cylinderLayout, numberOfCylinders, valvesPerCylinder, valvetrain, aspiration, power, torque].filter((v) => v.trim() !== '').length;
   const emissionsFilled = [emissionStandard, co2Emissions, fuelConsumptionCombined, fuelConsumptionUrban, fuelConsumptionExtraUrban].filter((v) => v.trim() !== '').length + (adBlue ? 1 : 0) + (particulateFilter && particulateFilter.toLowerCase() !== 'none' ? 1 : 0);
   const transmissionFilled = [gearboxType, gears, drivetrain, topSpeed, acceleration0to100].filter((v) => v.trim() !== '').length;
   const dimensionsFilled = [length, width, height, wheelbase, weight, numberOfDoors, numberOfSeats, bootSpace, fuelTankCapacity, batteryCapacity].filter((v) => v.trim() !== '').length;
@@ -1938,16 +1989,59 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 placeholder={t('selectOption')}
                 value={cylinderLayout}
                 onChange={setCylinderLayout}
-                options={toOptions(CYLINDER_LAYOUTS)}
+                options={toOptions(cylinderLayoutCatalogOptions)}
               />
-              <TextField label={t('fieldCylinders')} value={numberOfCylinders} onChange={(v) => setNumberOfCylinders(v.replace(/\D/g, ''))} />
-              <TextField label={t('fieldValves')} value={valvesPerCylinder} onChange={(v) => setValvesPerCylinder(v.replace(/\D/g, ''))} />
+              <TextField
+                label={t('fieldCylinders')}
+                value={numberOfCylinders}
+                onChange={(v) => {
+                  const clean = v.replace(/\D/g, '');
+                  setNumberOfCylinders(clean);
+                  const cyl = parseInt(clean, 10) || 0;
+                  const vpc = parseInt(valvesPerCylinder, 10) || 0;
+                  const tot = parseInt(totalValves, 10) || 0;
+                  if (cyl > 0 && vpc > 0) setTotalValves(String(cyl * vpc));
+                  else if (cyl > 0 && tot > 0 && tot % cyl === 0) setValvesPerCylinder(String(tot / cyl));
+                }}
+              />
+              <TextField
+                label={t('fieldValves')}
+                value={valvesPerCylinder}
+                onChange={(v) => {
+                  const clean = v.replace(/\D/g, '');
+                  setValvesPerCylinder(clean);
+                  const cyl = parseInt(numberOfCylinders, 10) || 0;
+                  const vpc = parseInt(clean, 10) || 0;
+                  const tot = parseInt(totalValves, 10) || 0;
+                  if (cyl > 0 && vpc > 0) setTotalValves(String(cyl * vpc));
+                  else if (vpc > 0 && tot > 0 && tot % vpc === 0) setNumberOfCylinders(String(tot / vpc));
+                }}
+              />
+              <TextField
+                label={t('fieldTotalValves')}
+                value={totalValves}
+                onChange={(v) => {
+                  const clean = v.replace(/\D/g, '');
+                  setTotalValves(clean);
+                  const tot = parseInt(clean, 10) || 0;
+                  const cyl = parseInt(numberOfCylinders, 10) || 0;
+                  const vpc = parseInt(valvesPerCylinder, 10) || 0;
+                  if (tot > 0 && cyl > 0 && tot % cyl === 0) setValvesPerCylinder(String(tot / cyl));
+                  else if (tot > 0 && vpc > 0 && tot % vpc === 0) setNumberOfCylinders(String(tot / vpc));
+                }}
+              />
+              <ComboboxField
+                label={t('fieldValvetrain')}
+                value={valvetrain}
+                options={valvetrainCatalogOptions}
+                onChange={setValvetrain}
+              />
               <SelectField
                 label={t('fieldAspiration')}
                 placeholder={t('selectOption')}
                 value={aspiration}
                 onChange={setAspiration}
-                options={toOptions(ASPIRATION_OPTIONS)}
+                options={toOptions(aspirationCatalogOptions)}
               />
               <ComboboxField
                 label={t('fieldPower')}

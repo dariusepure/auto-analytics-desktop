@@ -74,6 +74,8 @@ export interface EngineSpec {
   fuel: string;
   cylinderLayout: string;
   numberOfCylinders: string;
+  valvesPerCylinder: string;
+  valvetrain: string;
   cylinders: string;
   aspiration: string;
   gearboxType: string;
@@ -318,6 +320,8 @@ function parseEnginesMap(enginesObj: any): Record<string, EngineSpec[]> {
           fuel,
           cylinderLayout,
           numberOfCylinders,
+        valvesPerCylinder: o.valvesPerCylinder != null && Number(o.valvesPerCylinder) > 0 ? String(o.valvesPerCylinder) : '',
+        valvetrain: asStr(o.valvetrain),
           cylinders,
           aspiration: asStr(o.aspiration),
           gearboxType,
@@ -459,7 +463,7 @@ export async function loadIndex(): Promise<Record<string, IndexModelEntry[]>> {
   if (indexCache) return indexCache;
   if (indexPromise) return indexPromise;
 
-  indexPromise = fetch('/index.json')
+  indexPromise = fetch('/cars/index.json')
     .then((res) => (res.ok ? res.json() : {}))
     .then((data) => {
       indexCache = data && typeof data === 'object' ? (data as Record<string, IndexModelEntry[]>) : {};
@@ -550,8 +554,8 @@ export async function loadModelData(brand: string, model: string): Promise<Model
   );
 
   const jsonPath = matchedEntry?.path
-    ? `/${matchedEntry.path.replace(/^\/+/, '')}`
-    : `/data/${bSlug}/${brandSlug(model)}.json`;
+    ? `/cars/${matchedEntry.path.replace(/^\/+/, '')}`
+    : `/cars/data/${bSlug}/${brandSlug(model)}.json`;
 
   try {
     const res = await fetch(jsonPath);

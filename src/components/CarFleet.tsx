@@ -900,6 +900,8 @@ export default function CarFleet({
                   [t('fieldEngineLayout'), selectedCar.engineLayout.trim(), <Sliders size={15} color={ic} />],
                   [t('fieldCylinders'), selectedCar.numberOfCylinders > 0 ? String(selectedCar.numberOfCylinders) : '', <EngineIcon size={15} color={ic} />],
                   [t('fieldValves'), selectedCar.valvesPerCylinder > 0 ? String(selectedCar.valvesPerCylinder) : '', <Cog size={15} color={ic} />],
+                  [t('fieldTotalValves'), selectedCar.numberOfCylinders > 0 && selectedCar.valvesPerCylinder > 0 ? String(selectedCar.numberOfCylinders * selectedCar.valvesPerCylinder) : '', <Cog size={15} color={ic} />],
+                  [t('fieldValvetrain'), (selectedCar.valvetrain ?? '').trim(), <Sliders size={15} color={ic} />],
                   [t('fieldCylinderLayout'), selectedCar.cylinderLayout.trim(), <Layers size={15} color={ic} />],
                 ] as SpecRow[]
               ).filter(([, value]) => value !== '');

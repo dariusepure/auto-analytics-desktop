@@ -9,7 +9,7 @@ import sys
 REPO_URL = "https://github.com/dariusepure/car-specs-dataset.git"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMP_REPO_DIR = os.path.join(BASE_DIR, ".tmp_car_dataset_repo")
-ASSETS_DIR = os.path.join(BASE_DIR, "public")
+ASSETS_DIR = os.path.join(BASE_DIR, "public", "cars")
 
 ALLOWED_TOP_FOLDERS = ["data", "logos"]
 ALLOWED_TOP_FILES = ["manifest.json", "index.json"]

@@ -94,7 +94,7 @@ const BRAND_ALIASES: Record<string, string> = {
 
 /**
  * Resolves a car make string (e.g. "Volkswagen", "Citroën", "Mercedes-Benz")
- * to its corresponding brand logo path under `/logos/<slug>.png`, or `null`.
+ * to its corresponding brand logo path under `/cars/logos/<slug>.png`, or `null`.
  */
 export function getBrandLogoUrl(make: string): string | null {
   const trimmed = make.trim();
@@ -109,7 +109,7 @@ export function getBrandLogoUrl(make: string): string | null {
 
   const slug = BRAND_ALIASES[normalized] ?? normalized;
   if (AVAILABLE_BRANDS.has(slug)) {
-    return `/logos/${slug}.png`;
+    return `/cars/logos/${slug}.png`;
   }
   return null;
 }

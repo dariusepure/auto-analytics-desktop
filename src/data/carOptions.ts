@@ -22,6 +22,7 @@ export const FUEL_SYSTEMS_BY_FUEL: Record<string, string[]> = {
 
 export const ENGINE_LAYOUTS = ['Transverse', 'Longitudinal'];
 export const CYLINDER_LAYOUTS = ['Inline', 'V', 'W', 'Boxer'];
+export const VALVETRAIN_OPTIONS = ['DOHC', 'SOHC', 'OHC', 'OHV'];
 export const ASPIRATION_OPTIONS = ['Naturally Aspirated', 'Turbocharged', 'Supercharged'];
 export const EMISSION_STANDARDS = ['Non-Euro', 'Euro 1', 'Euro 2', 'Euro 3', 'Euro 4', 'Euro 5', 'Euro 6', 'Euro 6d'];
 export const GEARBOX_TYPES = ['Manual', 'Automatic', 'CVT', 'DCT', 'AMT'];

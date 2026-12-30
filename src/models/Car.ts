@@ -44,6 +44,7 @@ export interface Car {
   numberOfSeats: number;
   numberOfCylinders: number;
   valvesPerCylinder: number;
+  valvetrain?: string;
   numberOfDoors: number;
   bootSpace: number;
   tireWidth: number;

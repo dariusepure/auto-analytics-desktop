@@ -664,10 +664,16 @@ fn parse_generation(gen_val: &Value) -> GenerationData {
 fn find_dataset_root(app: &AppHandle) -> Option<PathBuf> {
     let mut candidates = Vec::new();
     if let Ok(res_dir) = app.path().resource_dir() {
+        candidates.push(res_dir.join("public").join("cars"));
+        candidates.push(res_dir.join("cars"));
         candidates.push(res_dir.join("public"));
         candidates.push(res_dir);
     }
     if let Ok(cwd) = std::env::current_dir() {
+        candidates.push(cwd.join("public").join("cars"));
+        candidates.push(cwd.join("..").join("public").join("cars"));
+        candidates.push(cwd.join("dist").join("cars"));
+        candidates.push(cwd.join("..").join("dist").join("cars"));
         candidates.push(cwd.join("public"));
         candidates.push(cwd.join("..").join("public"));
         candidates.push(cwd.join("dist"));
