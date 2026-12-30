@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import ConfirmDialog from './ConfirmDialog';
 import {
   ArrowLeft,
   Car as CarIcon,
@@ -1150,22 +1151,27 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
     items: { key: keyof ScannedCarData; label: string; displayValue: string; checked: boolean }[];
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showDiscardDialog, setShowDiscardDialog] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (scannedModal) {
+      if (showDiscardDialog) {
+        e.stopPropagation();
+        setShowDiscardDialog(false);
+      } else if (scannedModal) {
         e.stopPropagation();
         setScannedModal(null);
       } else if (!saving && !scanning) {
-        onCancel();
+        e.stopPropagation();
+        setShowDiscardDialog(true);
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [scannedModal, saving, scanning, onCancel]);
+  }, [showDiscardDialog, scannedModal, saving, scanning]);
   const { language, t } = useLanguage();
   const toOptions = (items: string[]) =>
     items.map((item) => ({ value: item, label: getCarOptionLabel(item, language) }));
@@ -1526,7 +1532,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
       >
         <button
           type="button"
-          onClick={onCancel}
+          onClick={() => setShowDiscardDialog(true)}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -2426,6 +2432,16 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
           </div>,
           document.body
         )}
+      <ConfirmDialog
+        open={showDiscardDialog}
+        message={t('discardChangesMessage')}
+        confirmLabel={t('discardChangesConfirm')}
+        onConfirm={() => {
+          setShowDiscardDialog(false);
+          onCancel();
+        }}
+        onCancel={() => setShowDiscardDialog(false)}
+      />
     </form>
   );
 }

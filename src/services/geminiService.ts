@@ -544,7 +544,7 @@ Return a single JSON object with any of these fields that you can find or reliab
 - power (number in hp; if kW is shown, convert kW * 1.36 and round)
 - powerUnit ("hp")
 - torque (number in Nm)
-- emissionStandard (Non-Euro, Euro 1, Euro 2, Euro 3, Euro 4, Euro 5, Euro 6)
+- emissionStandard (Non-Euro, Euro 1, Euro 2, Euro 3, Euro 4, Euro 5, Euro 6, Euro 6d)
 - co2Emissions (number g/km)
 - fuelConsumptionCombined, fuelConsumptionUrban, fuelConsumptionExtraUrban (numbers L/100km)
 - fuelTankCapacity (number L)
