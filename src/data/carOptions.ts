@@ -110,7 +110,12 @@ export const SAFETY_EQUIPMENTS = [
   { id: CarEquipment.ABS, label: 'ABS' },
   { id: CarEquipment.ESP, label: 'ESP' },
   { id: CarEquipment.ASR, label: 'ASR' },
+  { id: CarEquipment.TPMS, label: 'TPMS' },
   { id: CarEquipment.ISOFIX, label: 'ISOFIX' },
+  { id: CarEquipment.LANE_ASSIST, label: 'Lane Assist' },
+  { id: CarEquipment.AEB, label: 'AEB' },
+  { id: CarEquipment.BLIND_SPOT, label: 'Blind Spot' },
+  { id: CarEquipment.ADAPTIVE_CRUISE, label: 'Adaptive Cruise' },
 ];
 
 export const TIRE_BRANDS: string[] = [

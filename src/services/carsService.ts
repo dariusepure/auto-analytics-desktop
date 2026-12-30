@@ -172,8 +172,14 @@ export function mapDocToCar(doc: QueryDocumentSnapshot<DocumentData>): Car {
     updatedAt: readDate(data, ['updatedAt', 'updated_at']),
     activityCount: readNumber(data, ['activityCount', 'activity_count']),
     airbags: readNumber(data, ['airbags']),
+    euroNcapStars: readNumber(data, ['euroNcapStars', 'euroncap_stars']),
     generation: readString(data, ['generation']),
+    bodyStyleName: readString(data, ['bodyStyleName', 'body_style_name']),
     engineVariant: readString(data, ['engineVariant', 'engine_variant']),
+    particulateFilter: readString(data, ['particulateFilter', 'particulate_filter']),
+    adBlue: readBoolean(data, ['adBlue', 'ad_blue']),
+    facelift: readBoolean(data, ['facelift']),
+    faceliftName: readString(data, ['faceliftName', 'facelift_name']),
     isPendingSync: false,
   };
 }
@@ -495,6 +501,12 @@ export async function saveCar(uid: string, car: Omit<Car, 'id' | 'createdAt' | '
     accentColor: car.accentColor,
     activityCount: car.activityCount,
     airbags: car.airbags,
+    euroNcapStars: car.euroNcapStars,
+    bodyStyleName: (car.bodyStyleName ?? '').trim(),
+    particulateFilter: (car.particulateFilter ?? '').trim(),
+    adBlue: Boolean(car.adBlue),
+    facelift: Boolean(car.facelift),
+    faceliftName: (car.faceliftName ?? '').trim(),
     createdAt: Timestamp.fromDate(car.createdAt ?? now),
     updatedAt: Timestamp.fromDate(now),
   });

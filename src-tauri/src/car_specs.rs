@@ -52,9 +52,18 @@ pub struct CarChassis {
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
+pub struct GenerationSafety {
+    pub airbags: Vec<i32>,
+    pub euro_ncap_stars: Option<i32>,
+    pub equipment_ids: Vec<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct GenerationMeta {
     pub dimensions: CarDimensions,
     pub chassis: CarChassis,
+    pub safety: GenerationSafety,
     pub manufacturing_country: String,
     pub engine_position: String,
     pub engine_layout: String,
@@ -81,6 +90,7 @@ pub struct GenerationMeta {
 pub struct EngineSpec {
     pub name: String,
     pub engine_code: String,
+    pub engine_codes: Vec<String>,
     pub power_hp: String,
     pub power_kw: String,
     pub displacement_cc: String,
@@ -105,6 +115,11 @@ pub struct EngineSpec {
     pub zero_to_hundred_s: String,
     pub fuel_tank_capacity_l: String,
     pub fuel_system: String,
+    pub particulate_filter: String,
+    pub ad_blue: bool,
+    pub facelift: bool,
+    pub facelift_name: String,
+    pub weight: String,
     // Derived mapped fields matching Android CarSpecsRepository.kt
     pub mapped_fuel: String,
     pub mapped_gearbox: String,
@@ -336,29 +351,249 @@ fn is_valid_fuel_system(s: &str) -> bool {
     )
 }
 
+fn parse_engine_codes(val: Option<&Value>) -> Vec<String> {
+    match val {
+        Some(Value::Array(arr)) => arr
+            .iter()
+            .map(|v| as_str(Some(v)))
+            .filter(|s| !s.is_empty())
+            .collect(),
+        Some(Value::String(s)) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() {
+                Vec::new()
+            } else {
+                vec![trimmed.to_string()]
+            }
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn parse_safety(val: Option<&Value>) -> GenerationSafety {
+    let Some(obj) = val.and_then(|v| v.as_object()) else {
+        return GenerationSafety::default();
+    };
+    let mut airbags: Vec<i32> = obj
+        .get("airbags")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_i64().map(|n| n as i32))
+                .filter(|&n| n > 0)
+                .collect()
+        })
+        .unwrap_or_default();
+    airbags.sort();
+    airbags.dedup();
+
+    let euro_ncap_stars = obj
+        .get("euroncapStars")
+        .and_then(|v| v.as_i64())
+        .map(|n| n as i32)
+        .filter(|&n| (1..=5).contains(&n));
+
+    let mut equipment_ids = Vec::new();
+    let mappings = [
+        ("abs", "safety_abs"),
+        ("esp", "safety_esp"),
+        ("tractionControl", "safety_asr"),
+        ("tpms", "safety_tpms"),
+        ("isofix", "safety_isofix"),
+        ("laneAssist", "safety_lane_assist"),
+        ("aeb", "safety_aeb"),
+        ("blindSpot", "safety_blind_spot"),
+        ("adaptiveCruise", "safety_adaptive_cruise"),
+    ];
+    for (json_key, eq_id) in mappings {
+        if obj.get(json_key).and_then(|v| v.as_bool()) == Some(true) {
+            equipment_ids.push(eq_id.to_string());
+        }
+    }
+
+    GenerationSafety {
+        airbags,
+        euro_ncap_stars,
+        equipment_ids,
+    }
+}
+
+fn parse_engines_map(eng_map: Option<&serde_json::Map<String, Value>>) -> BTreeMap<String, Vec<EngineSpec>> {
+    let mut engines = BTreeMap::new();
+    if let Some(eng_map) = eng_map {
+        for (badge, val) in eng_map {
+            let Some(arr) = val.as_array() else { continue };
+            let specs: Vec<EngineSpec> = arr
+                .iter()
+                .filter_map(|item| item.as_object())
+                .map(|o| {
+                    let fuel = as_str(o.get("fuel"));
+                    let mapped_fuel = if fuel.is_empty() {
+                        String::new()
+                    } else {
+                        map_fuel_type(&fuel)
+                    };
+                    let gearbox_type = as_str(o.get("gearboxType"));
+                    let gearbox = as_str(o.get("gb"));
+                    let gears = as_str(o.get("gears"));
+                    let drivetrain = as_str(o.get("drv"));
+                    let cylinder_layout = as_str(o.get("cylinderLayout"));
+                    let cylinders = as_str(o.get("cyl"));
+                    let number_of_cylinders = as_str(o.get("numberOfCylinders"));
+                    let fuel_system = as_str(o.get("fsys"));
+                    let engine_codes = parse_engine_codes(o.get("engineCode"));
+
+                    let mapped_gearbox = if gearbox_type.is_empty() {
+                        map_gearbox_type(&gearbox)
+                    } else {
+                        gearbox_type.clone()
+                    };
+                    let mapped_gears = if gears.is_empty() {
+                        extract_gears(&gearbox)
+                    } else {
+                        gears.clone()
+                    };
+                    let mapped_drivetrain = match drivetrain.as_str() {
+                        "FWD" | "RWD" | "AWD" => drivetrain.clone(),
+                        _ => map_drivetrain(&drivetrain),
+                    };
+                    let mapped_cylinder_layout = match cylinder_layout.as_str() {
+                        "Inline" | "V" | "W" | "Boxer" => cylinder_layout.clone(),
+                        _ => map_cylinder_layout(&cylinders),
+                    };
+                    let mapped_cylinder_count = if number_of_cylinders.is_empty() {
+                        cylinders.chars().filter(|c| c.is_ascii_digit()).collect()
+                    } else {
+                        number_of_cylinders.clone()
+                    };
+                    let mapped_fuel_system = if is_valid_fuel_system(&fuel_system) {
+                        fuel_system.clone()
+                    } else {
+                        map_fuel_system(&fuel_system, &mapped_fuel)
+                    };
+
+                    EngineSpec {
+                        name: as_str(o.get("name")),
+                        engine_code: engine_codes.join(", "),
+                        engine_codes,
+                        power_hp: as_str(o.get("hp")),
+                        power_kw: as_str(o.get("kw")),
+                        displacement_cc: as_str(o.get("cc")),
+                        torque_nm: as_str(o.get("tq")),
+                        fuel,
+                        cylinder_layout,
+                        number_of_cylinders,
+                        cylinders,
+                        aspiration: as_str(o.get("aspiration")),
+                        gearbox_type,
+                        gears,
+                        gearbox,
+                        drivetrain,
+                        year_start: as_str(o.get("y0")),
+                        year_end: as_str(o.get("y1")),
+                        euro_standard: as_str(o.get("euro")),
+                        fuel_combined_l100: as_str(o.get("comb")),
+                        fuel_city_l100: as_str(o.get("city")),
+                        fuel_highway_l100: as_str(o.get("hwy")),
+                        co2_gkm: as_str(o.get("co2")),
+                        top_speed_kmh: as_str(o.get("top")),
+                        zero_to_hundred_s: as_str(o.get("acc")),
+                        fuel_tank_capacity_l: as_str(o.get("tank")),
+                        fuel_system,
+                        particulate_filter: as_str(o.get("particulateFilter")),
+                        ad_blue: o.get("adBlue").and_then(|v| v.as_bool()).unwrap_or(false),
+                        facelift: o.get("facelift").and_then(|v| v.as_bool()).unwrap_or(false),
+                        facelift_name: as_str(o.get("faceliftName")),
+                        weight: as_str(o.get("weight")),
+                        mapped_fuel,
+                        mapped_gearbox,
+                        mapped_gears,
+                        mapped_drivetrain,
+                        mapped_cylinder_layout,
+                        mapped_cylinder_count,
+                        mapped_fuel_system,
+                    }
+                })
+                .collect();
+            engines.insert(badge.clone(), specs);
+        }
+    }
+    engines
+}
+
 fn parse_generation(gen_val: &Value) -> GenerationData {
-    let dims_obj = gen_val.get("dimensions").and_then(|v| v.as_object());
-    let chassis_obj = gen_val.get("chassis").and_then(|v| v.as_object());
-    let engines_obj = gen_val
-        .get("engines")
+    let safety = parse_safety(gen_val.get("safety"));
+    let body_styles = gen_val.get("bodyStyles").and_then(|v| v.as_array());
+    let first_bs = body_styles
+        .and_then(|arr| arr.first())
+        .and_then(|v| v.as_object());
+
+    let dims_obj = first_bs
+        .and_then(|bs| bs.get("dimensions"))
         .and_then(|v| v.as_object())
-        .or_else(|| gen_val.as_object());
+        .or_else(|| gen_val.get("dimensions").and_then(|v| v.as_object()));
+    let chassis_obj = first_bs
+        .and_then(|bs| bs.get("chassis"))
+        .and_then(|v| v.as_object())
+        .or_else(|| gen_val.get("chassis").and_then(|v| v.as_object()));
+
+    let mut engines: BTreeMap<String, Vec<EngineSpec>> = BTreeMap::new();
+    if let Some(bs_arr) = body_styles {
+        if !bs_arr.is_empty() {
+            for bs_val in bs_arr {
+                if let Some(bs_obj) = bs_val.as_object() {
+                    let bs_engines = parse_engines_map(bs_obj.get("engines").and_then(|v| v.as_object()));
+                    for (badge, specs) in bs_engines {
+                        engines.entry(badge).or_default().extend(specs);
+                    }
+                }
+            }
+        }
+    }
+    if engines.is_empty() {
+        let legacy_engines = gen_val
+            .get("engines")
+            .and_then(|v| v.as_object())
+            .or_else(|| gen_val.as_object());
+        engines = parse_engines_map(legacy_engines);
+    }
+
+    let fallback_weight = {
+        let dw = as_str(dims_obj.and_then(|d| d.get("weight")));
+        if !dw.is_empty() {
+            dw
+        } else {
+            engines
+                .values()
+                .flatten()
+                .find(|e| !e.weight.is_empty())
+                .map(|e| e.weight.clone())
+                .unwrap_or_default()
+        }
+    };
 
     let dimensions = CarDimensions {
         length: as_str(dims_obj.and_then(|d| d.get("length"))),
         width: as_str(dims_obj.and_then(|d| d.get("width"))),
         height: as_str(dims_obj.and_then(|d| d.get("height"))),
         wheelbase: as_str(dims_obj.and_then(|d| d.get("wheelbase"))),
-        weight: as_str(dims_obj.and_then(|d| d.get("weight"))),
+        weight: fallback_weight,
         boot_space: as_str(dims_obj.and_then(|d| d.get("bootSpace"))),
-        number_of_seats: as_str(dims_obj.and_then(|d| d.get("numberOfSeats"))),
-        number_of_doors: as_str(dims_obj.and_then(|d| d.get("numberOfDoors"))),
+        number_of_seats: {
+            let v = as_str(first_bs.and_then(|b| b.get("numberOfSeats")));
+            if v.is_empty() { as_str(dims_obj.and_then(|d| d.get("numberOfSeats"))) } else { v }
+        },
+        number_of_doors: {
+            let v = as_str(first_bs.and_then(|b| b.get("numberOfDoors")));
+            if v.is_empty() { as_str(dims_obj.and_then(|d| d.get("numberOfDoors"))) } else { v }
+        },
         vehicle_type: {
-            let v = as_str(dims_obj.and_then(|d| d.get("vehicleType")));
-            if v.is_empty() {
-                as_str(gen_val.get("vehicleType"))
-            } else {
+            let v = as_str(first_bs.and_then(|b| b.get("type")));
+            if !v.is_empty() {
                 v
+            } else {
+                let d = as_str(dims_obj.and_then(|d| d.get("vehicleType")));
+                if d.is_empty() { as_str(gen_val.get("vehicleType")) } else { d }
             }
         },
     };
@@ -420,100 +655,8 @@ fn parse_generation(gen_val: &Value) -> GenerationData {
         tire_diameter: chassis.tire_diameter.clone(),
         dimensions,
         chassis,
+        safety,
     };
-
-    let mut engines = BTreeMap::new();
-    if let Some(eng_map) = engines_obj {
-        for (badge, val) in eng_map {
-            let Some(arr) = val.as_array() else { continue };
-            let specs: Vec<EngineSpec> = arr
-                .iter()
-                .filter_map(|item| item.as_object())
-                .map(|o| {
-                    let fuel = as_str(o.get("fuel"));
-                    let mapped_fuel = if fuel.is_empty() {
-                        String::new()
-                    } else {
-                        map_fuel_type(&fuel)
-                    };
-                    let gearbox_type = as_str(o.get("gearboxType"));
-                    let gearbox = as_str(o.get("gb"));
-                    let gears = as_str(o.get("gears"));
-                    let drivetrain = as_str(o.get("drv"));
-                    let cylinder_layout = as_str(o.get("cylinderLayout"));
-                    let cylinders = as_str(o.get("cyl"));
-                    let number_of_cylinders = as_str(o.get("numberOfCylinders"));
-                    let fuel_system = as_str(o.get("fsys"));
-
-                    let mapped_gearbox = if gearbox_type.is_empty() {
-                        map_gearbox_type(&gearbox)
-                    } else {
-                        gearbox_type.clone()
-                    };
-                    let mapped_gears = if gears.is_empty() {
-                        extract_gears(&gearbox)
-                    } else {
-                        gears.clone()
-                    };
-                    let mapped_drivetrain = match drivetrain.as_str() {
-                        "FWD" | "RWD" | "AWD" => drivetrain.clone(),
-                        _ => map_drivetrain(&drivetrain),
-                    };
-                    let mapped_cylinder_layout = match cylinder_layout.as_str() {
-                        "Inline" | "V" | "W" | "Boxer" => cylinder_layout.clone(),
-                        _ => map_cylinder_layout(&cylinders),
-                    };
-                    let mapped_cylinder_count = if number_of_cylinders.is_empty() {
-                        cylinders.chars().filter(|c| c.is_ascii_digit()).collect()
-                    } else {
-                        number_of_cylinders.clone()
-                    };
-                    let mapped_fuel_system = if is_valid_fuel_system(&fuel_system) {
-                        fuel_system.clone()
-                    } else {
-                        map_fuel_system(&fuel_system, &mapped_fuel)
-                    };
-
-                    EngineSpec {
-                        name: as_str(o.get("name")),
-                        engine_code: as_str(o.get("engineCode")),
-                        power_hp: as_str(o.get("hp")),
-                        power_kw: as_str(o.get("kw")),
-                        displacement_cc: as_str(o.get("cc")),
-                        torque_nm: as_str(o.get("tq")),
-                        fuel,
-                        cylinder_layout,
-                        number_of_cylinders,
-                        cylinders,
-                        aspiration: as_str(o.get("aspiration")),
-                        gearbox_type,
-                        gears,
-                        gearbox,
-                        drivetrain,
-                        year_start: as_str(o.get("y0")),
-                        year_end: as_str(o.get("y1")),
-                        euro_standard: as_str(o.get("euro")),
-                        fuel_combined_l100: as_str(o.get("comb")),
-                        fuel_city_l100: as_str(o.get("city")),
-                        fuel_highway_l100: as_str(o.get("hwy")),
-                        co2_gkm: as_str(o.get("co2")),
-                        top_speed_kmh: as_str(o.get("top")),
-                        zero_to_hundred_s: as_str(o.get("acc")),
-                        fuel_tank_capacity_l: as_str(o.get("tank")),
-                        fuel_system,
-                        mapped_fuel,
-                        mapped_gearbox,
-                        mapped_gears,
-                        mapped_drivetrain,
-                        mapped_cylinder_layout,
-                        mapped_cylinder_count,
-                        mapped_fuel_system,
-                    }
-                })
-                .collect();
-            engines.insert(badge.clone(), specs);
-        }
-    }
 
     GenerationData { meta, engines }
 }

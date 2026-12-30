@@ -802,6 +802,11 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const [powerUnit, setPowerUnit] = useState(initialCar?.powerUnit || 'hp');
   const [torque, setTorque] = useState(strNum(initialCar?.torque));
   const [emissionStandard, setEmissionStandard] = useState(initialCar?.emissionStandard ?? '');
+  const [particulateFilter, setParticulateFilter] = useState(initialCar?.particulateFilter ?? '');
+  const [adBlue, setAdBlue] = useState(Boolean(initialCar?.adBlue));
+  const [facelift, setFacelift] = useState(Boolean(initialCar?.facelift));
+  const [faceliftName, setFaceliftName] = useState(initialCar?.faceliftName ?? '');
+  const [bodyStyleName] = useState(initialCar?.bodyStyleName ?? '');
   const [co2Emissions, setCo2Emissions] = useState(strNum(initialCar?.co2Emissions));
   const [fuelConsumptionCombined, setFuelConsumptionCombined] = useState(strNum(initialCar?.fuelConsumptionCombined));
   const [fuelConsumptionUrban, setFuelConsumptionUrban] = useState(strNum(initialCar?.fuelConsumptionUrban));
@@ -833,6 +838,11 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
 
   // Safety & Equipment
   const [airbags, setAirbags] = useState(strNum(initialCar?.airbags));
+  const [euroNcapStars, setEuroNcapStars] = useState(
+    initialCar?.euroNcapStars && initialCar.euroNcapStars >= 1 && initialCar.euroNcapStars <= 5
+      ? String(initialCar.euroNcapStars)
+      : ''
+  );
   const [equipments, setEquipments] = useState<string[]>(initialCar?.equipments ?? []);
 
   // JSON Dataset Catalog State (mirrors Android CarSpecsRepository + AddCarScreen)
@@ -959,6 +969,10 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
     setDrivetrain('');
     setGearboxType('');
     setGears('');
+    setParticulateFilter('');
+    setAdBlue(false);
+    setFacelift(false);
+    setFaceliftName('');
   };
 
   const applyGenerationMeta = (meta: GenerationMeta | null) => {
@@ -985,6 +999,18 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
     if (meta.tireWidth) setTireWidth(meta.tireWidth);
     if (meta.tireAspectRatio) setTireAspectRatio(meta.tireAspectRatio);
     if (meta.tireDiameter) setTireDiameter(meta.tireDiameter);
+
+    if (meta.safety) {
+      if (meta.safety.airbags.length > 0 && !airbags.trim()) {
+        setAirbags(String(meta.safety.airbags[0]));
+      }
+      if (meta.safety.euroNcapStars) {
+        setEuroNcapStars(String(meta.safety.euroNcapStars));
+      }
+      if (meta.safety.equipmentIds.length > 0) {
+        setEquipments((prev) => Array.from(new Set([...prev, ...meta.safety.equipmentIds])));
+      }
+    }
   };
 
   const applyUniqueSpecs = (specs: EngineSpec[], resetAmbiguous: boolean, unitOverride?: string) => {
@@ -1070,6 +1096,25 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
     const uGears = uniqueValue(specs, (s) => s.mappedGears);
     if (uGears) setGears(uGears);
     else if (resetAmbiguous) setGears('');
+
+    const uWeight = uniqueValue(specs, (s) => s.weight);
+    if (uWeight) setWeight(uWeight);
+
+    const uPf = uniqueValue(specs, (s) => s.particulateFilter);
+    if (uPf) setParticulateFilter(uPf);
+    else if (resetAmbiguous) setParticulateFilter('');
+
+    const distinctAdBlue = Array.from(new Set(specs.map((s) => s.adBlue)));
+    if (distinctAdBlue.length === 1) setAdBlue(distinctAdBlue[0]);
+    else if (resetAmbiguous) setAdBlue(false);
+
+    const distinctFacelift = Array.from(new Set(specs.map((s) => s.facelift)));
+    if (distinctFacelift.length === 1) setFacelift(distinctFacelift[0]);
+    else if (resetAmbiguous) setFacelift(false);
+
+    const uFaceliftName = uniqueValue(specs, (s) => s.faceliftName);
+    if (uFaceliftName) setFaceliftName(uFaceliftName);
+    else if (resetAmbiguous) setFaceliftName('');
   };
 
   const cascadeNarrowSpecs = (overrides: {
@@ -1390,6 +1435,21 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
         tireAspectRatio: toInt(tireAspectRatio),
         tireDiameter: toInt(tireDiameter),
         airbags: toInt(airbags),
+        euroNcapStars: Math.min(5, Math.max(0, toInt(euroNcapStars))),
+        bodyStyleName,
+        particulateFilter:
+          fuelType === 'Diesel'
+            ? particulateFilter.toUpperCase() === 'DPF'
+              ? 'DPF'
+              : 'None'
+            : fuelType === 'Petrol' || fuelType === 'LPG'
+            ? particulateFilter.toUpperCase() === 'GPF'
+              ? 'GPF'
+              : 'None'
+            : '',
+        adBlue: fuelType === 'Diesel' ? adBlue : false,
+        facelift,
+        faceliftName,
         equipments,
         accentColor: initialCar?.accentColor ?? null,
         activityCount: initialCar?.activityCount ?? 0,
@@ -1921,6 +1981,71 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 options={toOptions(emissionCatalogOptions)}
               />
               <TextField label={`${t('fieldCo2')} (${co2Label})`} value={co2Emissions} onChange={(v) => setCo2Emissions(v.replace(/\D/g, ''))} />
+              {(fuelType === 'Petrol' || fuelType === 'LPG') && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', alignSelf: 'end', paddingBottom: '6px' }}>
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      fontSize: '13.5px',
+                      fontWeight: 500,
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={particulateFilter.toUpperCase() === 'GPF'}
+                      onChange={(e) => setParticulateFilter(e.target.checked ? 'GPF' : 'None')}
+                      style={{ width: '16px', height: '16px', accentColor: 'var(--accent)', cursor: 'pointer' }}
+                    />
+                    GPF
+                  </label>
+                </div>
+              )}
+              {fuelType === 'Diesel' && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '20px', alignSelf: 'end', paddingBottom: '6px' }}>
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      fontSize: '13.5px',
+                      fontWeight: 500,
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={particulateFilter.toUpperCase() === 'DPF'}
+                      onChange={(e) => setParticulateFilter(e.target.checked ? 'DPF' : 'None')}
+                      style={{ width: '16px', height: '16px', accentColor: 'var(--accent)', cursor: 'pointer' }}
+                    />
+                    DPF
+                  </label>
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      fontSize: '13.5px',
+                      fontWeight: 500,
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={adBlue}
+                      onChange={(e) => setAdBlue(e.target.checked)}
+                      style={{ width: '16px', height: '16px', accentColor: 'var(--accent)', cursor: 'pointer' }}
+                    />
+                    {t('fieldAdBlue')}
+                  </label>
+                </div>
+              )}
               <TextField label={`${t('fieldConsCombined')} (${consumptionLabel})`} value={fuelConsumptionCombined} onChange={setFuelConsumptionCombined} />
               <TextField label={`${t('fieldConsUrban')} (${consumptionLabel})`} value={fuelConsumptionUrban} onChange={setFuelConsumptionUrban} />
               <TextField label={`${t('fieldConsExtra')} (${consumptionLabel})`} value={fuelConsumptionExtraUrban} onChange={setFuelConsumptionExtraUrban} />
@@ -2007,32 +2132,47 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
 
           {activeTab === 'safety' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ maxWidth: '220px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 220px))', gap: '12px' }}>
                 <TextField label={t('fieldAirbags')} value={airbags} onChange={(v) => setAirbags(v.replace(/\D/g, ''))} />
+                <TextField
+                  label={`${t('fieldEuroNcap')} (1–5)`}
+                  value={euroNcapStars}
+                  onChange={(v) => {
+                    const clean = v.replace(/[^1-5]/g, '').slice(0, 1);
+                    setEuroNcapStars(clean);
+                  }}
+                />
               </div>
               <div>
                 <label style={labelStyle}>{t('fieldSafetySystems')}</label>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '8px' }}>
                   {SAFETY_EQUIPMENTS.map((eq) => {
                     const active = equipments.includes(eq.id);
                     return (
-                      <button
+                      <label
                         key={eq.id}
-                        type="button"
-                        onClick={() => toggleEquipment(eq.id)}
                         style={{
-                          padding: '8px 16px',
-                          borderRadius: '9999px',
-                          border: active ? 'none' : '1px solid var(--border-strong)',
-                          backgroundColor: active ? 'var(--accent)' : 'var(--bg-input)',
-                          color: active ? '#ffffff' : 'var(--text-primary)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '8px 12px',
+                          borderRadius: '10px',
+                          border: active ? '1px solid var(--accent)' : '1px solid var(--border-strong)',
+                          backgroundColor: active ? 'var(--bg-badge)' : 'var(--bg-input)',
+                          color: 'var(--text-primary)',
                           fontSize: '13px',
                           fontWeight: 600,
                           cursor: 'pointer',
                         }}
                       >
+                        <input
+                          type="checkbox"
+                          checked={active}
+                          onChange={() => toggleEquipment(eq.id)}
+                          style={{ width: '16px', height: '16px', accentColor: 'var(--accent)', cursor: 'pointer' }}
+                        />
                         {eq.label}
-                      </button>
+                      </label>
                     );
                   })}
                 </div>

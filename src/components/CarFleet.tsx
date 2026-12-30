@@ -904,6 +904,19 @@ export default function CarFleet({
                   [accelerationLabel, selectedCar.acceleration0to100 > 0 ? `${selectedCar.acceleration0to100} s` : '', <Timer size={15} color={ic} />],
                   [t('fieldTopSpeed'), selectedCar.topSpeed > 0 ? formatSpeed(selectedCar.topSpeed) : '', <Gauge size={15} color={ic} />],
                   [t('fieldEmission'), selectedCar.emissionStandard.trim(), <Leaf size={15} color={ic} />],
+                  [
+                    t('fieldParticulateFilter'),
+                    selectedCar.particulateFilter &&
+                    selectedCar.particulateFilter.toLowerCase() !== 'none'
+                      ? selectedCar.particulateFilter.trim()
+                      : '',
+                    <Leaf size={15} color={ic} />,
+                  ],
+                  [
+                    t('fieldAdBlue'),
+                    selectedCar.adBlue ? t('commonYes') : '',
+                    <Droplets size={15} color={ic} />,
+                  ],
                   [t('fieldCo2'), selectedCar.co2Emissions > 0 ? formatCo2(selectedCar.co2Emissions) : '', <Cloud size={15} color={ic} />],
                   [t('fieldConsUrban'), selectedCar.fuelConsumptionUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionUrban) : '', <Fuel size={15} color={ic} />],
                   [t('fieldConsExtra'), selectedCar.fuelConsumptionExtraUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionExtraUrban) : '', <Fuel size={15} color={ic} />],
@@ -939,7 +952,10 @@ export default function CarFleet({
                 ] as SpecRow[]
               ).filter(([, value]) => value !== '');
 
-              const hasSafety = selectedCar.airbags > 0 || selectedCar.equipments.length > 0;
+              const hasSafety =
+                selectedCar.airbags > 0 ||
+                selectedCar.euroNcapStars > 0 ||
+                selectedCar.equipments.length > 0;
 
               if (
                 identitySpecs.length === 0 &&
@@ -1072,27 +1088,58 @@ export default function CarFleet({
                             {t('fieldAirbags')}: {selectedCar.airbags}
                           </span>
                         )}
-                        {selectedCar.equipments.map((eq) => (
+                        {selectedCar.euroNcapStars > 0 && (
                           <span
-                            key={eq}
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '6px',
                               padding: '6px 12px',
                               borderRadius: '10px',
-                              backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                              border: '1px solid rgba(16, 185, 129, 0.35)',
-                              color: '#10b981',
+                              backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                              border: '1px solid rgba(245, 158, 11, 0.35)',
+                              color: '#d97706',
                               fontSize: '12.5px',
                               fontWeight: 700,
-                              letterSpacing: '0.02em',
                             }}
                           >
-                            <CheckCircle2 size={14} color="#10b981" />
-                            {eq.toUpperCase()}
+                            ★ {t('fieldEuroNcap')}: {selectedCar.euroNcapStars}/5
                           </span>
-                        ))}
+                        )}
+                        {selectedCar.equipments.map((eq) => {
+                          const labels: Record<string, string> = {
+                            safety_abs: 'ABS',
+                            safety_esp: 'ESP',
+                            safety_asr: 'ASR',
+                            safety_tpms: 'TPMS',
+                            safety_isofix: 'ISOFIX',
+                            safety_lane_assist: 'Lane Assist',
+                            safety_aeb: 'AEB',
+                            safety_blind_spot: 'Blind Spot',
+                            safety_adaptive_cruise: 'Adaptive Cruise',
+                          };
+                          return (
+                            <span
+                              key={eq}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '6px 12px',
+                                borderRadius: '10px',
+                                backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                                border: '1px solid rgba(16, 185, 129, 0.35)',
+                                color: '#10b981',
+                                fontSize: '12.5px',
+                                fontWeight: 700,
+                                letterSpacing: '0.02em',
+                              }}
+                            >
+                              <CheckCircle2 size={14} color="#10b981" />
+                              {labels[eq] ?? eq.replace(/^safety_/, '').replace(/_/g, ' ').toUpperCase()}
+                            </span>
+                          );
+                        })}
                       </div>
                     </div>
                   )}

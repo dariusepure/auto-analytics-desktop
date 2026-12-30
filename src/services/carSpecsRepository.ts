@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { CAR_BRANDS } from '../data/carOptions';
 import { getModelsForBrand as getStaticModelsForBrand } from '../data/carModels';
+import { CarEquipment } from '../models/Car';
 
 function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -31,9 +32,16 @@ export interface CarChassis {
   tireDiameter: string;
 }
 
+export interface GenerationSafety {
+  airbags: number[];
+  euroNcapStars: number | null;
+  equipmentIds: string[];
+}
+
 export interface GenerationMeta {
   dimensions: CarDimensions;
   chassis: CarChassis;
+  safety: GenerationSafety;
   manufacturingCountry: string;
   enginePosition: string;
   engineLayout: string;
@@ -58,6 +66,7 @@ export interface GenerationMeta {
 export interface EngineSpec {
   name: string;
   engineCode: string;
+  engineCodes: string[];
   powerHp: string;
   powerKw: string;
   displacementCc: string;
@@ -82,6 +91,11 @@ export interface EngineSpec {
   zeroToHundredS: string;
   fuelTankCapacityL: string;
   fuelSystem: string;
+  particulateFilter: string;
+  adBlue: boolean;
+  facelift: boolean;
+  faceliftName: string;
+  weight: string;
   // Derived mapped fields matching Android CarSpecsRepository.kt
   mappedFuel: string;
   mappedGearbox: string;
@@ -233,21 +247,162 @@ export function powerForUnit(spec: EngineSpec, powerUnit: string): string {
   return (dotIdx >= 0 ? raw.slice(0, dotIdx) : raw).trim();
 }
 
+function parseEngineCodes(val: unknown): string[] {
+  if (Array.isArray(val)) {
+    return val.map((item) => asStr(item)).filter(Boolean);
+  }
+  const s = asStr(val);
+  return s ? [s] : [];
+}
+
+function parseSafety(safetyObj: any): GenerationSafety {
+  if (!safetyObj || typeof safetyObj !== 'object') {
+    return { airbags: [], euroNcapStars: null, equipmentIds: [] };
+  }
+  const airbags: number[] = Array.isArray(safetyObj.airbags)
+    ? Array.from(
+        new Set<number>(
+          safetyObj.airbags
+            .map((v: unknown) => Number(v))
+            .filter((n: number) => Number.isInteger(n) && n > 0)
+        )
+      ).sort((a, b) => a - b)
+    : [];
+
+  const starsRaw = safetyObj.euroncapStars;
+  const starsNum = starsRaw !== null && starsRaw !== undefined ? Number(starsRaw) : NaN;
+  const euroNcapStars = Number.isInteger(starsNum) && starsNum >= 1 && starsNum <= 5 ? starsNum : null;
+
+  const equipmentIds: string[] = [];
+  if (safetyObj.abs === true) equipmentIds.push(CarEquipment.ABS);
+  if (safetyObj.esp === true) equipmentIds.push(CarEquipment.ESP);
+  if (safetyObj.tractionControl === true) equipmentIds.push(CarEquipment.ASR);
+  if (safetyObj.tpms === true) equipmentIds.push(CarEquipment.TPMS);
+  if (safetyObj.isofix === true) equipmentIds.push(CarEquipment.ISOFIX);
+  if (safetyObj.laneAssist === true) equipmentIds.push(CarEquipment.LANE_ASSIST);
+  if (safetyObj.aeb === true) equipmentIds.push(CarEquipment.AEB);
+  if (safetyObj.blindSpot === true) equipmentIds.push(CarEquipment.BLIND_SPOT);
+  if (safetyObj.adaptiveCruise === true) equipmentIds.push(CarEquipment.ADAPTIVE_CRUISE);
+
+  return { airbags, euroNcapStars, equipmentIds };
+}
+
+function parseEnginesMap(enginesObj: any): Record<string, EngineSpec[]> {
+  const engines: Record<string, EngineSpec[]> = {};
+  if (!enginesObj || typeof enginesObj !== 'object') return engines;
+  for (const [badge, arr] of Object.entries(enginesObj)) {
+    if (!Array.isArray(arr)) continue;
+    engines[badge] = arr
+      .filter((item) => item && typeof item === 'object')
+      .map((o: any): EngineSpec => {
+        const fuel = asStr(o.fuel);
+        const mappedFuel = fuel ? mapFuelType(fuel) : '';
+        const gearboxType = asStr(o.gearboxType);
+        const gearbox = asStr(o.gb);
+        const gears = asStr(o.gears);
+        const drivetrain = asStr(o.drv);
+        const cylinderLayout = asStr(o.cylinderLayout);
+        const cylinders = asStr(o.cyl);
+        const numberOfCylinders = asStr(o.numberOfCylinders);
+        const fuelSystem = asStr(o.fsys);
+        const engineCodes = parseEngineCodes(o.engineCode);
+
+        return {
+          name: asStr(o.name),
+          engineCode: engineCodes.join(', '),
+          engineCodes,
+          powerHp: asStr(o.hp),
+          powerKw: asStr(o.kw),
+          displacementCc: asStr(o.cc),
+          torqueNm: asStr(o.tq),
+          fuel,
+          cylinderLayout,
+          numberOfCylinders,
+          cylinders,
+          aspiration: asStr(o.aspiration),
+          gearboxType,
+          gears,
+          gearbox,
+          drivetrain,
+          yearStart: asStr(o.y0),
+          yearEnd: asStr(o.y1),
+          euroStandard: asStr(o.euro),
+          fuelCombinedL100: asStr(o.comb),
+          fuelCityL100: asStr(o.city),
+          fuelHighwayL100: asStr(o.hwy),
+          co2Gkm: asStr(o.co2),
+          topSpeedKmh: asStr(o.top),
+          zeroToHundredS: asStr(o.acc),
+          fuelTankCapacityL: asStr(o.tank),
+          fuelSystem,
+          particulateFilter: asStr(o.particulateFilter),
+          adBlue: o.adBlue === true,
+          facelift: o.facelift === true,
+          faceliftName: asStr(o.faceliftName),
+          weight: asStr(o.weight),
+          mappedFuel,
+          mappedGearbox: gearboxType || mapGearboxType(gearbox),
+          mappedGears: gears || extractGears(gearbox),
+          mappedDrivetrain: VALID_DRIVETRAINS.has(drivetrain) ? drivetrain : mapDrivetrain(drivetrain),
+          mappedCylinderLayout: VALID_CYLINDER_LAYOUTS.has(cylinderLayout)
+            ? cylinderLayout
+            : mapCylinderLayout(cylinders),
+          mappedCylinderCount: numberOfCylinders || cylinders.replace(/\D/g, ''),
+          mappedFuelSystem: VALID_FUEL_SYSTEMS.has(fuelSystem)
+            ? fuelSystem
+            : mapFuelSystem(fuelSystem, mappedFuel),
+        };
+      });
+  }
+  return engines;
+}
+
 function parseGeneration(genObj: Record<string, any>): GenerationData {
-  const dimsObj = genObj.dimensions && typeof genObj.dimensions === 'object' ? genObj.dimensions : null;
-  const chassisObj = genObj.chassis && typeof genObj.chassis === 'object' ? genObj.chassis : null;
-  const enginesObj = genObj.engines && typeof genObj.engines === 'object' ? genObj.engines : genObj;
+  const safety = parseSafety(genObj.safety);
+  const bodyStylesArr = Array.isArray(genObj.bodyStyles) ? genObj.bodyStyles : [];
+  const firstBs = bodyStylesArr.length > 0 && bodyStylesArr[0] && typeof bodyStylesArr[0] === 'object'
+    ? bodyStylesArr[0]
+    : null;
+
+  const dimsObj =
+    (firstBs?.dimensions && typeof firstBs.dimensions === 'object' ? firstBs.dimensions : null) ??
+    (genObj.dimensions && typeof genObj.dimensions === 'object' ? genObj.dimensions : null);
+  const chassisObj =
+    (firstBs?.chassis && typeof firstBs.chassis === 'object' ? firstBs.chassis : null) ??
+    (genObj.chassis && typeof genObj.chassis === 'object' ? genObj.chassis : null);
+
+  const mergedEngines: Record<string, EngineSpec[]> = {};
+  if (bodyStylesArr.length > 0) {
+    for (const bs of bodyStylesArr) {
+      if (!bs || typeof bs !== 'object') continue;
+      const bsEngines = parseEnginesMap(bs.engines);
+      for (const [badge, specs] of Object.entries(bsEngines)) {
+        if (!mergedEngines[badge]) mergedEngines[badge] = [];
+        mergedEngines[badge].push(...specs);
+      }
+    }
+  } else {
+    const legacyEnginesObj = genObj.engines && typeof genObj.engines === 'object' ? genObj.engines : genObj;
+    Object.assign(mergedEngines, parseEnginesMap(legacyEnginesObj));
+  }
+
+  const fallbackWeight =
+    asStr(dimsObj?.weight) ||
+    Object.values(mergedEngines)
+      .flat()
+      .find((e) => e.weight)?.weight ||
+    '';
 
   const dimensions: CarDimensions = {
     length: asStr(dimsObj?.length),
     width: asStr(dimsObj?.width),
     height: asStr(dimsObj?.height),
     wheelbase: asStr(dimsObj?.wheelbase),
-    weight: asStr(dimsObj?.weight),
+    weight: fallbackWeight,
     bootSpace: asStr(dimsObj?.bootSpace),
-    numberOfSeats: asStr(dimsObj?.numberOfSeats),
-    numberOfDoors: asStr(dimsObj?.numberOfDoors),
-    vehicleType: asStr(dimsObj?.vehicleType || genObj.vehicleType),
+    numberOfSeats: asStr(firstBs?.numberOfSeats) || asStr(dimsObj?.numberOfSeats),
+    numberOfDoors: asStr(firstBs?.numberOfDoors) || asStr(dimsObj?.numberOfDoors),
+    vehicleType: asStr(firstBs?.type) || asStr(dimsObj?.vehicleType || genObj.vehicleType),
   };
 
   const countries = Array.isArray(genObj.manufacturingCountries) ? genObj.manufacturingCountries : [];
@@ -271,6 +426,7 @@ function parseGeneration(genObj: Record<string, any>): GenerationData {
   const meta: GenerationMeta = {
     dimensions,
     chassis,
+    safety,
     manufacturingCountry: chassis.manufacturingCountry,
     enginePosition: chassis.enginePosition,
     engineLayout: chassis.engineLayout,
@@ -292,68 +448,7 @@ function parseGeneration(genObj: Record<string, any>): GenerationData {
     tireDiameter: chassis.tireDiameter,
   };
 
-  const engines: Record<string, EngineSpec[]> = {};
-  if (enginesObj && typeof enginesObj === 'object') {
-    for (const [badge, arr] of Object.entries(enginesObj)) {
-      if (!Array.isArray(arr)) continue;
-      engines[badge] = arr
-        .filter((item) => item && typeof item === 'object')
-        .map((o: any): EngineSpec => {
-          const fuel = asStr(o.fuel);
-          const mappedFuel = fuel ? mapFuelType(fuel) : '';
-          const gearboxType = asStr(o.gearboxType);
-          const gearbox = asStr(o.gb);
-          const gears = asStr(o.gears);
-          const drivetrain = asStr(o.drv);
-          const cylinderLayout = asStr(o.cylinderLayout);
-          const cylinders = asStr(o.cyl);
-          const numberOfCylinders = asStr(o.numberOfCylinders);
-          const fuelSystem = asStr(o.fsys);
-
-          return {
-            name: asStr(o.name),
-            engineCode: asStr(o.engineCode),
-            powerHp: asStr(o.hp),
-            powerKw: asStr(o.kw),
-            displacementCc: asStr(o.cc),
-            torqueNm: asStr(o.tq),
-            fuel,
-            cylinderLayout,
-            numberOfCylinders,
-            cylinders,
-            aspiration: asStr(o.aspiration),
-            gearboxType,
-            gears,
-            gearbox,
-            drivetrain,
-            yearStart: asStr(o.y0),
-            yearEnd: asStr(o.y1),
-            euroStandard: asStr(o.euro),
-            fuelCombinedL100: asStr(o.comb),
-            fuelCityL100: asStr(o.city),
-            fuelHighwayL100: asStr(o.hwy),
-            co2Gkm: asStr(o.co2),
-            topSpeedKmh: asStr(o.top),
-            zeroToHundredS: asStr(o.acc),
-            fuelTankCapacityL: asStr(o.tank),
-            fuelSystem,
-            mappedFuel,
-            mappedGearbox: gearboxType || mapGearboxType(gearbox),
-            mappedGears: gears || extractGears(gearbox),
-            mappedDrivetrain: VALID_DRIVETRAINS.has(drivetrain) ? drivetrain : mapDrivetrain(drivetrain),
-            mappedCylinderLayout: VALID_CYLINDER_LAYOUTS.has(cylinderLayout)
-              ? cylinderLayout
-              : mapCylinderLayout(cylinders),
-            mappedCylinderCount: numberOfCylinders || cylinders.replace(/\D/g, ''),
-            mappedFuelSystem: VALID_FUEL_SYSTEMS.has(fuelSystem)
-              ? fuelSystem
-              : mapFuelSystem(fuelSystem, mappedFuel),
-          };
-        });
-    }
-  }
-
-  return { meta, engines };
+  return { meta, engines: mergedEngines };
 }
 
 let indexCache: Record<string, IndexModelEntry[]> | null = null;

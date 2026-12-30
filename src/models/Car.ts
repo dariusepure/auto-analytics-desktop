@@ -55,8 +55,14 @@ export interface Car {
   updatedAt: Date;
   activityCount: number;
   airbags: number;
+  euroNcapStars: number;
   generation: string;
+  bodyStyleName: string;
   engineVariant: string;
+  particulateFilter: string;
+  adBlue: boolean;
+  facelift: boolean;
+  faceliftName: string;
   isPendingSync: boolean;
 }
 
@@ -82,5 +88,10 @@ export const CarEquipment = {
   ABS: 'safety_abs',
   ESP: 'safety_esp',
   ASR: 'safety_asr',
+  TPMS: 'safety_tpms',
   ISOFIX: 'safety_isofix',
+  LANE_ASSIST: 'safety_lane_assist',
+  AEB: 'safety_aeb',
+  BLIND_SPOT: 'safety_blind_spot',
+  ADAPTIVE_CRUISE: 'safety_adaptive_cruise',
 };
