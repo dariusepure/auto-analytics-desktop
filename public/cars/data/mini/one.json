@@ -1,0 +1,97 @@
+{
+  "brand": "mini",
+  "model": "One",
+  "generations": {
+    "F56 (2014+)": {
+      "enginePosition": "Front",
+      "engineLayout": "Transverse",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2014",
+          "y1": "",
+          "manufacturingCountries": [
+            "United Kingdom"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": true,
+            "esp": true,
+            "tractionControl": true,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Hatchback",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "",
+                "width": "",
+                "height": "",
+                "wheelbase": "",
+                "bootSpace": ""
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "MacPherson",
+                "rearSuspension": "",
+                "frontBrakes": "",
+                "rearBrakes": "",
+                "tires": []
+              },
+              "engines": {
+                "1.2 Turbo": [
+                  {
+                    "engineCode": [
+                      "B38A12"
+                    ],
+                    "hp": "102",
+                    "kw": "75",
+                    "cc": "1198",
+                    "tq": "180",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "3",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Turbocharged",
+                    "fsys": "Direct Injection",
+                    "gearboxType": "Manual",
+                    "gears": "6",
+                    "drv": "FWD",
+                    "euro": "Euro 5",
+                    "y0": "2014",
+                    "y1": "2021",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ]
+              },
+              "y0": "2014",
+              "y1": ""
+            }
+          ]
+        }
+      ],
+      "y0": "2014",
+      "y1": ""
+    }
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "brand": "fiat",
+  "model": "Barchetta",
+  "generations": {
+    "Mk2 (2003-2005)": {
+      "enginePosition": "Front",
+      "engineLayout": "Transverse",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2003",
+          "y1": "2005",
+          "manufacturingCountries": [
+            "Italy"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": null,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Convertible",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "3889",
+                "width": "1641",
+                "height": "1260",
+                "wheelbase": "2281",
+                "bootSpace": "164"
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "Ventilated Discs",
+                "rearBrakes": "Solid Discs",
+                "tires": []
+              },
+              "engines": {
+                "1.8 16V": [
+                  {
+                    "engineCode": [],
+                    "hp": "130",
+                    "kw": "96",
+                    "cc": "1747",
+                    "tq": "158",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "FWD",
+                    "euro": "Euro 3",
+                    "y0": "2003",
+                    "y1": "2005",
+                    "comb": "8.4",
+                    "city": "11.6",
+                    "hwy": "6.5",
+                    "co2": "198",
+                    "top": "200",
+                    "acc": "8.9",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1048"
+                  }
+                ]
+              },
+              "y0": "2003",
+              "y1": "2005"
+            }
+          ]
+        }
+      ],
+      "y0": "2003",
+      "y1": "2005"
+    },
+    "Mk1 (1995-2003)": {
+      "enginePosition": "Front",
+      "engineLayout": "Transverse",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "1995",
+          "y1": "2003",
+          "manufacturingCountries": [
+            "Italy"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": null,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Convertible",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "3919",
+                "width": "1641",
+                "height": "1260",
+                "wheelbase": "2281",
+                "bootSpace": "164"
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "Ventilated Discs",
+                "rearBrakes": "Solid Discs",
+                "tires": []
+              },
+              "engines": {
+                "1.8 16V": [
+                  {
+                    "engineCode": [],
+                    "hp": "130",
+                    "kw": "96",
+                    "cc": "1747",
+                    "tq": "164",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "FWD",
+                    "euro": "Euro 1",
+                    "y0": "1995",
+                    "y1": "2003",
+                    "comb": "8.5",
+                    "city": "11.8",
+                    "hwy": "6.6",
+                    "co2": "201",
+                    "top": "200",
+                    "acc": "8.9",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1060"
+                  }
+                ]
+              },
+              "y0": "1995",
+              "y1": "2003"
+            }
+          ]
+        }
+      ],
+      "y0": "1995",
+      "y1": "2003"
+    }
+  }
+}

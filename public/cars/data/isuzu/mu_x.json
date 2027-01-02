@@ -1,0 +1,95 @@
+{
+  "brand": "isuzu",
+  "model": "MU-X",
+  "generations": {
+    "Mk2 (2020+)": {
+      "enginePosition": "Front",
+      "engineLayout": "Longitudinal",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2020",
+          "y1": "",
+          "manufacturingCountries": [
+            "Thailand"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": true,
+            "esp": true,
+            "tractionControl": true,
+            "tpms": true,
+            "isofix": true,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "SUV",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "",
+                "width": "",
+                "height": "",
+                "wheelbase": "",
+                "bootSpace": ""
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "",
+                "rearBrakes": "",
+                "tires": []
+              },
+              "engines": {
+                "3.0 TD": [
+                  {
+                    "engineCode": [],
+                    "hp": "190",
+                    "kw": "140",
+                    "cc": "2999",
+                    "tq": "450",
+                    "fuel": "Diesel",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Turbocharged",
+                    "fsys": "Common Rail",
+                    "gearboxType": "Automatic",
+                    "gears": "6",
+                    "drv": "AWD",
+                    "euro": "Euro 6",
+                    "y0": "2020",
+                    "y1": "",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "DPF",
+                    "adBlue": true,
+                    "weight": ""
+                  }
+                ]
+              },
+              "y0": "2020",
+              "y1": ""
+            }
+          ]
+        }
+      ],
+      "y0": "2020",
+      "y1": ""
+    }
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "brand": "ferrari",
+  "model": "Enzo",
+  "generations": {
+    "Mk1 (2002-2004)": {
+      "enginePosition": "Middle",
+      "engineLayout": "Longitudinal",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2002",
+          "y1": "2004",
+          "manufacturingCountries": [
+            "Italy"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": true,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Coupe",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "4699",
+                "width": "2032",
+                "height": "1143",
+                "wheelbase": "2642",
+                "bootSpace": "57"
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "Ceramic Discs",
+                "rearBrakes": "Ceramic Discs",
+                "tires": [
+                  {
+                    "width": "245",
+                    "aspectRatio": "35",
+                    "diameter": "19",
+                    "raw": "245/35 R19"
+                  },
+                  {
+                    "width": "345",
+                    "aspectRatio": "35",
+                    "diameter": "19",
+                    "raw": "345/35 R19"
+                  }
+                ]
+              },
+              "engines": {
+                "6.0 V12": [
+                  {
+                    "engineCode": [],
+                    "hp": "660",
+                    "kw": "485",
+                    "cc": "5998",
+                    "tq": "657",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "V",
+                    "numberOfCylinders": "12",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "6",
+                    "drv": "RWD",
+                    "euro": "Euro 3",
+                    "y0": "2002",
+                    "y1": "2004",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "349",
+                    "acc": "3.6",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1356"
+                  }
+                ]
+              },
+              "y0": "2002",
+              "y1": "2004"
+            }
+          ]
+        }
+      ],
+      "y0": "2002",
+      "y1": "2004"
+    }
+  }
+}

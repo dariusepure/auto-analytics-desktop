@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import ConfirmDialog from './ConfirmDialog';
 import {
   ArrowLeft,
   Car as CarIcon,
   ChevronDown,
   ChevronRight,
   Cpu,
+  Disc,
   FileUp,
+  Gauge,
   ImagePlus,
+  Leaf,
   Ruler,
   Save,
   Search,
@@ -16,8 +20,24 @@ import {
   X,
 } from 'lucide-react';
 import { CarEquipment, type Car } from '../models/Car';
-import { getModelsForBrand } from '../data/carModels';
 import { getBrandLogoUrl } from '../utils/brandLogos';
+import {
+  distinctValues,
+  filterSpecs,
+  getAvailableBrands,
+  getBadges,
+  getGenerationMeta,
+  getGenerations,
+  getModelsForBrandFromIndex,
+  getVariants,
+  getYearsForGeneration,
+  loadModelData,
+  powerForUnit,
+  uniqueValue,
+  type EngineSpec,
+  type GenerationMeta,
+  type ModelGenerationsMap,
+} from '../services/carSpecsRepository';
 import {
   ASPIRATION_OPTIONS,
   BRAKE_OPTIONS,
@@ -28,6 +48,7 @@ import {
   DRIVETRAIN_OPTIONS,
   EMISSION_STANDARDS,
   ENGINE_LAYOUTS,
+  ENGINE_POSITIONS,
   FRONT_SUSPENSION_OPTIONS,
   FUEL_SYSTEMS_BY_FUEL,
   FUEL_TYPES,
@@ -37,11 +58,12 @@ import {
   POWER_UNITS,
   REAR_SUSPENSION_OPTIONS,
   SAFETY_EQUIPMENTS,
+  VALVETRAIN_OPTIONS,
   VEHICLE_TYPES,
 } from '../data/carOptions';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
-import { saveCar } from '../services/carsService';
+import { isVinDuplicate, saveCar } from '../services/carsService';
 import { decodeCarDocument, type ScannedCarData } from '../services/geminiService';
 
 interface AddEditCarFormProps {
@@ -51,7 +73,7 @@ interface AddEditCarFormProps {
   onSaved: () => void;
 }
 
-type FormTab = 'identity' | 'engine' | 'dimensions' | 'safety';
+type FormTab = 'identity' | 'engine' | 'emissions' | 'transmission' | 'dimensions' | 'chassis' | 'safety';
 
 const inputStyle: React.CSSProperties = {
   width: '100%',
@@ -139,16 +161,204 @@ function SelectField({
   );
 }
 
+function ComboboxField({
+  label,
+  value,
+  onChange,
+  onSelectOption,
+  onClear,
+  options,
+  placeholder,
+  required,
+  maxLength,
+  numericOnly,
+  suffix,
+}: {
+  label: string;
+  value: string;
+  onChange: (val: string) => void;
+  onSelectOption?: (val: string) => void;
+  onClear?: () => void;
+  options: string[];
+  placeholder?: string;
+  required?: boolean;
+  maxLength?: number;
+  numericOnly?: boolean;
+  suffix?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = value.trim().toLowerCase();
+    if (!q) return options;
+    const matches = options.filter((opt) => opt.toLowerCase().includes(q));
+    // If the current value is an exact match, show all options when user clicks chevron so they can switch easily
+    if (options.some((opt) => opt.toLowerCase() === q)) return options;
+    return matches;
+  }, [options, value]);
+
+  const hasOptions = options.length > 0;
+  const rightPad = (value ? 26 : 0) + (hasOptions ? 24 : 0) + 12;
+
+  return (
+    <div ref={containerRef} style={{ position: 'relative' }}>
+      <label style={labelStyle}>
+        {label}
+        {required ? ' *' : ''}
+      </label>
+      <div style={{ position: 'relative' }}>
+        <input
+          type="text"
+          value={value}
+          placeholder={placeholder}
+          maxLength={maxLength}
+          onFocus={() => {
+            if (hasOptions) setOpen(true);
+          }}
+          onChange={(e) => {
+            const next = numericOnly ? e.target.value.replace(/\D/g, '') : e.target.value;
+            onChange(next);
+            if (hasOptions) setOpen(true);
+          }}
+          style={{
+            ...inputStyle,
+            paddingRight: `${rightPad}px`,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            right: '8px',
+            top: '50%',
+            transform: 'translateY(-50%)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '2px',
+          }}
+        >
+          {value && (
+            <button
+              type="button"
+              onClick={() => {
+                if (onClear) {
+                  onClear();
+                } else {
+                  onChange('');
+                }
+                if (hasOptions) setOpen(true);
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--text-muted)',
+                cursor: 'pointer',
+                padding: '2px',
+                display: 'flex',
+                alignItems: 'center',
+              }}
+              title="Clear"
+            >
+              <X size={14} />
+            </button>
+          )}
+          {hasOptions && (
+            <button
+              type="button"
+              onClick={() => setOpen((o) => !o)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--text-muted)',
+                cursor: 'pointer',
+                padding: '2px',
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
+              <ChevronDown size={15} />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {open && filtered.length > 0 && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 'calc(100% + 4px)',
+            left: 0,
+            right: 0,
+            backgroundColor: 'var(--bg-surface)',
+            border: '1px solid var(--border-strong)',
+            borderRadius: '12px',
+            boxShadow: 'var(--card-shadow)',
+            zIndex: 45,
+            maxHeight: '220px',
+            overflowY: 'auto',
+          }}
+        >
+          {filtered.map((opt) => {
+            const active = opt.toLowerCase() === value.trim().toLowerCase();
+            return (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => {
+                  if (onSelectOption) {
+                    onSelectOption(opt);
+                  } else {
+                    onChange(opt);
+                  }
+                  setOpen(false);
+                }}
+                style={{
+                  width: '100%',
+                  padding: '8px 12px',
+                  backgroundColor: active ? 'var(--bg-card-soft)' : 'transparent',
+                  border: 'none',
+                  color: 'var(--text-primary)',
+                  fontSize: '13px',
+                  fontWeight: active ? 700 : 500,
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <span>{suffix ? `${opt} ${suffix}` : opt}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MakeSelectField({
   label,
   selectLabel,
   searchPlaceholder,
+  brands,
   value,
   onChange,
 }: {
   label: string;
   selectLabel: string;
   searchPlaceholder: string;
+  brands: string[];
   value: string;
   onChange: (val: string) => void;
 }) {
@@ -167,7 +377,7 @@ function MakeSelectField({
   }, []);
 
   const { language } = useLanguage();
-  const filtered = CAR_BRANDS.filter((b) => {
+  const filtered = brands.filter((b) => {
     const q = query.trim().toLowerCase();
     return b.toLowerCase().includes(q) || getCarOptionLabel(b, language).toLowerCase().includes(q);
   });
@@ -295,7 +505,7 @@ function ModelSelectField({
   selectLabel,
   chooseFromListLabel,
   otherCustomLabel,
-  make,
+  models,
   value,
   onChange,
 }: {
@@ -303,14 +513,19 @@ function ModelSelectField({
   selectLabel: string;
   chooseFromListLabel: string;
   otherCustomLabel: string;
-  make: string;
+  models: string[];
   value: string;
   onChange: (val: string) => void;
 }) {
-  const models = getModelsForBrand(make);
-  const [customMode, setCustomMode] = useState(
-    () => value !== '' && models.length > 0 && !models.includes(value)
-  );
+  const [customMode, setCustomMode] = useState(false);
+
+  useEffect(() => {
+    if (value && models.length > 0 && !models.includes(value)) {
+      setCustomMode(true);
+    } else if (!value || models.includes(value)) {
+      setCustomMode(false);
+    }
+  }, [models, value]);
 
   if (models.length === 0 || customMode) {
     return (
@@ -576,6 +791,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const [plateCountry, setPlateCountry] = useState(initialCar?.plateCountry || 'RO');
   const [licensePlate, setLicensePlate] = useState(initialCar?.licensePlate ?? '');
   const [vin, setVin] = useState(initialCar?.vin ?? '');
+  const [vinWarning, setVinWarning] = useState<string | null>(null);
   const [vehicleType, setVehicleType] = useState(initialCar?.vehicleType ?? '');
   const [manufacturingCountry, setManufacturingCountry] = useState(initialCar?.manufacturingCountry ?? '');
 
@@ -584,15 +800,27 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const [fuelSystem, setFuelSystem] = useState(initialCar?.fuelSystem ?? '');
   const [engineSize, setEngineSize] = useState(initialCar?.engineSize ?? '');
   const [engineCode, setEngineCode] = useState(initialCar?.engineCode ?? '');
+  const [enginePosition, setEnginePosition] = useState(initialCar?.enginePosition ?? '');
   const [engineLayout, setEngineLayout] = useState(initialCar?.engineLayout ?? '');
   const [cylinderLayout, setCylinderLayout] = useState(initialCar?.cylinderLayout ?? '');
   const [numberOfCylinders, setNumberOfCylinders] = useState(strNum(initialCar?.numberOfCylinders));
   const [valvesPerCylinder, setValvesPerCylinder] = useState(strNum(initialCar?.valvesPerCylinder));
+  const [totalValves, setTotalValves] = useState(() => {
+    const c = initialCar?.numberOfCylinders ?? 0;
+    const v = initialCar?.valvesPerCylinder ?? 0;
+    return c > 0 && v > 0 ? String(c * v) : '';
+  });
+  const [valvetrain, setValvetrain] = useState(initialCar?.valvetrain ?? '');
   const [aspiration, setAspiration] = useState(initialCar?.aspiration ?? '');
   const [power, setPower] = useState(strNum(initialCar?.power));
   const [powerUnit, setPowerUnit] = useState(initialCar?.powerUnit || 'hp');
   const [torque, setTorque] = useState(strNum(initialCar?.torque));
   const [emissionStandard, setEmissionStandard] = useState(initialCar?.emissionStandard ?? '');
+  const [particulateFilter, setParticulateFilter] = useState(initialCar?.particulateFilter ?? '');
+  const [adBlue, setAdBlue] = useState(Boolean(initialCar?.adBlue));
+  const [facelift, setFacelift] = useState(Boolean(initialCar?.facelift));
+  const [faceliftName, setFaceliftName] = useState(initialCar?.faceliftName ?? '');
+  const [bodyStyleName] = useState(initialCar?.bodyStyleName ?? '');
   const [co2Emissions, setCo2Emissions] = useState(strNum(initialCar?.co2Emissions));
   const [fuelConsumptionCombined, setFuelConsumptionCombined] = useState(strNum(initialCar?.fuelConsumptionCombined));
   const [fuelConsumptionUrban, setFuelConsumptionUrban] = useState(strNum(initialCar?.fuelConsumptionUrban));
@@ -621,10 +849,357 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const [tireWidth, setTireWidth] = useState(strNum(initialCar?.tireWidth));
   const [tireAspectRatio, setTireAspectRatio] = useState(strNum(initialCar?.tireAspectRatio));
   const [tireDiameter, setTireDiameter] = useState(strNum(initialCar?.tireDiameter));
+  const [approvedTires, setApprovedTires] = useState<string[]>(initialCar?.approvedTires ?? []);
+  const [newApprovedTire, setNewApprovedTire] = useState('');
 
   // Safety & Equipment
   const [airbags, setAirbags] = useState(strNum(initialCar?.airbags));
+  const [euroNcapStars, setEuroNcapStars] = useState(
+    initialCar?.euroNcapStars && initialCar.euroNcapStars >= 1 && initialCar.euroNcapStars <= 5
+      ? String(initialCar.euroNcapStars)
+      : ''
+  );
   const [equipments, setEquipments] = useState<string[]>(initialCar?.equipments ?? []);
+
+  // JSON Dataset Catalog State (mirrors Android CarSpecsRepository + AddCarScreen)
+  const [availableBrands, setAvailableBrands] = useState<string[]>(CAR_BRANDS);
+  const [modelsForBrand, setModelsForBrand] = useState<string[]>([]);
+  const [modelData, setModelData] = useState<ModelGenerationsMap | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getAvailableBrands().then((brands) => {
+      if (active && brands.length > 0) {
+        setAvailableBrands([...brands, 'Other']);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!make.trim()) {
+      setModelsForBrand([]);
+      return;
+    }
+    getModelsForBrandFromIndex(make).then((models) => {
+      if (active) setModelsForBrand(models);
+    });
+    return () => {
+      active = false;
+    };
+  }, [make]);
+
+  useEffect(() => {
+    let active = true;
+    if (!make.trim() || !model.trim()) {
+      setModelData(null);
+      return;
+    }
+    loadModelData(make, model).then((data) => {
+      if (active) setModelData(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [make, model]);
+
+  const generationsForModel = useMemo(() => getGenerations(modelData), [modelData]);
+  const badgesForGen = useMemo(() => getBadges(modelData, generation), [modelData, generation]);
+  const variantsForBadge = useMemo(
+    () => getVariants(modelData, generation, engineVariant),
+    [modelData, generation, engineVariant]
+  );
+
+  const yearCatalogOptions = useMemo(
+    () =>
+      !generation.trim() && variantsForBadge.length === 0
+        ? []
+        : getYearsForGeneration(generation, variantsForBadge),
+    [generation, variantsForBadge]
+  );
+
+  const engineSizeCatalogOptions = useMemo(
+    () => distinctValues(variantsForBadge, (s) => s.displacementCc),
+    [variantsForBadge]
+  );
+
+  const fuelCatalogOptions = useMemo(() => {
+    const matched = distinctValues(variantsForBadge, (s) => s.mappedFuel).filter((f) =>
+      FUEL_TYPES.includes(f)
+    );
+    return matched.length > 0 ? matched : FUEL_TYPES;
+  }, [variantsForBadge]);
+
+  const powerCatalogOptions = useMemo(
+    () => distinctValues(variantsForBadge, (s) => powerForUnit(s, powerUnit)),
+    [variantsForBadge, powerUnit]
+  );
+
+  const emissionCatalogOptions = useMemo(() => {
+    const matched = distinctValues(variantsForBadge, (s) => s.euroStandard).filter((e) =>
+      EMISSION_STANDARDS.includes(e)
+    );
+    return matched.length > 0 ? matched : EMISSION_STANDARDS;
+  }, [variantsForBadge]);
+
+  const gearboxCatalogOptions = useMemo(() => {
+    const matched = distinctValues(variantsForBadge, (s) => s.mappedGearbox).filter((g) =>
+      GEARBOX_TYPES.includes(g)
+    );
+    return matched.length > 0 ? matched : GEARBOX_TYPES;
+  }, [variantsForBadge]);
+
+  const gearsCatalogOptions = useMemo(
+    () => distinctValues(variantsForBadge, (s) => s.mappedGears),
+    [variantsForBadge]
+  );
+
+  const drivetrainCatalogOptions = useMemo(() => {
+    const matched = distinctValues(variantsForBadge, (s) => s.mappedDrivetrain).filter((d) =>
+      DRIVETRAIN_OPTIONS.includes(d)
+    );
+    return matched.length > 0 ? matched : DRIVETRAIN_OPTIONS;
+  }, [variantsForBadge]);
+
+  const aspirationCatalogOptions = useMemo(() => {
+    const matched = distinctValues(variantsForBadge, (s) => s.aspiration).filter((a) =>
+      ASPIRATION_OPTIONS.includes(a)
+    );
+    return matched.length > 0 ? matched : ASPIRATION_OPTIONS;
+  }, [variantsForBadge]);
+
+  const valvetrainCatalogOptions = useMemo(() => {
+    const matched = distinctValues(variantsForBadge, (s) => s.valvetrain);
+    return matched.length > 0 ? matched : VALVETRAIN_OPTIONS;
+  }, [variantsForBadge]);
+
+  const cylinderLayoutCatalogOptions = useMemo(() => {
+    const matched = distinctValues(variantsForBadge, (s) => s.mappedCylinderLayout).filter((c) =>
+      CYLINDER_LAYOUTS.includes(c)
+    );
+    return matched.length > 0 ? matched : CYLINDER_LAYOUTS;
+  }, [variantsForBadge]);
+
+  const clearEngineSpecs = () => {
+    setEngineCode('');
+    setEngineSize('');
+    setFuelType('');
+    setFuelSystem('');
+    setAspiration('');
+    setValvesPerCylinder('');
+    setTotalValves('');
+    setValvetrain('');
+    setPower('');
+    setTorque('');
+    setCylinderLayout('');
+    setNumberOfCylinders('');
+    setEmissionStandard('');
+    setTopSpeed('');
+    setAcceleration0to100('');
+    setFuelConsumptionCombined('');
+    setFuelConsumptionUrban('');
+    setFuelConsumptionExtraUrban('');
+    setCo2Emissions('');
+    setFuelTankCapacity('');
+    setDrivetrain('');
+    setGearboxType('');
+    setGears('');
+    setParticulateFilter('');
+    setAdBlue(false);
+    setFacelift(false);
+    setFaceliftName('');
+  };
+
+  const applyGenerationMeta = (meta: GenerationMeta | null) => {
+    if (!meta) return;
+    if (meta.enginePosition && ENGINE_POSITIONS.includes(meta.enginePosition)) {
+      setEnginePosition(meta.enginePosition);
+    }
+    if (meta.engineLayout && ENGINE_LAYOUTS.includes(meta.engineLayout)) setEngineLayout(meta.engineLayout);
+    if (meta.manufacturingCountry) setManufacturingCountry(meta.manufacturingCountry);
+    if (meta.length) setLength(meta.length);
+    if (meta.width) setWidth(meta.width);
+    if (meta.height) setHeight(meta.height);
+    if (meta.wheelbase) setWheelbase(meta.wheelbase);
+    if (meta.weight) setWeight(meta.weight);
+    if (meta.bootSpace) setBootSpace(meta.bootSpace);
+    if (meta.numberOfSeats) setNumberOfSeats(meta.numberOfSeats);
+    if (meta.numberOfDoors) setNumberOfDoors(meta.numberOfDoors);
+    if (meta.vehicleType && VEHICLE_TYPES.includes(meta.vehicleType)) setVehicleType(meta.vehicleType);
+    if (meta.frontSuspension && FRONT_SUSPENSION_OPTIONS.includes(meta.frontSuspension)) {
+      setFrontSuspension(meta.frontSuspension);
+    }
+    if (meta.rearSuspension && REAR_SUSPENSION_OPTIONS.includes(meta.rearSuspension)) {
+      setRearSuspension(meta.rearSuspension);
+    }
+    if (meta.frontBrakes && BRAKE_OPTIONS.includes(meta.frontBrakes)) setFrontBrakes(meta.frontBrakes);
+    if (meta.rearBrakes && BRAKE_OPTIONS.includes(meta.rearBrakes)) setRearBrakes(meta.rearBrakes);
+    if (meta.tireWidth) setTireWidth(meta.tireWidth);
+    if (meta.tireAspectRatio) setTireAspectRatio(meta.tireAspectRatio);
+    if (meta.tireDiameter) setTireDiameter(meta.tireDiameter);
+    if (Array.isArray(meta.approvedTires) && meta.approvedTires.length > 0) {
+      setApprovedTires(meta.approvedTires);
+    }
+
+    if (meta.safety) {
+      if (meta.safety.airbags.length > 0 && !airbags.trim()) {
+        setAirbags(String(meta.safety.airbags[0]));
+      }
+      if (meta.safety.euroNcapStars) {
+        setEuroNcapStars(String(meta.safety.euroNcapStars));
+      }
+      if (meta.safety.equipmentIds.length > 0) {
+        setEquipments((prev) => Array.from(new Set([...prev, ...meta.safety.equipmentIds])));
+      }
+    }
+  };
+
+  const applyUniqueSpecs = (specs: EngineSpec[], resetAmbiguous: boolean, unitOverride?: string) => {
+    if (specs.length === 0) return;
+    const activePowerUnit = unitOverride ?? powerUnit;
+
+    const uCode = uniqueValue(specs, (s) => s.engineCode);
+    if (uCode) setEngineCode(uCode);
+    else if (resetAmbiguous) setEngineCode('');
+
+    const uAsp = uniqueValue(specs, (s) => s.aspiration);
+    if (uAsp && ASPIRATION_OPTIONS.includes(uAsp)) setAspiration(uAsp);
+    else if (resetAmbiguous) setAspiration('');
+
+    const uCc = uniqueValue(specs, (s) => s.displacementCc);
+    if (uCc) setEngineSize(uCc);
+    else if (resetAmbiguous) setEngineSize('');
+
+    const uFuel = uniqueValue(specs, (s) => s.mappedFuel);
+    if (uFuel && FUEL_TYPES.includes(uFuel)) setFuelType(uFuel);
+    else if (resetAmbiguous) setFuelType('');
+
+    const uFsys = uniqueValue(specs, (s) => s.mappedFuelSystem);
+    if (uFsys) setFuelSystem(uFsys);
+    else if (resetAmbiguous) setFuelSystem('');
+
+    const uPower = uniqueValue(specs, (s) => powerForUnit(s, activePowerUnit));
+    if (uPower) setPower(uPower);
+    else if (resetAmbiguous) setPower('');
+
+    const uTorque = uniqueValue(specs, (s) => s.torqueNm);
+    if (uTorque) setTorque(uTorque);
+    else if (resetAmbiguous) setTorque('');
+
+    const uCylLayout = uniqueValue(specs, (s) => s.mappedCylinderLayout);
+    if (uCylLayout && CYLINDER_LAYOUTS.includes(uCylLayout)) setCylinderLayout(uCylLayout);
+    else if (resetAmbiguous) setCylinderLayout('');
+
+    const uCylCount = uniqueValue(specs, (s) => s.mappedCylinderCount);
+    if (uCylCount) setNumberOfCylinders(uCylCount);
+    else if (resetAmbiguous) setNumberOfCylinders('');
+
+    const uValvesPerCyl = uniqueValue(specs, (s) => s.valvesPerCylinder);
+    if (uValvesPerCyl) {
+      setValvesPerCylinder(uValvesPerCyl);
+      const cylNum = parseInt(uCylCount || numberOfCylinders, 10) || 0;
+      const vpcNum = parseInt(uValvesPerCyl, 10) || 0;
+      if (cylNum > 0 && vpcNum > 0) setTotalValves(String(cylNum * vpcNum));
+    } else if (resetAmbiguous) {
+      setValvesPerCylinder('');
+      setTotalValves('');
+    }
+
+    const uValvetrain = uniqueValue(specs, (s) => s.valvetrain);
+    if (uValvetrain) setValvetrain(uValvetrain);
+    else if (resetAmbiguous) setValvetrain('');
+
+    const uEuro = uniqueValue(specs, (s) => s.euroStandard);
+    if (uEuro && EMISSION_STANDARDS.includes(uEuro)) setEmissionStandard(uEuro);
+    else if (resetAmbiguous) setEmissionStandard('');
+
+    const uTop = uniqueValue(specs, (s) => s.topSpeedKmh);
+    if (uTop) setTopSpeed(uTop);
+    else if (resetAmbiguous) setTopSpeed('');
+
+    const uAcc = uniqueValue(specs, (s) => s.zeroToHundredS);
+    if (uAcc) setAcceleration0to100(uAcc);
+    else if (resetAmbiguous) setAcceleration0to100('');
+
+    const uComb = uniqueValue(specs, (s) => s.fuelCombinedL100);
+    if (uComb) setFuelConsumptionCombined(uComb);
+    else if (resetAmbiguous) setFuelConsumptionCombined('');
+
+    const uCity = uniqueValue(specs, (s) => s.fuelCityL100);
+    if (uCity) setFuelConsumptionUrban(uCity);
+    else if (resetAmbiguous) setFuelConsumptionUrban('');
+
+    const uHwy = uniqueValue(specs, (s) => s.fuelHighwayL100);
+    if (uHwy) setFuelConsumptionExtraUrban(uHwy);
+    else if (resetAmbiguous) setFuelConsumptionExtraUrban('');
+
+    const uCo2 = uniqueValue(specs, (s) => s.co2Gkm);
+    if (uCo2) setCo2Emissions(uCo2);
+    else if (resetAmbiguous) setCo2Emissions('');
+
+    const uTank = uniqueValue(specs, (s) => s.fuelTankCapacityL);
+    if (uTank) setFuelTankCapacity(uTank);
+    else if (resetAmbiguous) setFuelTankCapacity('');
+
+    const uDrv = uniqueValue(specs, (s) => s.mappedDrivetrain);
+    if (uDrv && DRIVETRAIN_OPTIONS.includes(uDrv)) setDrivetrain(uDrv);
+    else if (resetAmbiguous) setDrivetrain('');
+
+    const uGb = uniqueValue(specs, (s) => s.mappedGearbox);
+    if (uGb && GEARBOX_TYPES.includes(uGb)) setGearboxType(uGb);
+    else if (resetAmbiguous) setGearboxType('');
+
+    const uGears = uniqueValue(specs, (s) => s.mappedGears);
+    if (uGears) setGears(uGears);
+    else if (resetAmbiguous) setGears('');
+
+    const uWeight = uniqueValue(specs, (s) => s.weight);
+    if (uWeight) setWeight(uWeight);
+
+    const uPf = uniqueValue(specs, (s) => s.particulateFilter);
+    if (uPf) setParticulateFilter(uPf);
+    else if (resetAmbiguous) setParticulateFilter('');
+
+    const distinctAdBlue = Array.from(new Set(specs.map((s) => s.adBlue)));
+    if (distinctAdBlue.length === 1) setAdBlue(distinctAdBlue[0]);
+    else if (resetAmbiguous) setAdBlue(false);
+
+    const distinctFacelift = Array.from(new Set(specs.map((s) => s.facelift)));
+    if (distinctFacelift.length === 1) setFacelift(distinctFacelift[0]);
+    else if (resetAmbiguous) setFacelift(false);
+
+    const uFaceliftName = uniqueValue(specs, (s) => s.faceliftName);
+    if (uFaceliftName) setFaceliftName(uFaceliftName);
+    else if (resetAmbiguous) setFaceliftName('');
+  };
+
+  const cascadeNarrowSpecs = (overrides: {
+    power?: string;
+    powerUnit?: string;
+    engineSize?: string;
+    fuelType?: string;
+    gearboxType?: string;
+    gears?: string;
+    drivetrain?: string;
+    emissionStandard?: string;
+  }) => {
+    if (variantsForBadge.length === 0) return;
+    const nextUnit = overrides.powerUnit ?? powerUnit;
+    const narrowed = filterSpecs(variantsForBadge, {
+      power: overrides.power ?? power,
+      powerUnit: nextUnit,
+      engineSize: overrides.engineSize ?? engineSize,
+      fuelType: overrides.fuelType ?? fuelType,
+      gearboxType: overrides.gearboxType ?? gearboxType,
+      gears: overrides.gears ?? gears,
+      drivetrain: overrides.drivetrain ?? drivetrain,
+      emissionStandard: overrides.emissionStandard ?? emissionStandard,
+    });
+    applyUniqueSpecs(narrowed, false, nextUnit);
+  };
 
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
@@ -634,22 +1209,27 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
     items: { key: keyof ScannedCarData; label: string; displayValue: string; checked: boolean }[];
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showDiscardDialog, setShowDiscardDialog] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (scannedModal) {
+      if (showDiscardDialog) {
+        e.stopPropagation();
+        setShowDiscardDialog(false);
+      } else if (scannedModal) {
         e.stopPropagation();
         setScannedModal(null);
       } else if (!saving && !scanning) {
-        onCancel();
+        e.stopPropagation();
+        setShowDiscardDialog(true);
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [scannedModal, saving, scanning, onCancel]);
+  }, [showDiscardDialog, scannedModal, saving, scanning]);
   const { language, t } = useLanguage();
   const toOptions = (items: string[]) =>
     items.map((item) => ({ value: item, label: getCarOptionLabel(item, language) }));
@@ -851,7 +1431,13 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
     setEquipments((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   };
 
-  const fuelSystemOptions = FUEL_SYSTEMS_BY_FUEL[fuelType] ?? [];
+  const fuelSystemOptions = useMemo(() => {
+    const base = FUEL_SYSTEMS_BY_FUEL[fuelType] ?? [];
+    const matched = distinctValues(variantsForBadge, (s) => s.mappedFuelSystem).filter((fs) =>
+      base.includes(fs)
+    );
+    return matched.length > 0 ? matched : base;
+  }, [variantsForBadge, fuelType]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -864,6 +1450,19 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
 
     setSaving(true);
     try {
+      if (vin.trim()) {
+        const duplicate = await isVinDuplicate(uid, vin, initialCar?.id);
+        if (duplicate) {
+          setError(
+            language === 'ro'
+              ? 'Există deja o mașină înregistrată cu acest VIN.'
+              : 'A car with this VIN already exists.'
+          );
+          setSaving(false);
+          return;
+        }
+      }
+
       await saveCar(uid, {
         id: initialCar?.id,
         createdAt: initialCar?.createdAt,
@@ -883,10 +1482,12 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
         fuelSystem,
         engineSize,
         engineCode,
+        enginePosition,
         engineLayout,
         cylinderLayout,
         numberOfCylinders: toInt(numberOfCylinders),
         valvesPerCylinder: toInt(valvesPerCylinder),
+        valvetrain,
         aspiration,
         power: toInt(power),
         powerUnit,
@@ -918,7 +1519,23 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
         tireWidth: toInt(tireWidth),
         tireAspectRatio: toInt(tireAspectRatio),
         tireDiameter: toInt(tireDiameter),
+        approvedTires,
         airbags: toInt(airbags),
+        euroNcapStars: Math.min(5, Math.max(0, toInt(euroNcapStars))),
+        bodyStyleName,
+        particulateFilter:
+          fuelType === 'Diesel'
+            ? particulateFilter.toUpperCase() === 'DPF'
+              ? 'DPF'
+              : 'None'
+            : fuelType === 'Petrol' || fuelType === 'LPG'
+            ? particulateFilter.toUpperCase() === 'GPF'
+              ? 'GPF'
+              : 'None'
+            : '',
+        adBlue: fuelType === 'Diesel' ? adBlue : false,
+        facelift,
+        faceliftName,
         equipments,
         accentColor: initialCar?.accentColor ?? null,
         activityCount: initialCar?.activityCount ?? 0,
@@ -932,18 +1549,24 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   };
 
   const identityFilled = [make, model, generation, engineVariant, year, color, licensePlate, vin, vehicleType, manufacturingCountry].filter((v) => v.trim() !== '').length;
-  const engineFilled = [fuelType, fuelSystem, engineSize, engineCode, engineLayout, cylinderLayout, numberOfCylinders, valvesPerCylinder, aspiration, power, torque, emissionStandard, co2Emissions, fuelConsumptionCombined, fuelConsumptionUrban, fuelConsumptionExtraUrban, fuelTankCapacity, batteryCapacity, gearboxType, gears, drivetrain, topSpeed, acceleration0to100].filter((v) => v.trim() !== '').length;
-  const dimensionsFilled = [length, width, height, wheelbase, weight, numberOfDoors, numberOfSeats, bootSpace, frontSuspension, rearSuspension, frontBrakes, rearBrakes, tireWidth, tireAspectRatio, tireDiameter].filter((v) => v.trim() !== '').length;
-  const safetyFilled = (airbags.trim() !== '' ? 1 : 0) + equipments.length;
+  const engineFilled = [fuelType, fuelSystem, engineSize, engineCode, engineLayout, cylinderLayout, numberOfCylinders, valvesPerCylinder, valvetrain, aspiration, power, torque].filter((v) => v.trim() !== '').length;
+  const emissionsFilled = [emissionStandard, co2Emissions, fuelConsumptionCombined, fuelConsumptionUrban, fuelConsumptionExtraUrban].filter((v) => v.trim() !== '').length + (adBlue ? 1 : 0) + (particulateFilter && particulateFilter.toLowerCase() !== 'none' ? 1 : 0);
+  const transmissionFilled = [gearboxType, gears, drivetrain, topSpeed, acceleration0to100].filter((v) => v.trim() !== '').length;
+  const dimensionsFilled = [length, width, height, wheelbase, weight, numberOfDoors, numberOfSeats, bootSpace, fuelTankCapacity, batteryCapacity].filter((v) => v.trim() !== '').length;
+  const chassisFilled = [frontSuspension, rearSuspension, frontBrakes, rearBrakes, tireWidth, tireAspectRatio, tireDiameter].filter((v) => v.trim() !== '').length;
+  const safetyFilled = (airbags.trim() !== '' ? 1 : 0) + (euroNcapStars.trim() !== '' ? 1 : 0) + equipments.length;
 
   const tabs: { key: FormTab; label: string; count: number; icon: (a: boolean) => React.ReactNode }[] = [
     { key: 'identity', label: t('tabIdentity'), count: identityFilled, icon: (a) => <Tag size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
     { key: 'engine', label: t('tabEngine'), count: engineFilled, icon: (a) => <Cpu size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+    { key: 'emissions', label: t('tabEmissions'), count: emissionsFilled, icon: (a) => <Leaf size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+    { key: 'transmission', label: t('tabTransmission'), count: transmissionFilled, icon: (a) => <Gauge size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
     { key: 'dimensions', label: t('tabDimensions'), count: dimensionsFilled, icon: (a) => <Ruler size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
+    { key: 'chassis', label: t('tabChassis'), count: chassisFilled, icon: (a) => <Disc size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
     { key: 'safety', label: t('tabSafety'), count: safetyFilled, icon: (a) => <ShieldCheck size={16} color={a ? '#fff' : 'var(--accent-bright)'} /> },
   ];
 
-  const tabOrder: FormTab[] = ['identity', 'engine', 'dimensions', 'safety'];
+  const tabOrder: FormTab[] = ['identity', 'engine', 'emissions', 'transmission', 'dimensions', 'chassis', 'safety'];
   const currentTabIdx = tabOrder.indexOf(activeTab);
 
   return (
@@ -995,7 +1618,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
       >
         <button
           type="button"
-          onClick={onCancel}
+          onClick={() => setShowDiscardDialog(true)}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -1226,12 +1849,16 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 label={t('fieldMake')}
                 selectLabel={t('selectOption')}
                 searchPlaceholder={t('searchBrand')}
+                brands={availableBrands}
                 value={make}
                 onChange={(newMake) => {
-                  setMake(newMake);
-                  const nextModels = getModelsForBrand(newMake);
-                  if (nextModels.length > 0 && !nextModels.includes(model)) {
+                  if (newMake !== make) {
+                    setMake(newMake);
                     setModel('');
+                    setGeneration('');
+                    setEngineVariant('');
+                    setYear('');
+                    clearEngineSpecs();
                   }
                 }}
               />
@@ -1240,13 +1867,62 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 selectLabel={t('selectOption')}
                 chooseFromListLabel={t('chooseFromList')}
                 otherCustomLabel={t('otherCustom')}
-                make={make}
+                models={modelsForBrand}
                 value={model}
-                onChange={setModel}
+                onChange={(newModel) => {
+                  if (newModel !== model) {
+                    setModel(newModel);
+                    setGeneration('');
+                    setEngineVariant('');
+                    setYear('');
+                    clearEngineSpecs();
+                  }
+                }}
               />
-              <TextField label={t('fieldGeneration')} value={generation} onChange={setGeneration} />
-              <TextField label={t('fieldEngineBadge')} value={engineVariant} onChange={setEngineVariant} />
-              <TextField label={t('fieldYear')} value={year} onChange={(v) => setYear(v.replace(/\D/g, ''))} maxLength={4} />
+              <ComboboxField
+                label={t('fieldGeneration')}
+                value={generation}
+                options={generationsForModel}
+                onChange={(val) => setGeneration(val)}
+                onClear={() => {
+                  setGeneration('');
+                  setEngineVariant('');
+                  setYear('');
+                  clearEngineSpecs();
+                }}
+                onSelectOption={(genOption) => {
+                  if (generation !== genOption) {
+                    setEngineVariant('');
+                    setYear('');
+                    clearEngineSpecs();
+                  }
+                  setGeneration(genOption);
+                  applyGenerationMeta(getGenerationMeta(modelData, genOption));
+                }}
+              />
+              <ComboboxField
+                label={t('fieldEngineBadge')}
+                value={engineVariant}
+                options={badgesForGen}
+                onChange={(val) => setEngineVariant(val)}
+                onClear={() => {
+                  setEngineVariant('');
+                  clearEngineSpecs();
+                }}
+                onSelectOption={(badge) => {
+                  setEngineVariant(badge);
+                  const matches = getVariants(modelData, generation, badge);
+                  applyUniqueSpecs(matches, true);
+                }}
+              />
+              <ComboboxField
+                label={t('fieldYear')}
+                value={year}
+                options={yearCatalogOptions}
+                numericOnly
+                maxLength={4}
+                onChange={(v) => setYear(v)}
+              />
               <SelectField
                 label={t('fieldColor')}
                 placeholder={t('selectOption')}
@@ -1267,12 +1943,32 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 value={licensePlate}
                 onChange={(v) => setLicensePlate(v.toUpperCase())}
               />
-              <TextField
-                label={t('fieldVin')}
-                value={vin}
-                onChange={(v) => setVin(v.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, ''))}
-                maxLength={17}
-              />
+              <div>
+                <TextField
+                  label={t('fieldVin')}
+                  value={vin}
+                  onChange={(v) => {
+                    const upper = v.toUpperCase();
+                    const cleaned = upper.replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17);
+                    if (upper.length > cleaned.length && /[^A-HJ-NPR-Z0-9]/.test(upper)) {
+                      setVinWarning(
+                        language === 'ro'
+                          ? 'VIN nu poate conține I, O, Q sau caractere speciale.'
+                          : 'VIN cannot contain I, O, Q, or special characters.'
+                      );
+                    } else {
+                      setVinWarning(null);
+                    }
+                    setVin(cleaned);
+                  }}
+                  maxLength={17}
+                />
+                {vinWarning && (
+                  <div style={{ fontSize: '11.5px', color: '#f59e0b', marginTop: '4px', fontWeight: 600 }}>
+                    {vinWarning}
+                  </div>
+                )}
+              </div>
               <SelectField
                 label={t('fieldVehicleType')}
                 placeholder={t('selectOption')}
@@ -1300,8 +1996,9 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 onChange={(v) => {
                   setFuelType(v);
                   setFuelSystem('');
+                  cascadeNarrowSpecs({ fuelType: v });
                 }}
-                options={toOptions(FUEL_TYPES)}
+                options={toOptions(fuelCatalogOptions)}
               />
               {fuelSystemOptions.length > 0 ? (
                 <SelectField
@@ -1314,8 +2011,25 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
               ) : (
                 <TextField label={t('fieldFuelSystem')} value={fuelSystem} onChange={setFuelSystem} />
               )}
-              <TextField label={`${t('fieldEngineSize')} (L / cc)`} value={engineSize} onChange={setEngineSize} />
+              <ComboboxField
+                label={`${t('fieldEngineSize')} (L / cc)`}
+                value={engineSize}
+                options={engineSizeCatalogOptions}
+                suffix="cc"
+                onChange={(v) => setEngineSize(v)}
+                onSelectOption={(v) => {
+                  setEngineSize(v);
+                  cascadeNarrowSpecs({ engineSize: v });
+                }}
+              />
               <TextField label={t('fieldEngineCode')} value={engineCode} onChange={setEngineCode} />
+              <SelectField
+                label={language === 'ro' ? 'Poziție motor' : 'Engine Position'}
+                placeholder={t('selectOption')}
+                value={enginePosition}
+                onChange={setEnginePosition}
+                options={toOptions(ENGINE_POSITIONS)}
+              />
               <SelectField
                 label={t('fieldEngineLayout')}
                 placeholder={t('selectOption')}
@@ -1328,53 +2042,214 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 placeholder={t('selectOption')}
                 value={cylinderLayout}
                 onChange={setCylinderLayout}
-                options={toOptions(CYLINDER_LAYOUTS)}
+                options={toOptions(cylinderLayoutCatalogOptions)}
               />
-              <TextField label={t('fieldCylinders')} value={numberOfCylinders} onChange={(v) => setNumberOfCylinders(v.replace(/\D/g, ''))} />
-              <TextField label={t('fieldValves')} value={valvesPerCylinder} onChange={(v) => setValvesPerCylinder(v.replace(/\D/g, ''))} />
+              <TextField
+                label={t('fieldCylinders')}
+                value={numberOfCylinders}
+                onChange={(v) => {
+                  const clean = v.replace(/\D/g, '');
+                  setNumberOfCylinders(clean);
+                  const cyl = parseInt(clean, 10) || 0;
+                  const vpc = parseInt(valvesPerCylinder, 10) || 0;
+                  const tot = parseInt(totalValves, 10) || 0;
+                  if (cyl > 0 && vpc > 0) setTotalValves(String(cyl * vpc));
+                  else if (cyl > 0 && tot > 0 && tot % cyl === 0) setValvesPerCylinder(String(tot / cyl));
+                }}
+              />
+              <TextField
+                label={t('fieldValves')}
+                value={valvesPerCylinder}
+                onChange={(v) => {
+                  const clean = v.replace(/\D/g, '');
+                  setValvesPerCylinder(clean);
+                  const cyl = parseInt(numberOfCylinders, 10) || 0;
+                  const vpc = parseInt(clean, 10) || 0;
+                  const tot = parseInt(totalValves, 10) || 0;
+                  if (cyl > 0 && vpc > 0) setTotalValves(String(cyl * vpc));
+                  else if (vpc > 0 && tot > 0 && tot % vpc === 0) setNumberOfCylinders(String(tot / vpc));
+                }}
+              />
+              <TextField
+                label={t('fieldTotalValves')}
+                value={totalValves}
+                onChange={(v) => {
+                  const clean = v.replace(/\D/g, '');
+                  setTotalValves(clean);
+                  const tot = parseInt(clean, 10) || 0;
+                  const cyl = parseInt(numberOfCylinders, 10) || 0;
+                  const vpc = parseInt(valvesPerCylinder, 10) || 0;
+                  if (tot > 0 && cyl > 0 && tot % cyl === 0) setValvesPerCylinder(String(tot / cyl));
+                  else if (tot > 0 && vpc > 0 && tot % vpc === 0) setNumberOfCylinders(String(tot / vpc));
+                }}
+              />
+              <ComboboxField
+                label={t('fieldValvetrain')}
+                value={valvetrain}
+                options={valvetrainCatalogOptions}
+                onChange={setValvetrain}
+              />
               <SelectField
                 label={t('fieldAspiration')}
                 placeholder={t('selectOption')}
                 value={aspiration}
                 onChange={setAspiration}
-                options={toOptions(ASPIRATION_OPTIONS)}
+                options={toOptions(aspirationCatalogOptions)}
               />
-              <TextField label={t('fieldPower')} value={power} onChange={(v) => setPower(v.replace(/\D/g, ''))} />
+              <ComboboxField
+                label={t('fieldPower')}
+                value={power}
+                options={powerCatalogOptions}
+                numericOnly
+                suffix={powerUnit}
+                onChange={(v) => setPower(v)}
+                onSelectOption={(v) => {
+                  setPower(v);
+                  cascadeNarrowSpecs({ power: v });
+                }}
+              />
               <SelectField
                 label={t('fieldPowerUnit')}
                 placeholder={t('selectOption')}
                 value={powerUnit}
-                onChange={setPowerUnit}
+                onChange={(nextUnit) => {
+                  setPowerUnit(nextUnit);
+                  if (variantsForBadge.length > 0) {
+                    const narrowed = filterSpecs(variantsForBadge, {
+                      powerUnit: nextUnit,
+                      engineSize,
+                      fuelType,
+                      gearboxType,
+                      gears,
+                      drivetrain,
+                      emissionStandard,
+                      excludeField: 'power',
+                    });
+                    const uPower = uniqueValue(narrowed, (s) => powerForUnit(s, nextUnit));
+                    if (uPower) setPower(uPower);
+                  }
+                }}
                 options={toOptions(POWER_UNITS)}
               />
               <TextField label={`${t('fieldTorque')} (Nm)`} value={torque} onChange={(v) => setTorque(v.replace(/\D/g, ''))} />
+            </div>
+          )}
+
+          {activeTab === 'emissions' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
               <SelectField
                 label={t('fieldEmission')}
                 placeholder={t('selectOption')}
                 value={emissionStandard}
-                onChange={setEmissionStandard}
-                options={toOptions(EMISSION_STANDARDS)}
+                onChange={(v) => {
+                  setEmissionStandard(v);
+                  cascadeNarrowSpecs({ emissionStandard: v });
+                }}
+                options={toOptions(emissionCatalogOptions)}
               />
               <TextField label={`${t('fieldCo2')} (${co2Label})`} value={co2Emissions} onChange={(v) => setCo2Emissions(v.replace(/\D/g, ''))} />
+              {(fuelType === 'Petrol' || fuelType === 'LPG') && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', alignSelf: 'end', paddingBottom: '6px' }}>
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      fontSize: '13.5px',
+                      fontWeight: 500,
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={particulateFilter.toUpperCase() === 'GPF'}
+                      onChange={(e) => setParticulateFilter(e.target.checked ? 'GPF' : 'None')}
+                      style={{ width: '16px', height: '16px', accentColor: 'var(--accent)', cursor: 'pointer' }}
+                    />
+                    GPF
+                  </label>
+                </div>
+              )}
+              {fuelType === 'Diesel' && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '20px', alignSelf: 'end', paddingBottom: '6px' }}>
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      fontSize: '13.5px',
+                      fontWeight: 500,
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={particulateFilter.toUpperCase() === 'DPF'}
+                      onChange={(e) => setParticulateFilter(e.target.checked ? 'DPF' : 'None')}
+                      style={{ width: '16px', height: '16px', accentColor: 'var(--accent)', cursor: 'pointer' }}
+                    />
+                    DPF
+                  </label>
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      fontSize: '13.5px',
+                      fontWeight: 500,
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={adBlue}
+                      onChange={(e) => setAdBlue(e.target.checked)}
+                      style={{ width: '16px', height: '16px', accentColor: 'var(--accent)', cursor: 'pointer' }}
+                    />
+                    {t('fieldAdBlue')}
+                  </label>
+                </div>
+              )}
               <TextField label={`${t('fieldConsCombined')} (${consumptionLabel})`} value={fuelConsumptionCombined} onChange={setFuelConsumptionCombined} />
               <TextField label={`${t('fieldConsUrban')} (${consumptionLabel})`} value={fuelConsumptionUrban} onChange={setFuelConsumptionUrban} />
               <TextField label={`${t('fieldConsExtra')} (${consumptionLabel})`} value={fuelConsumptionExtraUrban} onChange={setFuelConsumptionExtraUrban} />
-              <TextField label={`${t('fieldFuelTank')} (${volumeLabel})`} value={fuelTankCapacity} onChange={setFuelTankCapacity} />
-              <TextField label={`${t('fieldBattery')} (kWh)`} value={batteryCapacity} onChange={setBatteryCapacity} />
+            </div>
+          )}
+
+          {activeTab === 'transmission' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
               <SelectField
                 label={t('fieldGearbox')}
                 placeholder={t('selectOption')}
                 value={gearboxType}
-                onChange={setGearboxType}
-                options={toOptions(GEARBOX_TYPES)}
+                onChange={(v) => {
+                  setGearboxType(v);
+                  cascadeNarrowSpecs({ gearboxType: v });
+                }}
+                options={toOptions(gearboxCatalogOptions)}
               />
-              <TextField label={t('fieldGears')} value={gears} onChange={setGears} />
+              <ComboboxField
+                label={t('fieldGears')}
+                value={gears}
+                options={gearsCatalogOptions}
+                onChange={(v) => setGears(v)}
+                onSelectOption={(v) => {
+                  setGears(v);
+                  cascadeNarrowSpecs({ gears: v });
+                }}
+              />
               <SelectField
                 label={t('fieldDrivetrain')}
                 placeholder={t('selectOption')}
                 value={drivetrain}
-                onChange={setDrivetrain}
-                options={toOptions(DRIVETRAIN_OPTIONS)}
+                onChange={(v) => {
+                  setDrivetrain(v);
+                  cascadeNarrowSpecs({ drivetrain: v });
+                }}
+                options={toOptions(drivetrainCatalogOptions)}
               />
               <TextField label={`${t('fieldTopSpeed')} (${speedLabel})`} value={topSpeed} onChange={setTopSpeed} />
               <TextField label={`${accelerationLabel} (s)`} value={acceleration0to100} onChange={setAcceleration0to100} />
@@ -1391,6 +2266,13 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
               <TextField label={t('fieldDoors')} value={numberOfDoors} onChange={(v) => setNumberOfDoors(v.replace(/\D/g, ''))} />
               <TextField label={t('fieldSeats')} value={numberOfSeats} onChange={(v) => setNumberOfSeats(v.replace(/\D/g, ''))} />
               <TextField label={`${t('fieldBootSpace')} (L)`} value={bootSpace} onChange={(v) => setBootSpace(v.replace(/\D/g, ''))} />
+              <TextField label={`${t('fieldFuelTank')} (${volumeLabel})`} value={fuelTankCapacity} onChange={setFuelTankCapacity} />
+              <TextField label={`${t('fieldBattery')} (kWh)`} value={batteryCapacity} onChange={setBatteryCapacity} />
+            </div>
+          )}
+
+          {activeTab === 'chassis' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
               <SelectField
                 label={t('fieldFrontSusp')}
                 placeholder={t('selectOption')}
@@ -1422,37 +2304,136 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
               <TextField label={`${t('fieldTireWidth')} (mm)`} value={tireWidth} onChange={(v) => setTireWidth(v.replace(/\D/g, ''))} />
               <TextField label={`${t('fieldTireRatio')} (%)`} value={tireAspectRatio} onChange={(v) => setTireAspectRatio(v.replace(/\D/g, ''))} />
               <TextField label={`${t('fieldTireDiam')} (in)`} value={tireDiameter} onChange={(v) => setTireDiameter(v.replace(/\D/g, ''))} />
+              <div style={{ gridColumn: '1 / -1', marginTop: '4px' }}>
+                <label style={labelStyle}>
+                  {language === 'ro' ? 'Anvelope omologate' : 'Approved Tires'}
+                </label>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: approvedTires.length > 0 ? '8px' : '0' }}>
+                  {approvedTires.map((tire) => (
+                    <span
+                      key={tire}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '5px 10px',
+                        borderRadius: '9999px',
+                        backgroundColor: 'var(--bg-card-soft)',
+                        border: '1px solid var(--border-color)',
+                        color: 'var(--text-primary)',
+                        fontSize: '12.5px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {tire}
+                      <button
+                        type="button"
+                        onClick={() => setApprovedTires((prev) => prev.filter((item) => item !== tire))}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--text-muted)',
+                          cursor: 'pointer',
+                          padding: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                        }}
+                        title="Remove"
+                      >
+                        <X size={13} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', gap: '8px', maxWidth: '340px' }}>
+                  <input
+                    type="text"
+                    placeholder="215/60 R16"
+                    value={newApprovedTire}
+                    onChange={(e) => setNewApprovedTire(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const val = newApprovedTire.trim();
+                        if (val && !approvedTires.includes(val)) {
+                          setApprovedTires((prev) => [...prev, val]);
+                          setNewApprovedTire('');
+                        }
+                      }
+                    }}
+                    style={inputStyle}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = newApprovedTire.trim();
+                      if (val && !approvedTires.includes(val)) {
+                        setApprovedTires((prev) => [...prev, val]);
+                        setNewApprovedTire('');
+                      }
+                    }}
+                    style={{
+                      padding: '0 14px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--border-strong)',
+                      backgroundColor: 'var(--bg-card-soft)',
+                      color: 'var(--accent-text)',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
           {activeTab === 'safety' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ maxWidth: '220px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 220px))', gap: '12px' }}>
                 <TextField label={t('fieldAirbags')} value={airbags} onChange={(v) => setAirbags(v.replace(/\D/g, ''))} />
+                <TextField
+                  label={`${t('fieldEuroNcap')} (1–5)`}
+                  value={euroNcapStars}
+                  onChange={(v) => {
+                    const clean = v.replace(/[^1-5]/g, '').slice(0, 1);
+                    setEuroNcapStars(clean);
+                  }}
+                />
               </div>
               <div>
                 <label style={labelStyle}>{t('fieldSafetySystems')}</label>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '8px' }}>
                   {SAFETY_EQUIPMENTS.map((eq) => {
                     const active = equipments.includes(eq.id);
                     return (
-                      <button
+                      <label
                         key={eq.id}
-                        type="button"
-                        onClick={() => toggleEquipment(eq.id)}
                         style={{
-                          padding: '8px 16px',
-                          borderRadius: '9999px',
-                          border: active ? 'none' : '1px solid var(--border-strong)',
-                          backgroundColor: active ? 'var(--accent)' : 'var(--bg-input)',
-                          color: active ? '#ffffff' : 'var(--text-primary)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '8px 12px',
+                          borderRadius: '10px',
+                          border: active ? '1px solid var(--accent)' : '1px solid var(--border-strong)',
+                          backgroundColor: active ? 'var(--bg-badge)' : 'var(--bg-input)',
+                          color: 'var(--text-primary)',
                           fontSize: '13px',
                           fontWeight: 600,
                           cursor: 'pointer',
                         }}
                       >
+                        <input
+                          type="checkbox"
+                          checked={active}
+                          onChange={() => toggleEquipment(eq.id)}
+                          style={{ width: '16px', height: '16px', accentColor: 'var(--accent)', cursor: 'pointer' }}
+                        />
                         {eq.label}
-                      </button>
+                      </label>
                     );
                   })}
                 </div>
@@ -1706,6 +2687,16 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
           </div>,
           document.body
         )}
+      <ConfirmDialog
+        open={showDiscardDialog}
+        message={t('discardChangesMessage')}
+        confirmLabel={t('discardChangesConfirm')}
+        onConfirm={() => {
+          setShowDiscardDialog(false);
+          onCancel();
+        }}
+        onCancel={() => setShowDiscardDialog(false)}
+      />
     </form>
   );
 }

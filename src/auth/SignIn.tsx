@@ -1,6 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { auth } from '../firebase';
+import { useRef, useState } from 'react';
+import {
+  GoogleAuthProvider,
+  signInWithCredential,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+} from 'firebase/auth';
+import { invoke } from '@tauri-apps/api/core';
+import { auth, firebaseConfig } from '../firebase';
 import { useNavigate, Link } from 'react-router-dom';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { useAuth } from './useAuth';
@@ -18,25 +24,6 @@ export default function SignIn() {
   const navigate = useNavigate();
   const { continueAsGuest } = useAuth();
   const { t } = useLanguage();
-
-  useEffect(() => {
-    const ipc = (window as unknown as {
-      ipcRenderer?: {
-        on?: (channel: string, listener: (...args: unknown[]) => void) => void;
-        off?: (channel: string, listener: (...args: unknown[]) => void) => void;
-      };
-    }).ipcRenderer;
-    if (!ipc?.on) return;
-
-    const handlePopupClosed = () => {
-      setLoading(false);
-    };
-
-    ipc.on('auth-popup-closed', handlePopupClosed);
-    return () => {
-      ipc.off?.('auth-popup-closed', handlePopupClosed);
-    };
-  }, []);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,9 +50,23 @@ export default function SignIn() {
     setLoading(true);
     const attemptId = ++googleAttemptRef.current;
     try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      await signInWithPopup(auth, provider);
+      const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+      if (isTauri) {
+        const res = await invoke<{ idToken: string; accessToken?: string | null }>('google_auth', {
+          config: {
+            apiKey: firebaseConfig.apiKey,
+            authDomain: firebaseConfig.authDomain,
+            projectId: firebaseConfig.projectId,
+            appId: firebaseConfig.appId,
+          },
+        });
+        const credential = GoogleAuthProvider.credential(res.idToken, res.accessToken || undefined);
+        await signInWithCredential(auth, credential);
+      } else {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await signInWithPopup(auth, provider);
+      }
       googleAttemptRef.current++;
       navigate('/');
     } catch (err: any) {

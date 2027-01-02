@@ -20,10 +20,12 @@ export const FUEL_SYSTEMS_BY_FUEL: Record<string, string[]> = {
   Diesel: ['Injection Pump', 'Pumpe Duse', 'Common Rail'],
 };
 
+export const ENGINE_POSITIONS = ['Front', 'Mid', 'Rear'];
 export const ENGINE_LAYOUTS = ['Transverse', 'Longitudinal'];
 export const CYLINDER_LAYOUTS = ['Inline', 'V', 'W', 'Boxer'];
+export const VALVETRAIN_OPTIONS = ['DOHC', 'SOHC', 'OHC', 'OHV'];
 export const ASPIRATION_OPTIONS = ['Naturally Aspirated', 'Turbocharged', 'Supercharged'];
-export const EMISSION_STANDARDS = ['Non-Euro', 'Euro 1', 'Euro 2', 'Euro 3', 'Euro 4', 'Euro 5', 'Euro 6'];
+export const EMISSION_STANDARDS = ['Non-Euro', 'Euro 1', 'Euro 2', 'Euro 3', 'Euro 4', 'Euro 5', 'Euro 6', 'Euro 6d'];
 export const GEARBOX_TYPES = ['Manual', 'Automatic', 'CVT', 'DCT', 'AMT'];
 export const DRIVETRAIN_OPTIONS = ['FWD', 'RWD', 'AWD'];
 export const POWER_UNITS = ['hp', 'kW'];
@@ -110,7 +112,12 @@ export const SAFETY_EQUIPMENTS = [
   { id: CarEquipment.ABS, label: 'ABS' },
   { id: CarEquipment.ESP, label: 'ESP' },
   { id: CarEquipment.ASR, label: 'ASR' },
+  { id: CarEquipment.TPMS, label: 'TPMS' },
   { id: CarEquipment.ISOFIX, label: 'ISOFIX' },
+  { id: CarEquipment.LANE_ASSIST, label: 'Lane Assist' },
+  { id: CarEquipment.AEB, label: 'AEB' },
+  { id: CarEquipment.BLIND_SPOT, label: 'Blind Spot' },
+  { id: CarEquipment.ADAPTIVE_CRUISE, label: 'Adaptive Cruise' },
 ];
 
 export const TIRE_BRANDS: string[] = [

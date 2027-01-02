@@ -15,6 +15,7 @@ export interface Car {
   powerUnit: string;
   torque: number;
   engineCode: string;
+  enginePosition: string;
   engineLayout: string;
   cylinderLayout: string;
   length: number;
@@ -44,19 +45,27 @@ export interface Car {
   numberOfSeats: number;
   numberOfCylinders: number;
   valvesPerCylinder: number;
+  valvetrain?: string;
   numberOfDoors: number;
   bootSpace: number;
   tireWidth: number;
   tireAspectRatio: number;
   tireDiameter: number;
+  approvedTires: string[];
   equipments: string[];
   accentColor: number | null; // Long in Kotlin translates to number in JS
   createdAt: Date;
   updatedAt: Date;
   activityCount: number;
   airbags: number;
+  euroNcapStars: number;
   generation: string;
+  bodyStyleName: string;
   engineVariant: string;
+  particulateFilter: string;
+  adBlue: boolean;
+  facelift: boolean;
+  faceliftName: string;
   isPendingSync: boolean;
 }
 
@@ -82,5 +91,10 @@ export const CarEquipment = {
   ABS: 'safety_abs',
   ESP: 'safety_esp',
   ASR: 'safety_asr',
+  TPMS: 'safety_tpms',
   ISOFIX: 'safety_isofix',
+  LANE_ASSIST: 'safety_lane_assist',
+  AEB: 'safety_aeb',
+  BLIND_SPOT: 'safety_blind_spot',
+  ADAPTIVE_CRUISE: 'safety_adaptive_cruise',
 };

@@ -1,0 +1,95 @@
+{
+  "brand": "porsche",
+  "model": "914",
+  "generations": {
+    "Mk1 (1969-1976)": {
+      "enginePosition": "Middle",
+      "engineLayout": "Longitudinal",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "1969",
+          "y1": "1976",
+          "manufacturingCountries": [
+            "Germany"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": null,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Convertible",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "",
+                "width": "",
+                "height": "",
+                "wheelbase": "",
+                "bootSpace": ""
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "",
+                "rearBrakes": "",
+                "tires": []
+              },
+              "engines": {
+                "2.0L": [
+                  {
+                    "engineCode": [],
+                    "hp": "100",
+                    "kw": "74",
+                    "cc": "1971",
+                    "tq": "159",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Boxer",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "OHV",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "RWD",
+                    "euro": "Non-Euro",
+                    "y0": "1973",
+                    "y1": "1976",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ]
+              },
+              "y0": "1969",
+              "y1": "1976"
+            }
+          ]
+        }
+      ],
+      "y0": "1969",
+      "y1": "1976"
+    }
+  }
+}

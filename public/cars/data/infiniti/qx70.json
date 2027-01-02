@@ -1,0 +1,253 @@
+{
+  "brand": "infiniti",
+  "model": "QX70",
+  "generations": {
+    "Mk2 (2017+)": {
+      "enginePosition": "Front",
+      "engineLayout": "Longitudinal",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2017",
+          "y1": "",
+          "manufacturingCountries": [
+            "Japan"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": true,
+            "esp": true,
+            "tractionControl": true,
+            "tpms": true,
+            "isofix": true,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "SUV",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "4859",
+                "width": "1928",
+                "height": "1651",
+                "wheelbase": "2885",
+                "bootSpace": "702"
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "Ventilated Discs",
+                "rearBrakes": "Ventilated Discs",
+                "tires": []
+              },
+              "engines": {
+                "3.7 V6": [
+                  {
+                    "engineCode": [],
+                    "hp": "325",
+                    "kw": "239",
+                    "cc": "3696",
+                    "tq": "362",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "V",
+                    "numberOfCylinders": 6,
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Direct Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "7",
+                    "drv": "AWD",
+                    "euro": "Euro 6",
+                    "y0": "2017",
+                    "y1": "",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1960"
+                  }
+                ]
+              },
+              "y0": "2017",
+              "y1": ""
+            }
+          ]
+        }
+      ],
+      "y0": "2017",
+      "y1": ""
+    },
+    "Mk1 (2013-2017)": {
+      "enginePosition": "Front",
+      "engineLayout": "Longitudinal",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2013",
+          "y1": "2017",
+          "manufacturingCountries": [
+            "Japan"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": true,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "SUV",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "4859",
+                "width": "1928",
+                "height": "1679",
+                "wheelbase": "2885",
+                "bootSpace": "702"
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "Ventilated Discs",
+                "rearBrakes": "Ventilated Discs",
+                "tires": [
+                  {
+                    "width": "265",
+                    "aspectRatio": "60",
+                    "diameter": "18",
+                    "raw": "265/60 R18"
+                  }
+                ]
+              },
+              "engines": {
+                "3.7 V6": [
+                  {
+                    "engineCode": [],
+                    "hp": "328",
+                    "kw": "242",
+                    "cc": "3696",
+                    "tq": "362",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "V",
+                    "numberOfCylinders": 6,
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Direct Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "7",
+                    "drv": "AWD",
+                    "euro": "Euro 5",
+                    "y0": "2013",
+                    "y1": "2017",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1960"
+                  },
+                  {
+                    "engineCode": [],
+                    "hp": "328",
+                    "kw": "242",
+                    "cc": "3696",
+                    "tq": "362",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "V",
+                    "numberOfCylinders": 6,
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Direct Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "7",
+                    "drv": "RWD",
+                    "euro": "Euro 5",
+                    "y0": "2013",
+                    "y1": "2017",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1960"
+                  }
+                ],
+                "5.0 V8": [
+                  {
+                    "engineCode": [],
+                    "hp": "395",
+                    "kw": "291",
+                    "cc": "5026",
+                    "tq": "500",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "V",
+                    "numberOfCylinders": 8,
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Direct Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "7",
+                    "drv": "AWD",
+                    "euro": "Euro 5",
+                    "y0": "2013",
+                    "y1": "2017",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1960"
+                  }
+                ]
+              },
+              "y0": "2013",
+              "y1": "2017"
+            }
+          ]
+        }
+      ],
+      "y0": "2013",
+      "y1": "2017"
+    }
+  }
+}

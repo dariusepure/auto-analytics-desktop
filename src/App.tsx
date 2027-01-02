@@ -11,19 +11,27 @@ import { auth } from './firebase';
 import SignIn from './auth/SignIn';
 import SignUp from './auth/SignUp';
 import ForgotPassword from './auth/ForgotPassword';
+import ResetPassword from './auth/ResetPassword';
 import ProtectedRoute from './auth/ProtectedRoute';
 import { useAuth } from './auth/useAuth';
-import { Car, Settings, LogOut, UserCheck, WifiOff, Sun, Moon, Bell, Shield, Ticket, User, KeyRound, Ruler, Globe, Plus, X, Check, Lock, Trash2, AlertTriangle } from 'lucide-react';
-import { useCars, useExpirationAlerts } from './services/carsService';
+import { Car, Settings, LogOut, UserCheck, WifiOff, Sun, Moon, User, KeyRound, Ruler, Globe, Plus, X, Check, Lock, Trash2, AlertTriangle } from 'lucide-react';
+import { useCars } from './services/carsService';
 import CarFleet from './components/CarFleet';
 import ConfirmDialog from './components/ConfirmDialog';
 import DevWorksBadge from './components/DevWorksBadge';
 import LanguageFlag from './components/LanguageFlag';
 import { ToastProvider, useToast } from './components/ToastContext';
 import {
+  AI_PROVIDER_META,
+  detectProviderFromKey,
+  fetchAvailableModels,
   getLocalGeminiKeyOverride,
+  getLocalModelOverride,
   loadGeminiConfig,
   setLocalGeminiKeyOverride,
+  setLocalModelOverride,
+  setLocalProviderOverride,
+  type AiProviderId,
   type GeminiRemoteConfig,
 } from './services/geminiService';
 import { useLanguage } from './i18n/LanguageContext';
@@ -67,12 +75,18 @@ function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: () =>
 
 function DashboardLayout() {
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [inspectionAlerts, setInspectionAlerts] = useState(() => window.localStorage.getItem('alert_itp') !== 'false');
-  const [insuranceAlerts, setInsuranceAlerts] = useState(() => window.localStorage.getItem('alert_insurance') !== 'false');
-  const [vignetteAlerts, setVignetteAlerts] = useState(() => window.localStorage.getItem('alert_vignette') !== 'false');
   const [geminiOverride, setGeminiOverride] = useState(() => getLocalGeminiKeyOverride());
   const [remoteGeminiInfo, setRemoteGeminiInfo] = useState<GeminiRemoteConfig | null>(null);
   const [keySavedMsg, setKeySavedMsg] = useState('');
+  const [detectingModels, setDetectingModels] = useState(false);
+  const [modelPickerModal, setModelPickerModal] = useState<{
+    provider: AiProviderId;
+    models: string[];
+    selected: string;
+    query: string;
+    usedFallback: boolean;
+    error?: string;
+  } | null>(null);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [showDeleteAccount, setShowDeleteAccount] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -88,18 +102,6 @@ function DashboardLayout() {
   const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
-    window.localStorage.setItem('alert_itp', String(inspectionAlerts));
-  }, [inspectionAlerts]);
-
-  useEffect(() => {
-    window.localStorage.setItem('alert_insurance', String(insuranceAlerts));
-  }, [insuranceAlerts]);
-
-  useEffect(() => {
-    window.localStorage.setItem('alert_vignette', String(vignetteAlerts));
-  }, [vignetteAlerts]);
-
-  useEffect(() => {
     loadGeminiConfig().then(setRemoteGeminiInfo);
   }, []);
   const { currentUser, isGuest, exitGuestMode } = useAuth();
@@ -113,12 +115,6 @@ function DashboardLayout() {
   const { cars, loading: carsLoading, error: carsError } = useCars(
     isGuest ? null : currentUser?.uid ?? null
   );
-  const expirationAlerts = useExpirationAlerts(
-    isGuest ? null : currentUser?.uid ?? null,
-    cars,
-    { inspection: inspectionAlerts, insurance: insuranceAlerts, vignette: vignetteAlerts }
-  );
-  const [alertsDismissed, setAlertsDismissed] = useState(false);
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [showQuickPicker, setShowQuickPicker] = useState(false);
   const pinnedStorageKey = `pinned_quick_cars_${isGuest ? 'guest' : currentUser?.uid ?? 'guest'}`;
@@ -171,10 +167,11 @@ function DashboardLayout() {
       if (showLogoutConfirm) setShowLogoutConfirm(false);
       if (showChangePassword && !pwdSaving) setShowChangePassword(false);
       if (showDeleteAccount && !deletingAccount) setShowDeleteAccount(false);
+      if (modelPickerModal) setModelPickerModal(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showQuickPicker, showLogoutConfirm, showChangePassword, pwdSaving, showDeleteAccount, deletingAccount]);
+  }, [showQuickPicker, showLogoutConfirm, showChangePassword, pwdSaving, showDeleteAccount, deletingAccount, modelPickerModal]);
 
   const navigate = useNavigate();
 
@@ -359,7 +356,7 @@ function DashboardLayout() {
                 gap: '5px',
               }}
             >
-              <LanguageFlag code={language === 'en' ? 'gb' : 'ro'} />
+              <LanguageFlag code={language === 'en' ? 'us' : 'ro'} />
               {language === 'en' ? 'EN' : 'RO'}
             </button>
             <button
@@ -464,73 +461,6 @@ function DashboardLayout() {
               )}
             </div>
 
-            {!selectedCarId && expirationAlerts.length > 0 && !alertsDismissed && (
-              <div
-                className="anim-fade-slide"
-                style={{
-                  marginBottom: '18px',
-                  padding: '12px 16px',
-                  borderRadius: '14px',
-                  backgroundColor: 'var(--bg-surface)',
-                  border: `1px solid ${expirationAlerts.some((a) => a.daysLeft < 0) ? 'var(--danger-border)' : 'rgba(245, 158, 11, 0.45)'}`,
-                  boxShadow: 'var(--card-shadow)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    <Bell size={15} color={expirationAlerts.some((a) => a.daysLeft < 0) ? 'var(--danger-text)' : '#f59e0b'} />
-                    <span>
-                      {language === 'ro'
-                        ? `Alerte expirare (${expirationAlerts.length})`
-                        : `Expiration Alerts (${expirationAlerts.length})`}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setAlertsDismissed(true)}
-                    style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '2px' }}
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  {expirationAlerts.map((alert) => {
-                    const isExpired = alert.daysLeft < 0;
-                    const kindLabel =
-                      alert.kind === 'inspection'
-                        ? t('inspection')
-                        : alert.kind === 'insurance'
-                          ? t('insurance')
-                          : t('vignette');
-                    return (
-                      <button
-                        key={`${alert.carId}-${alert.kind}`}
-                        type="button"
-                        onClick={() => setSelectedCarId(alert.carId)}
-                        style={{
-                          padding: '6px 11px',
-                          borderRadius: '9999px',
-                          border: `1px solid ${isExpired ? 'var(--danger-border)' : 'rgba(245, 158, 11, 0.4)'}`,
-                          backgroundColor: isExpired ? 'var(--danger-bg)' : 'rgba(245, 158, 11, 0.14)',
-                          color: isExpired ? 'var(--danger-text)' : '#f59e0b',
-                          fontSize: '12px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {alert.carName} · {kindLabel}:{' '}
-                        {isExpired
-                          ? `${t('expired')} (${Math.abs(alert.daysLeft)}d)`
-                          : `${alert.daysLeft}d`}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
             <CarFleet
               uid={isGuest ? null : currentUser?.uid ?? null}
               cars={cars}
@@ -609,7 +539,7 @@ function DashboardLayout() {
               gap: '20px',
               alignItems: 'start',
             }}>
-              {/* Left Column: Appearance + Notifications */}
+              {/* Left Column: Appearance */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <div>
                   <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent-text)', marginBottom: '10px' }}>
@@ -715,7 +645,7 @@ function DashboardLayout() {
                     <div style={{ display: 'flex', gap: '8px' }}>
                       {(
                         [
-                          { value: 'en', label: 'English', flag: 'gb' },
+                          { value: 'en', label: 'English', flag: 'us' },
                           { value: 'ro', label: 'Română', flag: 'ro' },
                         ] as const
                       ).map((opt) => {
@@ -747,42 +677,6 @@ function DashboardLayout() {
                     </div>
                   </div>
                 </div>
-
-                <div>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent-text)', marginBottom: '10px' }}>
-                    {t('notificationsSection')}
-                  </div>
-                  <div style={{
-                    backgroundColor: 'var(--bg-surface)',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: '16px',
-                    overflow: 'hidden',
-                    boxShadow: 'var(--card-shadow)',
-                  }}>
-                    {[
-                      { label: t('inspectionAlerts'), icon: <Bell size={18} color="var(--text-secondary)" />, value: inspectionAlerts, toggle: () => setInspectionAlerts((v) => !v) },
-                      { label: t('insuranceAlerts'), icon: <Shield size={18} color="var(--text-secondary)" />, value: insuranceAlerts, toggle: () => setInsuranceAlerts((v) => !v) },
-                      { label: t('vignetteAlerts'), icon: <Ticket size={18} color="var(--text-secondary)" />, value: vignetteAlerts, toggle: () => setVignetteAlerts((v) => !v) },
-                    ].map((item, idx) => (
-                      <div
-                        key={item.label}
-                        style={{
-                          padding: '15px 18px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          borderTop: idx > 0 ? '1px solid var(--border-color)' : 'none',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          {item.icon}
-                          <span style={{ fontSize: '15px', fontWeight: 600 }}>{item.label}</span>
-                        </div>
-                        <ToggleSwitch checked={item.value} onChange={item.toggle} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
               </div>
 
               {/* Right Column: Gemini AI & Remote Config + App Info */}
@@ -808,9 +702,9 @@ function DashboardLayout() {
                           Status:{' '}
                           <strong style={{ color: 'var(--text-primary)' }}>
                             {remoteGeminiInfo?.source === 'remote_config'
-                              ? `Remote Config (${remoteGeminiInfo.modelName})`
+                              ? `Remote Config · ${remoteGeminiInfo.providerLabel} (${remoteGeminiInfo.modelName})`
                               : remoteGeminiInfo?.source === 'local_override'
-                              ? `Local override (${remoteGeminiInfo.modelName})`
+                              ? `${remoteGeminiInfo.providerLabel} (${remoteGeminiInfo.modelName})`
                               : 'No key in Remote Config'}
                           </strong>
                         </span>
@@ -840,7 +734,11 @@ function DashboardLayout() {
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <input
                         type="password"
-                        placeholder={t('geminiPlaceholder')}
+                        placeholder={
+                          language === 'ro'
+                            ? 'Cheie API (Gemini, OpenAI, Groq, OpenRouter, Claude, xAI)...'
+                            : 'API key (Gemini, OpenAI, Groq, OpenRouter, Claude, xAI)...'
+                        }
                         value={geminiOverride}
                         onChange={(e) => {
                           setGeminiOverride(e.target.value);
@@ -859,11 +757,57 @@ function DashboardLayout() {
                       />
                       <button
                         type="button"
+                        disabled={detectingModels}
                         onClick={async () => {
-                          setLocalGeminiKeyOverride(geminiOverride);
-                          const updated = await loadGeminiConfig();
-                          setRemoteGeminiInfo(updated);
-                          setKeySavedMsg('Saved');
+                          const trimmed = geminiOverride.trim();
+                          if (!trimmed) {
+                            setLocalGeminiKeyOverride('');
+                            const updated = await loadGeminiConfig();
+                            setRemoteGeminiInfo(updated);
+                            setKeySavedMsg(
+                              language === 'ro'
+                                ? 'Resetat la Firebase Remote Config'
+                                : 'Reset to Firebase Remote Config'
+                            );
+                            showToast(
+                              language === 'ro'
+                                ? 'Folosești din nou Remote Config'
+                                : 'Switched back to Remote Config',
+                              'info'
+                            );
+                            return;
+                          }
+
+                          const detected = detectProviderFromKey(trimmed);
+                          setDetectingModels(true);
+                          setKeySavedMsg(
+                            language === 'ro'
+                              ? `Detectat: ${AI_PROVIDER_META[detected].label} — se încarcă modelele...`
+                              : `Detected: ${AI_PROVIDER_META[detected].label} — loading models...`
+                          );
+                          try {
+                            setLocalGeminiKeyOverride(trimmed);
+                            setLocalProviderOverride(detected);
+                            const { models, usedFallback, error } = await fetchAvailableModels(detected, trimmed);
+                            const existingModel = getLocalModelOverride();
+                            const initialSelected =
+                              existingModel && models.includes(existingModel)
+                                ? existingModel
+                                : models.includes(AI_PROVIDER_META[detected].defaultModel)
+                                  ? AI_PROVIDER_META[detected].defaultModel
+                                  : models[0];
+                            setModelPickerModal({
+                              provider: detected,
+                              models,
+                              selected: initialSelected,
+                              query: '',
+                              usedFallback,
+                              error,
+                            });
+                            setKeySavedMsg('');
+                          } finally {
+                            setDetectingModels(false);
+                          }
                         }}
                         style={{
                           padding: '10px 16px',
@@ -873,12 +817,20 @@ function DashboardLayout() {
                           color: '#ffffff',
                           fontSize: '13px',
                           fontWeight: 600,
-                          cursor: 'pointer',
+                          cursor: detectingModels ? 'not-allowed' : 'pointer',
                         }}
                       >
-                        {t('save')}
+                        {detectingModels ? '...' : t('save')}
                       </button>
                     </div>
+                    {geminiOverride.trim() && (
+                      <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                        {language === 'ro' ? 'Provider detectat: ' : 'Detected provider: '}
+                        <strong style={{ color: 'var(--accent-text)' }}>
+                          {AI_PROVIDER_META[detectProviderFromKey(geminiOverride)].label}
+                        </strong>
+                      </div>
+                    )}
                     {keySavedMsg && (
                       <div style={{ fontSize: '12px', color: 'var(--accent-text)' }}>{keySavedMsg}</div>
                     )}
@@ -1129,6 +1081,177 @@ function DashboardLayout() {
                 }}
               >
                 {language === 'ro' ? 'Gata' : 'Done'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modelPickerModal && (
+        <div
+          onClick={() => setModelPickerModal(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(2, 6, 23, 0.72)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1050,
+            padding: '20px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="anim-scale-in"
+            style={{
+              width: '100%',
+              maxWidth: '460px',
+              maxHeight: '80vh',
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border-strong)',
+              borderRadius: '18px',
+              padding: '20px',
+              boxShadow: 'var(--card-shadow)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>
+                  {language === 'ro'
+                    ? `Alege modelul (${AI_PROVIDER_META[modelPickerModal.provider].label})`
+                    : `Choose Model (${AI_PROVIDER_META[modelPickerModal.provider].label})`}
+                </h3>
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                  {language === 'ro'
+                    ? `${modelPickerModal.models.length} modele disponibile`
+                    : `${modelPickerModal.models.length} model(s) available`}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModelPickerModal(null)}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {modelPickerModal.usedFallback && modelPickerModal.error && (
+              <div style={{
+                backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                color: '#f59e0b',
+                border: '1px solid rgba(245, 158, 11, 0.35)',
+                borderRadius: '10px',
+                padding: '8px 10px',
+                fontSize: '12px',
+              }}>
+                {language === 'ro'
+                  ? 'Nu am putut încărca lista live — afișăm modelele recomandate.'
+                  : 'Could not load live model list — showing recommended models.'}
+              </div>
+            )}
+
+            <input
+              type="text"
+              placeholder={language === 'ro' ? 'Caută model...' : 'Search model...'}
+              value={modelPickerModal.query}
+              onChange={(e) =>
+                setModelPickerModal((prev) => (prev ? { ...prev, query: e.target.value } : null))
+              }
+              style={{
+                padding: '9px 12px',
+                borderRadius: '10px',
+                border: '1px solid var(--border-strong)',
+                backgroundColor: 'var(--bg-input)',
+                color: 'var(--text-primary)',
+                fontSize: '13px',
+                outline: 'none',
+              }}
+            />
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', overflowY: 'auto', maxHeight: '280px' }}>
+              {modelPickerModal.models
+                .filter((m) => m.toLowerCase().includes(modelPickerModal.query.trim().toLowerCase()))
+                .map((modelId) => {
+                  const active = modelPickerModal.selected === modelId;
+                  return (
+                    <button
+                      key={modelId}
+                      type="button"
+                      onClick={() =>
+                        setModelPickerModal((prev) => (prev ? { ...prev, selected: modelId } : null))
+                      }
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        borderRadius: '10px',
+                        border: `1px solid ${active ? 'var(--accent-bright)' : 'var(--border-color)'}`,
+                        backgroundColor: active ? 'var(--bg-card-soft)' : 'var(--bg-input)',
+                        color: active ? 'var(--accent-text)' : 'var(--text-primary)',
+                        fontSize: '13px',
+                        fontWeight: active ? 700 : 500,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {modelId}
+                      </span>
+                      {active && <Check size={15} color="var(--accent-bright)" />}
+                    </button>
+                  );
+                })}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setModelPickerModal(null)}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '9999px',
+                  border: '1px solid var(--border-color)',
+                  backgroundColor: 'var(--bg-input)',
+                  color: 'var(--text-primary)',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const { provider, selected } = modelPickerModal;
+                  setLocalProviderOverride(provider);
+                  setLocalModelOverride(selected);
+                  const updated = await loadGeminiConfig();
+                  setRemoteGeminiInfo(updated);
+                  setModelPickerModal(null);
+                  setKeySavedMsg(`${AI_PROVIDER_META[provider].label} · ${selected}`);
+                  showToast(`${AI_PROVIDER_META[provider].label}: ${selected}`);
+                }}
+                style={{
+                  padding: '8px 18px',
+                  borderRadius: '9999px',
+                  border: 'none',
+                  backgroundColor: 'var(--accent)',
+                  color: '#ffffff',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {language === 'ro' ? 'Confirmă modelul' : 'Confirm Model'}
               </button>
             </div>
           </div>
@@ -1458,6 +1581,7 @@ export default function App() {
         <Route path="/login" element={<SignIn />} />
         <Route path="/signup" element={<SignUp />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route
           path="*"
           element={

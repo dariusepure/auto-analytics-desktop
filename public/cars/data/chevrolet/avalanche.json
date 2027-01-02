@@ -1,0 +1,352 @@
+{
+  "brand": "chevrolet",
+  "model": "Avalanche",
+  "generations": {
+    "Mk2 (2006-2013)": {
+      "enginePosition": "Front",
+      "engineLayout": "Longitudinal",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2006",
+          "y1": "2013",
+          "manufacturingCountries": [
+            "Mexico"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": true,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Pickup",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "5621",
+                "width": "2009",
+                "height": "1946",
+                "wheelbase": "3302",
+                "bootSpace": "1529"
+              },
+              "tank": "143.8",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "Solid Discs",
+                "rearBrakes": "Solid Discs",
+                "tires": [
+                  {
+                    "width": "265",
+                    "aspectRatio": "70",
+                    "diameter": "17",
+                    "raw": "265/70 R17"
+                  }
+                ]
+              },
+              "engines": {
+                "5.3 V8": [
+                  {
+                    "engineCode": [],
+                    "hp": "325",
+                    "kw": "239",
+                    "cc": "5328",
+                    "tq": "454",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "V",
+                    "numberOfCylinders": "8",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "OHV",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "4",
+                    "drv": "RWD",
+                    "euro": "Euro 4",
+                    "y0": "2006",
+                    "y1": "2013",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "143.8",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "2485"
+                  },
+                  {
+                    "engineCode": [],
+                    "hp": "325",
+                    "kw": "239",
+                    "cc": "5328",
+                    "tq": "454",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "V",
+                    "numberOfCylinders": "8",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "OHV",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "4",
+                    "drv": "AWD",
+                    "euro": "Euro 4",
+                    "y0": "2006",
+                    "y1": "2013",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "143.8",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "2485"
+                  },
+                  {
+                    "engineCode": [],
+                    "hp": "325",
+                    "kw": "239",
+                    "cc": "5328",
+                    "tq": "454",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "V",
+                    "numberOfCylinders": "8",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "OHV",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "6",
+                    "drv": "RWD",
+                    "euro": "Euro 4",
+                    "y0": "2006",
+                    "y1": "2013",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "143.8",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "2485"
+                  }
+                ],
+                "6.0 V8": [
+                  {
+                    "engineCode": [],
+                    "hp": "370",
+                    "kw": "272",
+                    "cc": "5967",
+                    "tq": "515",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "V",
+                    "numberOfCylinders": "8",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "OHV",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "4",
+                    "drv": "RWD",
+                    "euro": "Euro 4",
+                    "y0": "2006",
+                    "y1": "2013",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "143.8",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "2485"
+                  }
+                ]
+              },
+              "y0": "2006",
+              "y1": "2013"
+            }
+          ]
+        }
+      ],
+      "y0": "2006",
+      "y1": "2013"
+    },
+    "Mk1 (2001-2006)": {
+      "enginePosition": "Front",
+      "engineLayout": "Longitudinal",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2001",
+          "y1": "2006",
+          "manufacturingCountries": [
+            "Mexico"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": null,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Pickup",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "5631",
+                "width": "2027",
+                "height": "1869",
+                "wheelbase": "3302",
+                "bootSpace": "1512"
+              },
+              "tank": "143.8",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "Ventilated Discs",
+                "rearBrakes": "Ventilated Discs",
+                "tires": [
+                  {
+                    "width": "265",
+                    "aspectRatio": "70",
+                    "diameter": "16",
+                    "raw": "265/70 R16"
+                  }
+                ]
+              },
+              "engines": {
+                "5.3 V8": [
+                  {
+                    "engineCode": [],
+                    "hp": "290",
+                    "kw": "213",
+                    "cc": "5328",
+                    "tq": "441",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "V",
+                    "numberOfCylinders": "8",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "OHV",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "4",
+                    "drv": "RWD",
+                    "euro": "Euro 3",
+                    "y0": "2001",
+                    "y1": "2006",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "143.8",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "2930"
+                  }
+                ],
+                "8.1 V8": [
+                  {
+                    "engineCode": [],
+                    "hp": "345",
+                    "kw": "254",
+                    "cc": "8128",
+                    "tq": "624",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "V",
+                    "numberOfCylinders": "8",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "OHV",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "4",
+                    "drv": "AWD",
+                    "euro": "Euro 3",
+                    "y0": "2001",
+                    "y1": "2006",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "143.8",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "2930"
+                  },
+                  {
+                    "engineCode": [],
+                    "hp": "345",
+                    "kw": "254",
+                    "cc": "8128",
+                    "tq": "624",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "V",
+                    "numberOfCylinders": "8",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "OHV",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "4",
+                    "drv": "RWD",
+                    "euro": "Euro 3",
+                    "y0": "2001",
+                    "y1": "2006",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "143.8",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "2930"
+                  }
+                ]
+              },
+              "y0": "2001",
+              "y1": "2006"
+            }
+          ]
+        }
+      ],
+      "y0": "2001",
+      "y1": "2006"
+    }
+  }
+}

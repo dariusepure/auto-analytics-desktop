@@ -1,0 +1,95 @@
+{
+  "brand": "mclaren",
+  "model": "750S",
+  "generations": {
+    "Mk1 (2024+)": {
+      "enginePosition": "Middle",
+      "engineLayout": "Longitudinal",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2024",
+          "y1": "",
+          "manufacturingCountries": [
+            "United Kingdom"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": true,
+            "esp": true,
+            "tractionControl": true,
+            "tpms": true,
+            "isofix": true,
+            "laneAssist": true,
+            "aeb": true,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Convertible",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "4569",
+                "width": "",
+                "height": "",
+                "wheelbase": "",
+                "bootSpace": "360"
+              },
+              "tank": "71.9",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "Ventilated Discs",
+                "rearBrakes": "Ventilated Discs",
+                "tires": []
+              },
+              "engines": {
+                "4.0 V8": [
+                  {
+                    "engineCode": [],
+                    "hp": "750",
+                    "kw": "552",
+                    "cc": "4000",
+                    "tq": "800",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "V",
+                    "numberOfCylinders": "8",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Turbocharged",
+                    "fsys": "Direct Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "7",
+                    "drv": "RWD",
+                    "euro": "Euro 6",
+                    "y0": "2024",
+                    "y1": "",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "332",
+                    "acc": "2.8",
+                    "tank": "71.9",
+                    "particulateFilter": "GPF",
+                    "adBlue": false,
+                    "weight": "1389"
+                  }
+                ]
+              },
+              "y0": "2024",
+              "y1": ""
+            }
+          ]
+        }
+      ],
+      "y0": "2024",
+      "y1": ""
+    }
+  }
+}

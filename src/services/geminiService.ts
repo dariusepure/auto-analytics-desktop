@@ -3,8 +3,75 @@ import { remoteConfig } from '../firebase';
 import { getCarDisplayName, type Car } from '../models/Car';
 import { computeExpiryDate, type CarSubcollectionsData } from '../models/CarDetails';
 
+export type AiProviderId =
+  | 'gemini'
+  | 'openai'
+  | 'groq'
+  | 'openrouter'
+  | 'anthropic'
+  | 'xai';
+
+export interface ProviderMeta {
+  id: AiProviderId;
+  label: string;
+  baseUrl?: string;
+  defaultModel: string;
+  fallbackModels: string[];
+}
+
+export const AI_PROVIDER_META: Record<AiProviderId, ProviderMeta> = {
+  gemini: {
+    id: 'gemini',
+    label: 'Google Gemini',
+    defaultModel: 'gemini-2.0-flash',
+    fallbackModels: ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'],
+  },
+  openai: {
+    id: 'openai',
+    label: 'OpenAI',
+    baseUrl: 'https://api.openai.com/v1',
+    defaultModel: 'gpt-4o-mini',
+    fallbackModels: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4.1'],
+  },
+  groq: {
+    id: 'groq',
+    label: 'Groq',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    defaultModel: 'llama-3.3-70b-versatile',
+    fallbackModels: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'qwen-qwq-32b'],
+  },
+  openrouter: {
+    id: 'openrouter',
+    label: 'OpenRouter',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    defaultModel: 'google/gemini-2.0-flash-001',
+    fallbackModels: [
+      'google/gemini-2.0-flash-001',
+      'openai/gpt-4o-mini',
+      'anthropic/claude-3.5-sonnet',
+      'meta-llama/llama-3.3-70b-instruct',
+    ],
+  },
+  anthropic: {
+    id: 'anthropic',
+    label: 'Anthropic Claude',
+    baseUrl: 'https://api.anthropic.com/v1',
+    defaultModel: 'claude-3-5-sonnet-latest',
+    fallbackModels: ['claude-3-5-sonnet-latest', 'claude-3-5-haiku-latest', 'claude-3-opus-latest'],
+  },
+  xai: {
+    id: 'xai',
+    label: 'xAI (Grok)',
+    baseUrl: 'https://api.x.ai/v1',
+    defaultModel: 'grok-2-latest',
+    fallbackModels: ['grok-2-latest', 'grok-beta'],
+  },
+};
+
 export interface GeminiRemoteConfig {
   apiKey: string;
+  provider: AiProviderId;
+  providerLabel: string;
   modelName: string;
   temperature: number;
   systemPrompt: string;
@@ -12,6 +79,19 @@ export interface GeminiRemoteConfig {
 }
 
 const LOCAL_KEY_STORAGE = 'gemini_api_key_override';
+const LOCAL_PROVIDER_STORAGE = 'ai_local_provider_override';
+const LOCAL_MODEL_STORAGE = 'ai_local_model_override';
+
+export function detectProviderFromKey(key: string): AiProviderId {
+  const k = key.trim();
+  if (k.startsWith('AIza')) return 'gemini';
+  if (k.startsWith('gsk_')) return 'groq';
+  if (k.startsWith('sk-or-')) return 'openrouter';
+  if (k.startsWith('sk-ant-')) return 'anthropic';
+  if (k.startsWith('xai-')) return 'xai';
+  if (k.startsWith('sk-')) return 'openai';
+  return 'gemini';
+}
 
 export function getLocalGeminiKeyOverride(): string {
   if (typeof window === 'undefined') return '';
@@ -23,8 +103,112 @@ export function setLocalGeminiKeyOverride(key: string): void {
   const trimmed = key.trim();
   if (trimmed) {
     window.localStorage.setItem(LOCAL_KEY_STORAGE, trimmed);
+    window.localStorage.setItem(LOCAL_PROVIDER_STORAGE, detectProviderFromKey(trimmed));
   } else {
     window.localStorage.removeItem(LOCAL_KEY_STORAGE);
+    window.localStorage.removeItem(LOCAL_PROVIDER_STORAGE);
+    window.localStorage.removeItem(LOCAL_MODEL_STORAGE);
+  }
+}
+
+export function getLocalProviderOverride(): AiProviderId | null {
+  if (typeof window === 'undefined') return null;
+  const raw = window.localStorage.getItem(LOCAL_PROVIDER_STORAGE);
+  if (raw && raw in AI_PROVIDER_META) return raw as AiProviderId;
+  return null;
+}
+
+export function setLocalProviderOverride(provider: AiProviderId | null): void {
+  if (typeof window === 'undefined') return;
+  if (provider) {
+    window.localStorage.setItem(LOCAL_PROVIDER_STORAGE, provider);
+  } else {
+    window.localStorage.removeItem(LOCAL_PROVIDER_STORAGE);
+  }
+}
+
+export function getLocalModelOverride(): string {
+  if (typeof window === 'undefined') return '';
+  return window.localStorage.getItem(LOCAL_MODEL_STORAGE)?.trim() ?? '';
+}
+
+export function setLocalModelOverride(model: string): void {
+  if (typeof window === 'undefined') return;
+  const trimmed = model.trim();
+  if (trimmed) {
+    window.localStorage.setItem(LOCAL_MODEL_STORAGE, trimmed);
+  } else {
+    window.localStorage.removeItem(LOCAL_MODEL_STORAGE);
+  }
+}
+
+export async function fetchAvailableModels(
+  provider: AiProviderId,
+  apiKey: string
+): Promise<{ models: string[]; usedFallback: boolean; error?: string }> {
+  const key = apiKey.trim();
+  const meta = AI_PROVIDER_META[provider];
+  if (!key) {
+    return { models: meta.fallbackModels, usedFallback: true, error: 'Missing API key' };
+  }
+
+  try {
+    if (provider === 'gemini') {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`
+      );
+      if (!res.ok) {
+        const txt = await res.text();
+        return { models: meta.fallbackModels, usedFallback: true, error: `HTTP ${res.status}: ${txt.slice(0, 120)}` };
+      }
+      const data = (await res.json()) as {
+        models?: { name?: string; supportedGenerationMethods?: string[] }[];
+      };
+      const models = (data.models ?? [])
+        .filter((m) => (m.supportedGenerationMethods ?? []).includes('generateContent'))
+        .map((m) => (m.name ?? '').replace(/^models\//, ''))
+        .filter(Boolean)
+        .sort();
+      return { models: models.length > 0 ? models : meta.fallbackModels, usedFallback: models.length === 0 };
+    }
+
+    if (provider === 'anthropic') {
+      const res = await fetch('https://api.anthropic.com/v1/models', {
+        headers: {
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+        },
+      });
+      if (!res.ok) {
+        return { models: meta.fallbackModels, usedFallback: true, error: `HTTP ${res.status}` };
+      }
+      const data = (await res.json()) as { data?: { id?: string }[] };
+      const models = (data.data ?? []).map((m) => m.id ?? '').filter(Boolean).sort();
+      return { models: models.length > 0 ? models : meta.fallbackModels, usedFallback: models.length === 0 };
+    }
+
+    // OpenAI-compatible providers: OpenAI, Groq, OpenRouter, xAI
+    const res = await fetch(`${meta.baseUrl}/models`, {
+      headers: {
+        Authorization: `Bearer ${key}`,
+      },
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      return { models: meta.fallbackModels, usedFallback: true, error: `HTTP ${res.status}: ${txt.slice(0, 120)}` };
+    }
+    const data = (await res.json()) as { data?: { id?: string }[] };
+    const models = (data.data ?? [])
+      .map((m) => m.id ?? '')
+      .filter(Boolean)
+      .sort();
+    return { models: models.length > 0 ? models : meta.fallbackModels, usedFallback: models.length === 0 };
+  } catch (err: any) {
+    return {
+      models: meta.fallbackModels,
+      usedFallback: true,
+      error: err?.message || 'Network error while fetching models',
+    };
   }
 }
 
@@ -43,7 +227,16 @@ export async function loadGeminiConfig(): Promise<GeminiRemoteConfig> {
   const localOverride = getLocalGeminiKeyOverride().trim();
   const apiKey = localOverride || remoteKey;
 
-  const modelName = getString(remoteConfig, 'gemini_model_name').trim() || 'gemini-2.0-flash';
+  const provider: AiProviderId = localOverride
+    ? (getLocalProviderOverride() ?? detectProviderFromKey(localOverride))
+    : 'gemini';
+
+  const remoteModel = getString(remoteConfig, 'gemini_model_name').trim() || 'gemini-2.0-flash';
+  const localModel = getLocalModelOverride();
+  const modelName = localOverride
+    ? (localModel || AI_PROVIDER_META[provider].defaultModel)
+    : remoteModel;
+
   const temperature = getNumber(remoteConfig, 'gemini_temperature') || 0.7;
   const systemPrompt =
     getString(remoteConfig, 'gemini_prompt').trim() ||
@@ -57,6 +250,8 @@ export async function loadGeminiConfig(): Promise<GeminiRemoteConfig> {
 
   return {
     apiKey,
+    provider,
+    providerLabel: AI_PROVIDER_META[provider].label,
     modelName,
     temperature,
     systemPrompt,
@@ -135,7 +330,7 @@ export async function askGemini(
   const cfg = await loadGeminiConfig();
   if (!cfg.apiKey) {
     throw new Error(
-      'Missing Gemini API key. Set "gemini_api_key" in Firebase Remote Config or enter an override key in Settings.'
+      'Missing AI API key. Set "gemini_api_key" in Firebase Remote Config or enter a local API key in Settings.'
     );
   }
 
@@ -144,6 +339,73 @@ export async function askGemini(
     ? cfg.systemPrompt.replace('{{context}}', contextText)
     : `${cfg.systemPrompt}\n\nCAR CONTEXT: ${contextText}`;
 
+  // Anthropic Claude
+  if (cfg.provider === 'anthropic') {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': cfg.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: cfg.modelName,
+        max_tokens: 1024,
+        system: fullSystem,
+        temperature: cfg.temperature,
+        messages: [
+          ...history.map((m) => ({
+            role: m.role === 'assistant' ? 'assistant' : 'user',
+            content: m.text,
+          })),
+          { role: 'user', content: question },
+        ],
+      }),
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Anthropic API error (${res.status}): ${errText}`);
+    }
+    const data = await res.json();
+    const text = data?.content?.[0]?.text;
+    if (!text) throw new Error('Anthropic returned an empty response.');
+    return text;
+  }
+
+  // OpenAI-compatible (OpenAI, Groq, OpenRouter, xAI)
+  if (cfg.provider !== 'gemini') {
+    const baseUrl = AI_PROVIDER_META[cfg.provider].baseUrl!;
+    const res = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cfg.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: cfg.modelName,
+        temperature: cfg.temperature,
+        messages: [
+          { role: 'system', content: fullSystem },
+          ...history.map((m) => ({
+            role: m.role === 'assistant' ? 'assistant' : 'user',
+            content: m.text,
+          })),
+          { role: 'user', content: question },
+        ],
+      }),
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`${cfg.providerLabel} API error (${res.status}): ${errText}`);
+    }
+    const data = await res.json();
+    const text = data?.choices?.[0]?.message?.content;
+    if (!text) throw new Error(`${cfg.providerLabel} returned an empty response.`);
+    return text;
+  }
+
+  // Google Gemini
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     cfg.modelName
   )}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
@@ -282,7 +544,7 @@ Return a single JSON object with any of these fields that you can find or reliab
 - power (number in hp; if kW is shown, convert kW * 1.36 and round)
 - powerUnit ("hp")
 - torque (number in Nm)
-- emissionStandard (Non-Euro, Euro 1, Euro 2, Euro 3, Euro 4, Euro 5, Euro 6)
+- emissionStandard (Non-Euro, Euro 1, Euro 2, Euro 3, Euro 4, Euro 5, Euro 6, Euro 6d)
 - co2Emissions (number g/km)
 - fuelConsumptionCombined, fuelConsumptionUrban, fuelConsumptionExtraUrban (numbers L/100km)
 - fuelTankCapacity (number L)
@@ -296,6 +558,90 @@ Return a single JSON object with any of these fields that you can find or reliab
 - weight (number in kg)
 - numberOfDoors, numberOfSeats, bootSpace, tireWidth, tireAspectRatio, tireDiameter, airbags (numbers)
 - hasAbs, hasEsp, hasAsr, hasIsofix (booleans)`;
+
+  if (cfg.provider === 'anthropic') {
+    const isPdf = mimeType.includes('pdf');
+    const contentBlock = isPdf
+      ? {
+          type: 'document',
+          source: { type: 'base64', media_type: 'application/pdf', data: base64Data },
+        }
+      : {
+          type: 'image',
+          source: { type: 'base64', media_type: mimeType, data: base64Data },
+        };
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': cfg.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: cfg.modelName,
+        max_tokens: 1500,
+        messages: [
+          {
+            role: 'user',
+            content: [contentBlock, { type: 'text', text: prompt }],
+          },
+        ],
+      }),
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Anthropic API error (${res.status}): ${errText}`);
+    }
+    const data = await res.json();
+    const rawText = data?.content?.[0]?.text;
+    if (!rawText) throw new Error('Anthropic could not extract data from this document.');
+    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+    const parsed = JSON.parse(cleaned);
+    return Array.isArray(parsed) ? (parsed[0] ?? {}) : parsed;
+  }
+
+  if (cfg.provider !== 'gemini') {
+    if (mimeType.includes('pdf')) {
+      throw new Error(
+        `PDF scanning requires Google Gemini or Anthropic Claude. Current provider: ${cfg.providerLabel} (try uploading a photo/image instead).`
+      );
+    }
+    const baseUrl = AI_PROVIDER_META[cfg.provider].baseUrl!;
+    const res = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cfg.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: cfg.modelName,
+        temperature: 0.2,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: prompt },
+              {
+                type: 'image_url',
+                image_url: { url: `data:${mimeType};base64,${base64Data}` },
+              },
+            ],
+          },
+        ],
+      }),
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`${cfg.providerLabel} API error (${res.status}): ${errText}`);
+    }
+    const data = await res.json();
+    const rawText = data?.choices?.[0]?.message?.content;
+    if (!rawText) throw new Error(`${cfg.providerLabel} could not extract data from this document.`);
+    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+    const parsed = JSON.parse(cleaned);
+    return Array.isArray(parsed) ? (parsed[0] ?? {}) : parsed;
+  }
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     cfg.modelName

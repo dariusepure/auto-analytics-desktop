@@ -1,0 +1,95 @@
+{
+  "brand": "moskvitch",
+  "model": "2140",
+  "generations": {
+    "Mk1 (1976-1988)": {
+      "enginePosition": "Front",
+      "engineLayout": "Longitudinal",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "1976",
+          "y1": "1988",
+          "manufacturingCountries": [
+            "Russia"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": null,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Saloon",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "",
+                "width": "",
+                "height": "",
+                "wheelbase": "",
+                "bootSpace": ""
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "",
+                "rearBrakes": "",
+                "tires": []
+              },
+              "engines": {
+                "1.5L": [
+                  {
+                    "engineCode": [],
+                    "hp": "75",
+                    "kw": "55",
+                    "cc": "1479",
+                    "tq": "108",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "SOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Carburetor",
+                    "gearboxType": "Manual",
+                    "gears": "4",
+                    "drv": "RWD",
+                    "euro": "Non-Euro",
+                    "y0": "1976",
+                    "y1": "1988",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ]
+              },
+              "y0": "1976",
+              "y1": "1988"
+            }
+          ]
+        }
+      ],
+      "y0": "1976",
+      "y1": "1988"
+    }
+  }
+}

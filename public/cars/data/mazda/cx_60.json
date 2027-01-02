@@ -1,0 +1,108 @@
+{
+  "brand": "mazda",
+  "model": "CX-60",
+  "generations": {
+    "Mk1 (2022+)": {
+      "enginePosition": "Front",
+      "engineLayout": "Longitudinal",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2022",
+          "y1": "",
+          "manufacturingCountries": [
+            "Japan"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": 5,
+            "abs": true,
+            "esp": true,
+            "tractionControl": true,
+            "tpms": true,
+            "isofix": true,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "SUV",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "4745",
+                "width": "1890",
+                "height": "1674",
+                "wheelbase": "",
+                "bootSpace": "476"
+              },
+              "tank": "50.0",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "Ventilated Discs",
+                "rearBrakes": "Ventilated Discs",
+                "tires": [
+                  {
+                    "width": "235",
+                    "aspectRatio": "60",
+                    "diameter": "18",
+                    "raw": "235/60 R18"
+                  },
+                  {
+                    "width": "235",
+                    "aspectRatio": "50",
+                    "diameter": "20",
+                    "raw": "235/50 R20"
+                  }
+                ]
+              },
+              "engines": {
+                "2.5 Skyactiv PHEV": [
+                  {
+                    "engineCode": [],
+                    "hp": "192",
+                    "kw": "141",
+                    "cc": "2488",
+                    "tq": "261",
+                    "fuel": "Hybrid",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Direct Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "8",
+                    "drv": "AWD",
+                    "euro": "Euro 6",
+                    "y0": "2022",
+                    "y1": "",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "200",
+                    "acc": "5.8",
+                    "tank": "50.0",
+                    "particulateFilter": "GPF",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ]
+              },
+              "y0": "2022",
+              "y1": ""
+            }
+          ]
+        }
+      ],
+      "y0": "2022",
+      "y1": ""
+    }
+  }
+}

@@ -1,0 +1,304 @@
+{
+  "brand": "ford",
+  "model": "Sierra",
+  "generations": {
+    "Mk1 (1990-1993)": {
+      "enginePosition": "Front",
+      "engineLayout": "Longitudinal",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "1990",
+          "y1": "1993",
+          "manufacturingCountries": [
+            "Germany",
+            "Belgium",
+            "United Kingdom"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": null,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Hatchback",
+              "name": "",
+              "numberOfDoors": "3",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "4420",
+                "width": "1689",
+                "height": "1410",
+                "wheelbase": "2611",
+                "bootSpace": "385"
+              },
+              "tank": "60.2",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "Ventilated Discs",
+                "rearBrakes": "Drums",
+                "tires": [
+                  {
+                    "width": "185",
+                    "aspectRatio": "65",
+                    "diameter": "14",
+                    "raw": "185/65 R14"
+                  },
+                  {
+                    "width": "195",
+                    "aspectRatio": "60",
+                    "diameter": "14",
+                    "raw": "195/60 R14"
+                  }
+                ]
+              },
+              "engines": {
+                "1.6i": [
+                  {
+                    "engineCode": [],
+                    "hp": "80",
+                    "kw": "59",
+                    "cc": "1597",
+                    "tq": "119",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "SOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Single Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "RWD",
+                    "euro": "Non-Euro",
+                    "y0": "1990",
+                    "y1": "1993",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "167",
+                    "acc": "14.1",
+                    "tank": "60.2",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1060"
+                  }
+                ],
+                "1.6i L": [
+                  {
+                    "engineCode": [],
+                    "hp": "80",
+                    "kw": "59",
+                    "cc": "1597",
+                    "tq": "119",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "SOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Single Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "RWD",
+                    "euro": "Non-Euro",
+                    "y0": "1990",
+                    "y1": "1993",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "167",
+                    "acc": "14.1",
+                    "tank": "60.2",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1060"
+                  }
+                ],
+                "1.6L": [
+                  {
+                    "engineCode": [],
+                    "hp": "71",
+                    "kw": "52",
+                    "cc": "1597",
+                    "tq": "119",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "SOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Carburetor",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "RWD",
+                    "euro": "Non-Euro",
+                    "y0": "1990",
+                    "y1": "1993",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "163",
+                    "acc": "14.9",
+                    "tank": "60.2",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1060"
+                  }
+                ],
+                "1.8 TD": [
+                  {
+                    "engineCode": [
+                      "Endura-DE"
+                    ],
+                    "hp": "75",
+                    "kw": "55",
+                    "cc": "1753",
+                    "tq": "152",
+                    "fuel": "Diesel",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "SOHC",
+                    "aspiration": "Turbocharged",
+                    "fsys": "Injection Pump",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "RWD",
+                    "euro": "Non-Euro",
+                    "y0": "1990",
+                    "y1": "1993",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "160",
+                    "acc": "16.4",
+                    "tank": "60.2",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1060"
+                  }
+                ],
+                "2.0i": [
+                  {
+                    "engineCode": [],
+                    "hp": "120",
+                    "kw": "88",
+                    "cc": "1998",
+                    "tq": "171",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "RWD",
+                    "euro": "Non-Euro",
+                    "y0": "1990",
+                    "y1": "1993",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "190",
+                    "acc": "10",
+                    "tank": "60.2",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1060"
+                  }
+                ],
+                "2.0L": [
+                  {
+                    "engineCode": [],
+                    "hp": "105",
+                    "kw": "77",
+                    "cc": "1998",
+                    "tq": "166",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Carburetor",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "RWD",
+                    "euro": "Non-Euro",
+                    "y0": "1990",
+                    "y1": "1993",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "183",
+                    "acc": "10.8",
+                    "tank": "60.2",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1060"
+                  }
+                ],
+                "2.9i": [
+                  {
+                    "engineCode": [],
+                    "hp": "145",
+                    "kw": "107",
+                    "cc": "2933",
+                    "tq": "229",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "6",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "OHV",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "AWD",
+                    "euro": "Non-Euro",
+                    "y0": "1990",
+                    "y1": "1993",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "203",
+                    "acc": "9.2",
+                    "tank": "60.2",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1060"
+                  }
+                ]
+              },
+              "y0": "1990",
+              "y1": "1993"
+            }
+          ]
+        }
+      ],
+      "y0": "1990",
+      "y1": "1993"
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "brand": "mazda",
+  "model": "B-Series",
+  "generations": {
+    "B2500 (1999-2006)": {
+      "enginePosition": "Front",
+      "engineLayout": "Longitudinal",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "1999",
+          "y1": "2006",
+          "manufacturingCountries": [
+            "Japan",
+            "United States",
+            "Thailand"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": null,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Pickup",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "",
+                "width": "",
+                "height": "",
+                "wheelbase": "",
+                "bootSpace": ""
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "",
+                "rearBrakes": "",
+                "tires": []
+              },
+              "engines": {
+                "2.5 TD": [
+                  {
+                    "engineCode": [],
+                    "hp": "109",
+                    "kw": "80",
+                    "cc": "2499",
+                    "tq": "266",
+                    "fuel": "Diesel",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 3,
+                    "valvetrain": "SOHC",
+                    "aspiration": "Turbocharged",
+                    "fsys": "Injection Pump",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "AWD",
+                    "euro": "Euro 2",
+                    "y0": "1999",
+                    "y1": "2006",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ]
+              },
+              "y0": "1999",
+              "y1": "2006"
+            }
+          ]
+        }
+      ],
+      "y0": "1999",
+      "y1": "2006"
+    }
+  }
+}

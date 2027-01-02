@@ -23,6 +23,7 @@ yarn-error.log*
 .env
 .env.*
 *.local
+.tmp_car_dataset_repo/
 
 # OS & Editor
 .DS_Store
