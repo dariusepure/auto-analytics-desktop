@@ -1,0 +1,372 @@
+{
+  "brand": "daewoo",
+  "model": "Tacuma",
+  "generations": {
+    "U100 Facelift (2004-2008)": {
+      "enginePosition": "Front",
+      "engineLayout": "Transverse",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2004",
+          "y1": "2008",
+          "manufacturingCountries": [
+            "South Korea"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": null,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "MPV",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "",
+                "width": "",
+                "height": "",
+                "wheelbase": "",
+                "bootSpace": ""
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "MacPherson",
+                "rearSuspension": "",
+                "frontBrakes": "",
+                "rearBrakes": "",
+                "tires": []
+              },
+              "engines": {
+                "1.6L": [
+                  {
+                    "engineCode": [],
+                    "hp": "107",
+                    "kw": "79",
+                    "cc": "1598",
+                    "tq": "145",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "FWD",
+                    "euro": "Euro 3",
+                    "y0": "2004",
+                    "y1": "2008",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "167",
+                    "acc": "12.2",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ],
+                "1.8L": [
+                  {
+                    "engineCode": [],
+                    "hp": "101",
+                    "kw": "74",
+                    "cc": "1761",
+                    "tq": "146",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "SOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "4",
+                    "drv": "FWD",
+                    "euro": "Euro 3",
+                    "y0": "2004",
+                    "y1": "2008",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "159",
+                    "acc": "15",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  },
+                  {
+                    "engineCode": [],
+                    "hp": "101",
+                    "kw": "74",
+                    "cc": "1761",
+                    "tq": "146",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "SOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "FWD",
+                    "euro": "Euro 3",
+                    "y0": "2004",
+                    "y1": "2008",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "170",
+                    "acc": "12",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ],
+                "2.0L": [
+                  {
+                    "engineCode": [],
+                    "hp": "122",
+                    "kw": "90",
+                    "cc": "1998",
+                    "tq": "178",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "4",
+                    "drv": "FWD",
+                    "euro": "Euro 3",
+                    "y0": "2004",
+                    "y1": "2008",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "167",
+                    "acc": "12",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  },
+                  {
+                    "engineCode": [],
+                    "hp": "122",
+                    "kw": "90",
+                    "cc": "1998",
+                    "tq": "178",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "FWD",
+                    "euro": "Euro 3",
+                    "y0": "2004",
+                    "y1": "2008",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "180",
+                    "acc": "10.3",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ]
+              },
+              "y0": "2004",
+              "y1": "2008"
+            }
+          ]
+        }
+      ],
+      "y0": "2004",
+      "y1": "2008"
+    },
+    "U100 (2000-2004)": {
+      "enginePosition": "Front",
+      "engineLayout": "Transverse",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2000",
+          "y1": "2004",
+          "manufacturingCountries": [
+            "South Korea"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": null,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "MPV",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "",
+                "width": "",
+                "height": "",
+                "wheelbase": "",
+                "bootSpace": ""
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "MacPherson",
+                "rearSuspension": "",
+                "frontBrakes": "",
+                "rearBrakes": "",
+                "tires": []
+              },
+              "engines": {
+                "1.6L": [
+                  {
+                    "engineCode": [],
+                    "hp": "105",
+                    "kw": "77",
+                    "cc": "1598",
+                    "tq": "142",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "FWD",
+                    "euro": "Euro 3",
+                    "y0": "2000",
+                    "y1": "2004",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "167",
+                    "acc": "11.8",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ],
+                "1.8L": [
+                  {
+                    "engineCode": [],
+                    "hp": "101",
+                    "kw": "74",
+                    "cc": "1761",
+                    "tq": "152",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "SOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "FWD",
+                    "euro": "Euro 3",
+                    "y0": "2000",
+                    "y1": "2004",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "180",
+                    "acc": "12",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ],
+                "2.0L": [
+                  {
+                    "engineCode": [],
+                    "hp": "128",
+                    "kw": "94",
+                    "cc": "1998",
+                    "tq": "176",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "FWD",
+                    "euro": "Euro 3",
+                    "y0": "2000",
+                    "y1": "2004",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "180",
+                    "acc": "10.5",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ]
+              },
+              "y0": "2000",
+              "y1": "2004"
+            }
+          ]
+        }
+      ],
+      "y0": "2000",
+      "y1": "2004"
+    }
+  }
+}

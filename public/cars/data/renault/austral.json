@@ -1,0 +1,95 @@
+{
+  "brand": "renault",
+  "model": "Austral",
+  "generations": {
+    "Mk1 (2022+)": {
+      "enginePosition": "Front",
+      "engineLayout": "Transverse",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2022",
+          "y1": "",
+          "manufacturingCountries": [
+            "Spain"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": 5,
+            "abs": true,
+            "esp": true,
+            "tractionControl": true,
+            "tpms": true,
+            "isofix": true,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "SUV",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "4511",
+                "width": "1524",
+                "height": "1643",
+                "wheelbase": "2667",
+                "bootSpace": ""
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "MacPherson",
+                "rearSuspension": "",
+                "frontBrakes": "Ventilated Discs",
+                "rearBrakes": "Ventilated Discs",
+                "tires": []
+              },
+              "engines": {
+                "1.2 E-TECH": [
+                  {
+                    "engineCode": [],
+                    "hp": "",
+                    "kw": "",
+                    "cc": "1199",
+                    "tq": "",
+                    "fuel": "Hybrid",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "3",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Turbocharged",
+                    "fsys": "Direct Injection",
+                    "gearboxType": "",
+                    "gears": "",
+                    "drv": "",
+                    "euro": "Euro 6",
+                    "y0": "2022",
+                    "y1": "",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "GPF",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ]
+              },
+              "y0": "2022",
+              "y1": ""
+            }
+          ]
+        }
+      ],
+      "y0": "2022",
+      "y1": ""
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "brand": "fiat",
+  "model": "Scudo",
+  "generations": {
+    "Mk3 (2022+)": {
+      "enginePosition": "Front",
+      "engineLayout": "Transverse",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2022",
+          "y1": "",
+          "manufacturingCountries": [
+            "Italy"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": true,
+            "esp": true,
+            "tractionControl": true,
+            "tpms": true,
+            "isofix": true,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Van",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "",
+                "width": "",
+                "height": "",
+                "wheelbase": "",
+                "bootSpace": ""
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "",
+                "rearBrakes": "",
+                "tires": []
+              },
+              "engines": {
+                "2.0 MultiJet": [
+                  {
+                    "engineCode": [],
+                    "hp": "145",
+                    "kw": "107",
+                    "cc": "1997",
+                    "tq": "340",
+                    "fuel": "Diesel",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Turbocharged",
+                    "fsys": "Common Rail",
+                    "gearboxType": "Manual",
+                    "gears": "6",
+                    "drv": "FWD",
+                    "euro": "Euro 6",
+                    "y0": "2022",
+                    "y1": "",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "DPF",
+                    "adBlue": true,
+                    "weight": ""
+                  }
+                ]
+              },
+              "y0": "2022",
+              "y1": ""
+            }
+          ]
+        }
+      ],
+      "y0": "2022",
+      "y1": ""
+    }
+  }
+}

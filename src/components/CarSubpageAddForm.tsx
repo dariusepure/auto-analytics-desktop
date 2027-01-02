@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Save, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, ClipboardList, Disc, Save, X } from 'lucide-react';
 import type {
   DurationUnit,
   FuelLog,
@@ -13,7 +13,8 @@ import type {
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
 import { useToast } from './ToastContext';
-import { getCarOptionLabel, SERVICE_OPERATIONS, TIRE_BRANDS } from '../data/carOptions';
+import { getCarOptionLabel, SERVICE_OPERATIONS } from '../data/carOptions';
+import { getTireBrandLogoUrl, getTireBrands } from '../services/tireSpecsRepository';
 import {
   addFuelLog,
   addInspection,
@@ -52,6 +53,7 @@ interface CarSubpageAddFormProps {
   editingFuel?: FuelLog | null;
   editingMaintenance?: MaintenanceLog | null;
   editingTire?: TireSet | null;
+  suggestedTireSizes?: string[];
   onCancel: () => void;
   onSaved: () => void;
 }
@@ -97,6 +99,7 @@ export default function CarSubpageAddForm({
   editingFuel = null,
   editingMaintenance = null,
   editingTire = null,
+  suggestedTireSizes = [],
   onCancel,
   onSaved,
 }: CarSubpageAddFormProps) {
@@ -165,13 +168,37 @@ export default function CarSubpageAddForm({
   const [description, setDescription] = useState(editingMaintenance?.description ?? '');
 
   // Tires
-  const [season, setSeason] = useState(editingTire?.season ?? 'SUMMER');
+  const [season, setSeason] = useState(editingTire?.season ?? '');
   const existingBrand = editingTire?.brand ?? '';
-  const isKnownTireBrand = existingBrand !== '' && TIRE_BRANDS.includes(existingBrand) && existingBrand !== 'Other';
-  const [tireBrandSelect, setTireBrandSelect] = useState(
-    isKnownTireBrand ? existingBrand : existingBrand ? 'Other' : ''
+  const [tireBrands, setTireBrands] = useState<string[]>([]);
+  const [tireBrandSelect, setTireBrandSelect] = useState(existingBrand);
+  const [customTireBrand, setCustomTireBrand] = useState('');
+  const [showTireSizeModal, setShowTireSizeModal] = useState(false);
+  const [selectedImportSize, setSelectedImportSize] = useState<string | null>(
+    suggestedTireSizes[0] ?? null
   );
-  const [customTireBrand, setCustomTireBrand] = useState(isKnownTireBrand ? '' : existingBrand);
+
+  useEffect(() => {
+    if (subPage !== 'tire_management') return;
+    let active = true;
+    getTireBrands().then((brands) => {
+      if (!active) return;
+      setTireBrands(brands);
+      if (existingBrand) {
+        if (brands.includes(existingBrand)) {
+          setTireBrandSelect(existingBrand);
+          setCustomTireBrand('');
+        } else {
+          setTireBrandSelect('Other');
+          setCustomTireBrand(existingBrand);
+        }
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [subPage, existingBrand]);
+
   const [tireWidth, setTireWidth] = useState(editingTire?.width ? String(editingTire.width) : '');
   const [tireRatio, setTireRatio] = useState(editingTire?.ratio ? String(editingTire.ratio) : '');
   const [tireDiameter, setTireDiameter] = useState(editingTire?.diameter ? String(editingTire.diameter) : '');
@@ -302,6 +329,11 @@ export default function CarSubpageAddForm({
           await addMaintenanceLog(uid, carId, entry);
         }
       } else if (subPage === 'tire_management') {
+        if (!season) {
+          setError(language === 'ro' ? 'Selectează sezonul.' : 'Please select a season.');
+          setSaving(false);
+          return;
+        }
         const resolvedBrand = tireBrandSelect === 'Other' ? customTireBrand : tireBrandSelect;
         const entry = {
           season,
@@ -347,19 +379,47 @@ export default function CarSubpageAddForm({
         <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--accent-text)' }}>
           {editingMileage ? t('editMileage') : t('addNewEntry')}
         </span>
-        <button
-          type="button"
-          onClick={onCancel}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--text-muted)',
-            cursor: 'pointer',
-            padding: '2px',
-          }}
-        >
-          <X size={18} />
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          {subPage === 'tire_management' && suggestedTireSizes.length > 0 && (
+            <button
+              type="button"
+              title={language === 'ro' ? 'Importă dimensiuni din fișa tehnică' : 'Import sizes from technical sheet'}
+              onClick={() => {
+                setSelectedImportSize(suggestedTireSizes[0] ?? null);
+                setShowTireSizeModal(true);
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--border-color)',
+                borderRadius: '8px',
+                color: 'var(--accent-text)',
+                cursor: 'pointer',
+                padding: '4px 8px',
+                fontSize: '12px',
+                fontWeight: 600,
+              }}
+            >
+              <ClipboardList size={15} />
+              {language === 'ro' ? 'Importă dimensiune' : 'Import size'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onCancel}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'var(--text-muted)',
+              cursor: 'pointer',
+              padding: '2px',
+            }}
+          >
+            <X size={18} />
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -511,6 +571,7 @@ export default function CarSubpageAddForm({
             <div>
               <label style={labelStyle}>{t('seasonLabel')}</label>
               <select value={season} onChange={(e) => setSeason(e.target.value)} style={inputStyle}>
+                <option value="">-- {t('selectOption')} --</option>
                 <option value="SUMMER">{getCarOptionLabel('SUMMER', language)}</option>
                 <option value="WINTER">{getCarOptionLabel('WINTER', language)}</option>
                 <option value="ALL_SEASON">{getCarOptionLabel('ALL_SEASON', language)}</option>
@@ -518,18 +579,33 @@ export default function CarSubpageAddForm({
             </div>
             <div>
               <label style={labelStyle}>{t('brandLabel')}</label>
-              <select
-                value={tireBrandSelect}
-                onChange={(e) => setTireBrandSelect(e.target.value)}
-                style={inputStyle}
-              >
-                <option value="">-- {t('selectOption')} --</option>
-                {TIRE_BRANDS.map((brand) => (
-                  <option key={brand} value={brand}>
-                    {getCarOptionLabel(brand, language)}
-                  </option>
-                ))}
-              </select>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {(() => {
+                  const selectedLogo = getTireBrandLogoUrl(
+                    tireBrandSelect === 'Other' ? customTireBrand : tireBrandSelect
+                  );
+                  return selectedLogo ? (
+                    <img
+                      src={selectedLogo}
+                      alt={tireBrandSelect}
+                      style={{ width: 28, height: 28, objectFit: 'contain', flexShrink: 0 }}
+                    />
+                  ) : null;
+                })()}
+                <select
+                  value={tireBrandSelect}
+                  onChange={(e) => setTireBrandSelect(e.target.value)}
+                  style={inputStyle}
+                >
+                  <option value="">-- {t('selectOption')} --</option>
+                  {tireBrands.map((brand) => (
+                    <option key={brand} value={brand}>
+                      {brand}
+                    </option>
+                  ))}
+                  <option value="Other">{getCarOptionLabel('Other', language)}</option>
+                </select>
+              </div>
             </div>
             {tireBrandSelect === 'Other' && (
               <div>
@@ -614,6 +690,116 @@ export default function CarSubpageAddForm({
           {saving ? t('saving') : t('save')}
         </button>
       </div>
+
+      {showTireSizeModal && (
+        <div
+          onClick={() => setShowTireSizeModal(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0,0,0,0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(400px, 92vw)',
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border-color)',
+              borderRadius: '16px',
+              padding: '20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+              boxShadow: '0 16px 40px rgba(0,0,0,0.35)',
+            }}
+          >
+            <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              {language === 'ro' ? 'Dimensiuni din fișa tehnică' : 'Sizes from Technical Sheet'}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '280px', overflowY: 'auto' }}>
+              {suggestedTireSizes.map((size) => {
+                const isSelected = size === selectedImportSize;
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => setSelectedImportSize(size)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px',
+                      borderRadius: '12px',
+                      border: `1px solid ${isSelected ? 'var(--accent)' : 'var(--border-color)'}`,
+                      backgroundColor: isSelected ? 'var(--bg-badge)' : 'var(--bg-input)',
+                      color: 'var(--text-primary)',
+                      cursor: 'pointer',
+                      fontSize: '14px',
+                      fontWeight: 700,
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                      <Disc size={16} color={isSelected ? 'var(--accent)' : 'var(--text-muted)'} />
+                      {size}
+                    </span>
+                    {isSelected && <Check size={16} color="var(--accent)" />}
+                  </button>
+                );
+              })}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setShowTireSizeModal(false)}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '9999px',
+                  border: '1px solid var(--border-color)',
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={!selectedImportSize}
+                onClick={() => {
+                  if (selectedImportSize) {
+                    const m = selectedImportSize.match(/(\d+)\s*\/\s*(\d+)\s*[Rr]?\s*(\d+)/);
+                    if (m) {
+                      setTireWidth(m[1]);
+                      setTireRatio(m[2]);
+                      setTireDiameter(m[3]);
+                    }
+                  }
+                  setShowTireSizeModal(false);
+                }}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: '9999px',
+                  border: 'none',
+                  backgroundColor: 'var(--accent)',
+                  color: '#ffffff',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: selectedImportSize ? 'pointer' : 'not-allowed',
+                }}
+              >
+                {language === 'ro' ? 'Aplică (1)' : 'Apply (1)'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

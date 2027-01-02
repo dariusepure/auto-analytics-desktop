@@ -12,6 +12,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { deleteLocalCache, readLocalCache, writeLocalCache } from './localCache';
 import { getCarDisplayName, type Car } from '../models/Car';
 import {
   computeExpiryDate,
@@ -131,6 +132,7 @@ export function mapDocToCar(doc: QueryDocumentSnapshot<DocumentData>): Car {
     powerUnit: readString(data, ['powerUnit', 'power_unit'], 'hp'),
     torque: readNumber(data, ['torque']),
     engineCode: readString(data, ['engineCode', 'engine_code']),
+    enginePosition: readString(data, ['enginePosition', 'engine_position']),
     engineLayout: readString(data, ['engineLayout', 'engine_layout']),
     cylinderLayout: readString(data, ['cylinderLayout', 'cylinder_layout']),
     length: readNumber(data, ['length']),
@@ -160,19 +162,27 @@ export function mapDocToCar(doc: QueryDocumentSnapshot<DocumentData>): Car {
     numberOfSeats: readNumber(data, ['numberOfSeats', 'number_of_seats']),
     numberOfCylinders: readNumber(data, ['numberOfCylinders', 'number_of_cylinders']),
     valvesPerCylinder: readNumber(data, ['valvesPerCylinder', 'valves_per_cylinder']),
+    valvetrain: readString(data, ['valvetrain']),
     numberOfDoors: readNumber(data, ['numberOfDoors', 'number_of_doors']),
     bootSpace: readNumber(data, ['bootSpace', 'boot_space']),
     tireWidth: readNumber(data, ['tireWidth', 'tire_width']),
     tireAspectRatio: readNumber(data, ['tireAspectRatio', 'tire_aspect_ratio']),
     tireDiameter: readNumber(data, ['tireDiameter', 'tire_diameter']),
+    approvedTires: readStringArray(data, ['approvedTires', 'approved_tires']),
     equipments: readStringArray(data, ['equipments']),
     accentColor: readNullableNumber(data, ['accentColor', 'accent_color']),
     createdAt: readDate(data, ['createdAt', 'created_at']),
     updatedAt: readDate(data, ['updatedAt', 'updated_at']),
     activityCount: readNumber(data, ['activityCount', 'activity_count']),
     airbags: readNumber(data, ['airbags']),
+    euroNcapStars: readNumber(data, ['euroNcapStars', 'euroncap_stars']),
     generation: readString(data, ['generation']),
+    bodyStyleName: readString(data, ['bodyStyleName', 'body_style_name']),
     engineVariant: readString(data, ['engineVariant', 'engine_variant']),
+    particulateFilter: readString(data, ['particulateFilter', 'particulate_filter']),
+    adBlue: readBoolean(data, ['adBlue', 'ad_blue']),
+    facelift: readBoolean(data, ['facelift']),
+    faceliftName: readString(data, ['faceliftName', 'facelift_name']),
     isPendingSync: false,
   };
 }
@@ -193,16 +203,29 @@ export function useCars(uid: string | null) {
       return;
     }
 
+    let cancelled = false;
+    let snapshotReceived = false;
+    const cacheKey = `cars_${uid}`;
+
     setLoading(true);
     setError(null);
+
+    // Offline-first hydration from local Rust disk cache (instant startup)
+    readLocalCache<Car[]>(cacheKey).then((cached) => {
+      if (cancelled || snapshotReceived || !cached) return;
+      setCars(cached);
+      setLoading(false);
+    });
 
     const carsRef = collection(db, 'users', uid, 'cars');
     const unsubscribe = onSnapshot(
       carsRef,
       (snapshot) => {
+        snapshotReceived = true;
         const list = snapshot.docs.map(mapDocToCar);
         setCars(list);
         setLoading(false);
+        void writeLocalCache(cacheKey, list);
       },
       (err) => {
         setError(err.message || 'Failed to load cars from Firestore.');
@@ -210,7 +233,10 @@ export function useCars(uid: string | null) {
       }
     );
 
-    return () => unsubscribe();
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, [uid]);
 
   return { cars, loading, error };
@@ -247,8 +273,18 @@ export function useCarDetails(uid: string | null, carId: string | null) {
     }
 
     let cancelled = false;
+    let remoteReceived = false;
+    const cacheKey = `car_details_${uid}_${carId}`;
+
     setLoading(true);
     setError(null);
+
+    // Offline-first hydration from local Rust disk cache
+    readLocalCache<CarSubcollectionsData>(cacheKey).then((cached) => {
+      if (cancelled || remoteReceived || !cached) return;
+      setDetails(cached);
+      setLoading(false);
+    });
 
     const basePath = ['users', uid, 'cars', carId] as const;
 
@@ -373,7 +409,8 @@ export function useCarDetails(uid: string | null, carId: string | null) {
           })
           .sort((a, b) => a.timestamp - b.timestamp);
 
-        setDetails({
+        remoteReceived = true;
+        const freshDetails: CarSubcollectionsData = {
           mileageLogs,
           inspections,
           insurances,
@@ -382,8 +419,10 @@ export function useCarDetails(uid: string | null, carId: string | null) {
           maintenanceLogs,
           tireSets,
           diagnosisMessages,
-        });
+        };
+        setDetails(freshDetails);
         setLoading(false);
+        void writeLocalCache(cacheKey, freshDetails);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -427,6 +466,7 @@ export async function saveCar(uid: string, car: Omit<Car, 'id' | 'createdAt' | '
     powerUnit: car.powerUnit || 'hp',
     torque: car.torque,
     engineCode: car.engineCode.trim(),
+    enginePosition: (car.enginePosition ?? '').trim(),
     engineLayout: car.engineLayout,
     cylinderLayout: car.cylinderLayout,
     length: car.length,
@@ -456,15 +496,23 @@ export async function saveCar(uid: string, car: Omit<Car, 'id' | 'createdAt' | '
     numberOfSeats: car.numberOfSeats,
     numberOfCylinders: car.numberOfCylinders,
     valvesPerCylinder: car.valvesPerCylinder,
+    valvetrain: car.valvetrain ?? '',
     numberOfDoors: car.numberOfDoors,
     bootSpace: car.bootSpace,
     tireWidth: car.tireWidth,
     tireAspectRatio: car.tireAspectRatio,
     tireDiameter: car.tireDiameter,
+    approvedTires: car.approvedTires ?? [],
     equipments: car.equipments,
     accentColor: car.accentColor,
     activityCount: car.activityCount,
     airbags: car.airbags,
+    euroNcapStars: car.euroNcapStars,
+    bodyStyleName: (car.bodyStyleName ?? '').trim(),
+    particulateFilter: (car.particulateFilter ?? '').trim(),
+    adBlue: Boolean(car.adBlue),
+    facelift: Boolean(car.facelift),
+    faceliftName: (car.faceliftName ?? '').trim(),
     createdAt: Timestamp.fromDate(car.createdAt ?? now),
     updatedAt: Timestamp.fromDate(now),
   });
@@ -473,10 +521,31 @@ export async function saveCar(uid: string, car: Omit<Car, 'id' | 'createdAt' | '
 }
 
 /**
+ * Checks whether another car of the same user already uses the given VIN.
+ */
+export async function isVinDuplicate(
+  uid: string,
+  vin: string,
+  excludeCarId?: string | null
+): Promise<boolean> {
+  const normalized = vin.trim().toUpperCase();
+  if (!normalized) return false;
+  const carsCol = collection(db, 'users', uid, 'cars');
+  const snap = await getDocs(carsCol);
+  return snap.docs.some((d) => {
+    if (excludeCarId && d.id === excludeCarId) return false;
+    const data = d.data();
+    const existingVin = String(data.vin ?? '').trim().toUpperCase();
+    return existingVin !== '' && existingVin === normalized;
+  });
+}
+
+/**
  * Deletes a car document from `users/{uid}/cars/{carId}`.
  */
 export async function deleteCar(uid: string, carId: string): Promise<void> {
   await deleteDoc(doc(db, 'users', uid, 'cars', carId));
+  void deleteLocalCache(`car_details_${uid}_${carId}`);
 }
 
 export async function addMileageLog(

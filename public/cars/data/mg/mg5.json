@@ -1,0 +1,127 @@
+{
+  "brand": "mg",
+  "model": "MG5",
+  "generations": {
+    "Mk1 (2021+)": {
+      "enginePosition": "Front",
+      "engineLayout": "Transverse",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2021",
+          "y1": "",
+          "manufacturingCountries": [
+            "China"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": true,
+            "esp": true,
+            "tractionControl": true,
+            "tpms": true,
+            "isofix": true,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Estate",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "",
+                "width": "",
+                "height": "",
+                "wheelbase": "",
+                "bootSpace": ""
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "",
+                "rearBrakes": "",
+                "tires": []
+              },
+              "engines": {
+                "50.3 KWh": [
+                  {
+                    "engineCode": [],
+                    "hp": "",
+                    "kw": "",
+                    "cc": "",
+                    "tq": "",
+                    "fuel": "Electric",
+                    "cylinderLayout": "Electric",
+                    "numberOfCylinders": "",
+                    "valvesPerCylinder": null,
+                    "valvetrain": "",
+                    "aspiration": "",
+                    "fsys": "",
+                    "gearboxType": "",
+                    "gears": "",
+                    "drv": "FWD",
+                    "euro": "Non-Euro",
+                    "y0": "2021",
+                    "y1": "",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ],
+                "61.1 KWh": [
+                  {
+                    "engineCode": [],
+                    "hp": "154",
+                    "kw": "113",
+                    "cc": "",
+                    "tq": "",
+                    "fuel": "Electric",
+                    "cylinderLayout": "Electric",
+                    "numberOfCylinders": "",
+                    "valvesPerCylinder": null,
+                    "valvetrain": "",
+                    "aspiration": "",
+                    "fsys": "",
+                    "gearboxType": "",
+                    "gears": "",
+                    "drv": "FWD",
+                    "euro": "Non-Euro",
+                    "y0": "2021",
+                    "y1": "",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": ""
+                  }
+                ]
+              },
+              "y0": "2021",
+              "y1": ""
+            }
+          ]
+        }
+      ],
+      "y0": "2021",
+      "y1": ""
+    }
+  }
+}

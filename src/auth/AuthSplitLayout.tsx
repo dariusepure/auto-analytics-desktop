@@ -215,7 +215,7 @@ export default function AuthSplitLayout({
                   gap: '6px',
                 }}
               >
-                <LanguageFlag code={language === 'en' ? 'ro' : 'gb'} />
+                <LanguageFlag code={language === 'en' ? 'ro' : 'us'} />
                 <span>{language === 'en' ? 'RO' : 'EN'}</span>
               </button>
               <button

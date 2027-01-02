@@ -1,56 +1,22 @@
 {
   "name": "auto-analytics-desktop",
   "productName": "Auto Analytics",
-  "version": "1.0.4",
+  "version": "1.0.6",
   "description": "Smart vehicle management with cloud sync and virtual mechanic",
   "author": "Darius DevWorks <dariusdevworks@gmail.com>",
-  "main": "dist-electron/main.js",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build && electron-builder",
-    "build:linux": "tsc && vite build && electron-builder --linux deb",
-    "preview": "vite preview"
-  },
-  "build": {
-    "appId": "com.dariusepure.autoanalyticsdesktop",
-    "productName": "Auto Analytics",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist",
-      "dist-electron"
-    ],
-    "win": {
-      "target": [
-        "nsis"
-      ],
-      "icon": "build/icons/512x512.png"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "Auto Analytics"
-    },
-    "linux": {
-      "target": [
-        "deb"
-      ],
-      "icon": "build/icons",
-      "category": "Utility",
-      "desktop": {
-        "Name": "Auto Analytics"
-      },
-      "executableArgs": [
-        "--no-sandbox",
-        "--ozone-platform-hint=auto"
-      ]
-    }
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "sync-assets": "python sync_assets.py"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.2.0",
+    "@tauri-apps/plugin-opener": "^2.2.6",
     "firebase": "^10.14.1",
     "lucide-react": "^0.395.0",
     "react": "^18.3.1",
@@ -58,15 +24,12 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.2.7",
     "@types/node": "^20.14.2",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.0",
-    "electron": "^31.0.0",
-    "electron-builder": "^24.13.3",
     "typescript": "^5.4.5",
-    "vite": "^5.2.13",
-    "vite-plugin-electron": "^0.28.6",
-    "vite-plugin-electron-renderer": "^0.14.5"
+    "vite": "^5.2.13"
   }
 }

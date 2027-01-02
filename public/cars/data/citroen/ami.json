@@ -1,0 +1,95 @@
+{
+  "brand": "citroen",
+  "model": "AMI",
+  "generations": {
+    "Mk1 (2020+)": {
+      "enginePosition": "Front",
+      "engineLayout": "Transverse",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2020",
+          "y1": "",
+          "manufacturingCountries": [
+            "Morocco"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": true,
+            "esp": true,
+            "tractionControl": true,
+            "tpms": true,
+            "isofix": true,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Hatchback",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "2410",
+                "width": "1389",
+                "height": "1519",
+                "wheelbase": "",
+                "bootSpace": ""
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "",
+                "rearBrakes": "",
+                "tires": []
+              },
+              "engines": {
+                "5.5L": [
+                  {
+                    "engineCode": [],
+                    "hp": "",
+                    "kw": "",
+                    "cc": "",
+                    "tq": "",
+                    "fuel": "Electric",
+                    "cylinderLayout": "Electric",
+                    "numberOfCylinders": "",
+                    "valvesPerCylinder": null,
+                    "valvetrain": "",
+                    "aspiration": "",
+                    "fsys": "",
+                    "gearboxType": "",
+                    "gears": "",
+                    "drv": "",
+                    "euro": "Non-Euro",
+                    "y0": "2020",
+                    "y1": "",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "485"
+                  }
+                ]
+              },
+              "y0": "2020",
+              "y1": ""
+            }
+          ]
+        }
+      ],
+      "y0": "2020",
+      "y1": ""
+    }
+  }
+}

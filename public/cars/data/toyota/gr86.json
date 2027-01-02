@@ -1,0 +1,125 @@
+{
+  "brand": "toyota",
+  "model": "GR86",
+  "generations": {
+    "Mk1 (2021+)": {
+      "enginePosition": "Front",
+      "engineLayout": "Longitudinal",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2021",
+          "y1": "",
+          "manufacturingCountries": [
+            "Japan"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": true,
+            "esp": true,
+            "tractionControl": true,
+            "tpms": true,
+            "isofix": true,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Coupe",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "4265",
+                "width": "1775",
+                "height": "1311",
+                "wheelbase": "2576",
+                "bootSpace": "177"
+              },
+              "tank": "50.0",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "Ventilated Discs",
+                "rearBrakes": "Ventilated Discs",
+                "tires": []
+              },
+              "engines": {
+                "2.4 DOHC": [
+                  {
+                    "engineCode": [],
+                    "hp": "234",
+                    "kw": "172",
+                    "cc": "2387",
+                    "tq": "249",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Direct Injection",
+                    "gearboxType": "Automatic",
+                    "gears": "6",
+                    "drv": "RWD",
+                    "euro": "Euro 6",
+                    "y0": "2021",
+                    "y1": "",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "50.0",
+                    "particulateFilter": "GPF",
+                    "adBlue": false,
+                    "weight": "1293"
+                  },
+                  {
+                    "engineCode": [],
+                    "hp": "234",
+                    "kw": "172",
+                    "cc": "2387",
+                    "tq": "249",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Direct Injection",
+                    "gearboxType": "Manual",
+                    "gears": "6",
+                    "drv": "RWD",
+                    "euro": "Euro 6",
+                    "y0": "2021",
+                    "y1": "",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "",
+                    "acc": "",
+                    "tank": "50.0",
+                    "particulateFilter": "GPF",
+                    "adBlue": false,
+                    "weight": "1293"
+                  }
+                ]
+              },
+              "y0": "2021",
+              "y1": ""
+            }
+          ]
+        }
+      ],
+      "y0": "2021",
+      "y1": ""
+    }
+  }
+}

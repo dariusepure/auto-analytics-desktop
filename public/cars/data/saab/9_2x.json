@@ -1,0 +1,134 @@
+{
+  "brand": "saab",
+  "model": "9-2X",
+  "generations": {
+    "Mk1 (2004-2006)": {
+      "enginePosition": "Front",
+      "engineLayout": "Transverse",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "2004",
+          "y1": "2006",
+          "manufacturingCountries": [
+            "Japan"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": null,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Estate",
+              "name": "",
+              "numberOfDoors": "",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "4460",
+                "width": "1694",
+                "height": "1466",
+                "wheelbase": "2525",
+                "bootSpace": "790"
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "Ventilated Discs",
+                "rearBrakes": "Solid Discs",
+                "tires": [
+                  {
+                    "width": "205",
+                    "aspectRatio": "55",
+                    "diameter": "16",
+                    "raw": "205/55 R16"
+                  }
+                ]
+              },
+              "engines": {
+                "2.0L": [
+                  {
+                    "engineCode": [],
+                    "hp": "230",
+                    "kw": "169",
+                    "cc": "1994",
+                    "tq": "294",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Boxer",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Turbocharged",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "AWD",
+                    "euro": "Euro 3",
+                    "y0": "2004",
+                    "y1": "2006",
+                    "comb": "10.7",
+                    "city": "11.8",
+                    "hwy": "9",
+                    "co2": "254",
+                    "top": "227",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1455"
+                  }
+                ],
+                "2.5L": [
+                  {
+                    "engineCode": [],
+                    "hp": "173",
+                    "kw": "127",
+                    "cc": "2457",
+                    "tq": "225",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Boxer",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 4,
+                    "valvetrain": "DOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Multi Point Injection",
+                    "gearboxType": "Manual",
+                    "gears": "5",
+                    "drv": "AWD",
+                    "euro": "Euro 3",
+                    "y0": "2004",
+                    "y1": "2006",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "195",
+                    "acc": "",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "1455"
+                  }
+                ]
+              },
+              "y0": "2004",
+              "y1": "2006"
+            }
+          ]
+        }
+      ],
+      "y0": "2004",
+      "y1": "2006"
+    }
+  }
+}

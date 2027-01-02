@@ -71,6 +71,8 @@ import {
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
 import { getBrandLogoUrl } from '../utils/brandLogos';
+import { getTireBrandLogoUrl } from '../services/tireSpecsRepository';
+import { exportMileageHistoryPdf, exportTechnicalSheetPdf } from '../utils/pdfExporter';
 import { COUNTRIES, getServiceOperationLabel } from '../data/carOptions';
 import { calculateFuelConsumption } from '../utils/fuelConsumption';
 import AddEditCarForm from './AddEditCarForm';
@@ -410,6 +412,8 @@ export default function CarFleet({
   const {
     accelerationLabel,
     consumptionLabel,
+    convertDistance,
+    distanceLabel,
     formatCo2,
     formatConsumption,
     formatDistance,
@@ -748,6 +752,63 @@ export default function CarFleet({
                 {detailsLoading && (
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('syncing')}</span>
                 )}
+                {activeSubPage === 'technical_sheet' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      exportTechnicalSheetPdf(selectedCar, language, {
+                        formatSpeed,
+                        formatConsumption,
+                      })
+                    }
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '7px 14px',
+                      borderRadius: '9999px',
+                      border: '1px solid var(--border-color)',
+                      backgroundColor: 'var(--bg-input)',
+                      color: 'var(--text-primary)',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <FileText size={14} color="var(--accent-bright)" />
+                    Export PDF
+                  </button>
+                )}
+                {activeSubPage === 'mileage_history' && details.mileageLogs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      exportMileageHistoryPdf(
+                        selectedCar,
+                        details.mileageLogs,
+                        language,
+                        convertDistance,
+                        distanceLabel
+                      )
+                    }
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '7px 14px',
+                      borderRadius: '9999px',
+                      border: '1px solid var(--border-color)',
+                      backgroundColor: 'var(--bg-input)',
+                      color: 'var(--text-primary)',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <FileText size={14} color="var(--accent-bright)" />
+                    Export PDF
+                  </button>
+                )}
                 {uid && activeSubPage === 'mileage_history' && (
                   <button
                     type="button"
@@ -818,6 +879,14 @@ export default function CarFleet({
                     editingFuel={activeSubPage === 'fuel_consumption' ? editingFuel : null}
                     editingMaintenance={activeSubPage === 'service_history' ? editingMaintenance : null}
                     editingTire={activeSubPage === 'tire_management' ? editingTire : null}
+                    suggestedTireSizes={
+                      activeSubPage === 'tire_management' &&
+                      selectedCar.tireWidth > 0 &&
+                      selectedCar.tireAspectRatio > 0 &&
+                      selectedCar.tireDiameter > 0
+                        ? [`${selectedCar.tireWidth}/${selectedCar.tireAspectRatio} R${selectedCar.tireDiameter}`]
+                        : []
+                    }
                     onCancel={() => {
                       setShowAddSubEntry(false);
                       clearEditingStates();
@@ -888,7 +957,7 @@ export default function CarFleet({
                 ] as SpecRow[]
               ).filter(([, value]) => value !== '' && value !== null && value !== undefined && value !== false);
 
-              const performanceSpecs: SpecRow[] = (
+              const engineSpecs: SpecRow[] = (
                 [
                   [t('fieldEngineSize'), selectedCar.engineSize.trim(), <EngineIcon size={15} color={ic} />],
                   [t('fieldFuelType'), selectedCar.fuelType.trim(), <Fuel size={15} color={ic} />],
@@ -900,25 +969,65 @@ export default function CarFleet({
                   [t('fieldEngineLayout'), selectedCar.engineLayout.trim(), <Sliders size={15} color={ic} />],
                   [t('fieldCylinders'), selectedCar.numberOfCylinders > 0 ? String(selectedCar.numberOfCylinders) : '', <EngineIcon size={15} color={ic} />],
                   [t('fieldValves'), selectedCar.valvesPerCylinder > 0 ? String(selectedCar.valvesPerCylinder) : '', <Cog size={15} color={ic} />],
+                  [t('fieldTotalValves'), selectedCar.numberOfCylinders > 0 && selectedCar.valvesPerCylinder > 0 ? String(selectedCar.numberOfCylinders * selectedCar.valvesPerCylinder) : '', <Cog size={15} color={ic} />],
+                  [t('fieldValvetrain'), (selectedCar.valvetrain ?? '').trim(), <Sliders size={15} color={ic} />],
                   [t('fieldCylinderLayout'), selectedCar.cylinderLayout.trim(), <Layers size={15} color={ic} />],
-                  [accelerationLabel, selectedCar.acceleration0to100 > 0 ? `${selectedCar.acceleration0to100} s` : '', <Timer size={15} color={ic} />],
-                  [t('fieldTopSpeed'), selectedCar.topSpeed > 0 ? formatSpeed(selectedCar.topSpeed) : '', <Gauge size={15} color={ic} />],
+                ] as SpecRow[]
+              ).filter(([, value]) => value !== '');
+
+              const emissionSpecs: SpecRow[] = (
+                [
                   [t('fieldEmission'), selectedCar.emissionStandard.trim(), <Leaf size={15} color={ic} />],
+                  [
+                    t('fieldParticulateFilter'),
+                    selectedCar.particulateFilter &&
+                    selectedCar.particulateFilter.toLowerCase() !== 'none'
+                      ? selectedCar.particulateFilter.trim()
+                      : '',
+                    <Leaf size={15} color={ic} />,
+                  ],
+                  [
+                    t('fieldAdBlue'),
+                    selectedCar.adBlue ? t('commonYes') : '',
+                    <Droplets size={15} color={ic} />,
+                  ],
                   [t('fieldCo2'), selectedCar.co2Emissions > 0 ? formatCo2(selectedCar.co2Emissions) : '', <Cloud size={15} color={ic} />],
                   [t('fieldConsUrban'), selectedCar.fuelConsumptionUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionUrban) : '', <Fuel size={15} color={ic} />],
                   [t('fieldConsExtra'), selectedCar.fuelConsumptionExtraUrban > 0 ? formatConsumption(selectedCar.fuelConsumptionExtraUrban) : '', <Fuel size={15} color={ic} />],
                   [t('fieldConsCombined'), selectedCar.fuelConsumptionCombined > 0 ? formatConsumption(selectedCar.fuelConsumptionCombined) : '', <Fuel size={15} color={ic} />],
+                ] as SpecRow[]
+              ).filter(([, value]) => value !== '');
+
+              const transmissionSpecs: SpecRow[] = (
+                [
+                  [accelerationLabel, selectedCar.acceleration0to100 > 0 ? `${selectedCar.acceleration0to100} s` : '', <Timer size={15} color={ic} />],
+                  [t('fieldTopSpeed'), selectedCar.topSpeed > 0 ? formatSpeed(selectedCar.topSpeed) : '', <Gauge size={15} color={ic} />],
                   [t('fieldGearbox'), [selectedCar.gearboxType, selectedCar.gears ? `${selectedCar.gears}` : ''].filter(Boolean).join(' · '), <Cog size={15} color={ic} />],
                   [t('fieldDrivetrain'), selectedCar.drivetrain.trim(), <Compass size={15} color={ic} />],
-                  [t('fieldFrontSusp'), selectedCar.frontSuspension.trim(), <Sliders size={15} color={ic} />],
-                  [t('fieldRearSusp'), selectedCar.rearSuspension.trim(), <Sliders size={15} color={ic} />],
-                  [t('fieldFrontBrakes'), selectedCar.frontBrakes.trim(), <Disc size={15} color={ic} />],
-                  [t('fieldRearBrakes'), selectedCar.rearBrakes.trim(), <Disc size={15} color={ic} />],
                 ] as SpecRow[]
               ).filter(([, value]) => value !== '');
 
               const dimensionSpecs: SpecRow[] = (
                 [
+                  [t('fieldLength'), selectedCar.length > 0 ? formatLength(selectedCar.length) : '', <Ruler size={15} color={ic} />],
+                  [t('fieldWidth'), selectedCar.width > 0 ? formatLength(selectedCar.width) : '', <Ruler size={15} color={ic} />],
+                  [t('fieldHeight'), selectedCar.height > 0 ? formatLength(selectedCar.height) : '', <Ruler size={15} color={ic} />],
+                  [t('fieldWheelbase'), selectedCar.wheelbase > 0 ? formatLength(selectedCar.wheelbase) : '', <Ruler size={15} color={ic} />],
+                  [t('fieldSeats'), selectedCar.numberOfSeats > 0 ? String(selectedCar.numberOfSeats) : '', <Users size={15} color={ic} />],
+                  [t('fieldDoors'), selectedCar.numberOfDoors > 0 ? String(selectedCar.numberOfDoors) : '', <DoorOpen size={15} color={ic} />],
+                  [t('fieldWeight'), selectedCar.weight > 0 ? formatWeight(selectedCar.weight) : '', <Scale size={15} color={ic} />],
+                  [t('fieldBootSpace'), selectedCar.bootSpace > 0 ? `${selectedCar.bootSpace} L` : '', <Package size={15} color={ic} />],
+                  [t('fieldFuelTank'), selectedCar.fuelTankCapacity > 0 ? formatVolume(selectedCar.fuelTankCapacity) : '', <Fuel size={15} color={ic} />],
+                  [t('fieldBattery'), selectedCar.batteryCapacity > 0 ? `${selectedCar.batteryCapacity} kWh` : '', <BatteryCharging size={15} color={ic} />],
+                ] as SpecRow[]
+              ).filter(([, value]) => value !== '');
+
+              const chassisSpecs: SpecRow[] = (
+                [
+                  [t('fieldFrontSusp'), selectedCar.frontSuspension.trim(), <Sliders size={15} color={ic} />],
+                  [t('fieldRearSusp'), selectedCar.rearSuspension.trim(), <Sliders size={15} color={ic} />],
+                  [t('fieldFrontBrakes'), selectedCar.frontBrakes.trim(), <Disc size={15} color={ic} />],
+                  [t('fieldRearBrakes'), selectedCar.rearBrakes.trim(), <Disc size={15} color={ic} />],
                   [
                     t('fieldTires'),
                     selectedCar.tireWidth > 0 && selectedCar.tireAspectRatio > 0 && selectedCar.tireDiameter > 0
@@ -926,25 +1035,21 @@ export default function CarFleet({
                       : '',
                     <TireIcon size={15} color={ic} />,
                   ],
-                  [t('fieldLength'), selectedCar.length > 0 ? formatLength(selectedCar.length) : '', <Ruler size={15} color={ic} />],
-                  [t('fieldWidth'), selectedCar.width > 0 ? formatLength(selectedCar.width) : '', <Ruler size={15} color={ic} />],
-                  [t('fieldHeight'), selectedCar.height > 0 ? formatLength(selectedCar.height) : '', <Ruler size={15} color={ic} />],
-                  [t('fieldWheelbase'), selectedCar.wheelbase > 0 ? formatLength(selectedCar.wheelbase) : '', <Ruler size={15} color={ic} />],
-                  [t('fieldWeight'), selectedCar.weight > 0 ? formatWeight(selectedCar.weight) : '', <Scale size={15} color={ic} />],
-                  [t('fieldDoors'), selectedCar.numberOfDoors > 0 ? String(selectedCar.numberOfDoors) : '', <DoorOpen size={15} color={ic} />],
-                  [t('fieldSeats'), selectedCar.numberOfSeats > 0 ? String(selectedCar.numberOfSeats) : '', <Users size={15} color={ic} />],
-                  [t('fieldBootSpace'), selectedCar.bootSpace > 0 ? `${selectedCar.bootSpace} L` : '', <Package size={15} color={ic} />],
-                  [t('fieldFuelTank'), selectedCar.fuelTankCapacity > 0 ? formatVolume(selectedCar.fuelTankCapacity) : '', <Fuel size={15} color={ic} />],
-                  [t('fieldBattery'), selectedCar.batteryCapacity > 0 ? `${selectedCar.batteryCapacity} kWh` : '', <BatteryCharging size={15} color={ic} />],
                 ] as SpecRow[]
               ).filter(([, value]) => value !== '');
 
-              const hasSafety = selectedCar.airbags > 0 || selectedCar.equipments.length > 0;
+              const hasSafety =
+                selectedCar.airbags > 0 ||
+                selectedCar.euroNcapStars > 0 ||
+                selectedCar.equipments.length > 0;
 
               if (
                 identitySpecs.length === 0 &&
-                performanceSpecs.length === 0 &&
+                engineSpecs.length === 0 &&
+                emissionSpecs.length === 0 &&
+                transmissionSpecs.length === 0 &&
                 dimensionSpecs.length === 0 &&
+                chassisSpecs.length === 0 &&
                 !hasSafety
               ) {
                 return (
@@ -1025,10 +1130,16 @@ export default function CarFleet({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   {identitySpecs.length > 0 &&
                     renderCategory(t('tabIdentity'), <CarIcon size={15} color={ic} />, identitySpecs)}
-                  {performanceSpecs.length > 0 &&
-                    renderCategory(t('tabEngine'), <EngineIcon size={15} color={ic} />, performanceSpecs)}
+                  {engineSpecs.length > 0 &&
+                    renderCategory(t('tabEngine'), <EngineIcon size={15} color={ic} />, engineSpecs)}
+                  {emissionSpecs.length > 0 &&
+                    renderCategory(t('tabEmissions'), <Leaf size={15} color={ic} />, emissionSpecs)}
+                  {transmissionSpecs.length > 0 &&
+                    renderCategory(t('tabTransmission'), <Gauge size={15} color={ic} />, transmissionSpecs)}
                   {dimensionSpecs.length > 0 &&
                     renderCategory(t('tabDimensions'), <Ruler size={15} color={ic} />, dimensionSpecs)}
+                  {chassisSpecs.length > 0 &&
+                    renderCategory(t('tabChassis'), <Disc size={15} color={ic} />, chassisSpecs)}
 
                   {hasSafety && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -1072,27 +1183,58 @@ export default function CarFleet({
                             {t('fieldAirbags')}: {selectedCar.airbags}
                           </span>
                         )}
-                        {selectedCar.equipments.map((eq) => (
+                        {selectedCar.euroNcapStars > 0 && (
                           <span
-                            key={eq}
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '6px',
                               padding: '6px 12px',
                               borderRadius: '10px',
-                              backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                              border: '1px solid rgba(16, 185, 129, 0.35)',
-                              color: '#10b981',
+                              backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                              border: '1px solid rgba(245, 158, 11, 0.35)',
+                              color: '#d97706',
                               fontSize: '12.5px',
                               fontWeight: 700,
-                              letterSpacing: '0.02em',
                             }}
                           >
-                            <CheckCircle2 size={14} color="#10b981" />
-                            {eq.toUpperCase()}
+                            ★ {t('fieldEuroNcap')}: {selectedCar.euroNcapStars}/5
                           </span>
-                        ))}
+                        )}
+                        {selectedCar.equipments.map((eq) => {
+                          const labels: Record<string, string> = {
+                            safety_abs: 'ABS',
+                            safety_esp: 'ESP',
+                            safety_asr: 'ASR',
+                            safety_tpms: 'TPMS',
+                            safety_isofix: 'ISOFIX',
+                            safety_lane_assist: 'Lane Assist',
+                            safety_aeb: 'AEB',
+                            safety_blind_spot: 'Blind Spot',
+                            safety_adaptive_cruise: 'Adaptive Cruise',
+                          };
+                          return (
+                            <span
+                              key={eq}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '6px 12px',
+                                borderRadius: '10px',
+                                backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                                border: '1px solid rgba(16, 185, 129, 0.35)',
+                                color: '#10b981',
+                                fontSize: '12.5px',
+                                fontWeight: 700,
+                                letterSpacing: '0.02em',
+                              }}
+                            >
+                              <CheckCircle2 size={14} color="#10b981" />
+                              {labels[eq] ?? eq.replace(/^safety_/, '').replace(/_/g, ' ').toUpperCase()}
+                            </span>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -1606,13 +1748,27 @@ export default function CarFleet({
                         fontSize: '14px',
                       }}
                     >
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 700 }}>
-                          {tire.brand || 'Tires'} · {tire.season}
-                        </div>
-                        <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
-                          {tire.width > 0 ? `${tire.width}/${tire.ratio} R${tire.diameter}` : 'Size N/A'}
-                          {tire.dotWeek && tire.dotYear ? ` · DOT ${tire.dotWeek}/${tire.dotYear}` : ''}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
+                        {(() => {
+                          const tireLogo = getTireBrandLogoUrl(tire.brand);
+                          return tireLogo ? (
+                            <img
+                              src={tireLogo}
+                              alt={tire.brand}
+                              style={{ width: 32, height: 32, objectFit: 'contain', flexShrink: 0 }}
+                            />
+                          ) : (
+                            <Disc size={22} color="var(--accent)" style={{ flexShrink: 0 }} />
+                          );
+                        })()}
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 700 }}>
+                            {tire.brand || 'Tires'} · {tire.season}
+                          </div>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
+                            {tire.width > 0 ? `${tire.width}/${tire.ratio} R${tire.diameter}` : 'Size N/A'}
+                            {tire.dotWeek && tire.dotYear ? ` · DOT ${tire.dotWeek}/${tire.dotYear}` : ''}
+                          </div>
                         </div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>

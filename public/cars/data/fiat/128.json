@@ -1,0 +1,127 @@
+{
+  "brand": "fiat",
+  "model": "128",
+  "generations": {
+    "Mk1 (1969-1976)": {
+      "enginePosition": "Front",
+      "engineLayout": "Transverse",
+      "phases": [
+        {
+          "name": "Pre-facelift",
+          "facelift": false,
+          "y0": "1969",
+          "y1": "1976",
+          "manufacturingCountries": [
+            "Italy"
+          ],
+          "safety": {
+            "airbags": [],
+            "euroncapStars": null,
+            "abs": null,
+            "esp": null,
+            "tractionControl": null,
+            "tpms": null,
+            "isofix": null,
+            "laneAssist": null,
+            "aeb": null,
+            "blindSpot": null,
+            "adaptiveCruise": null
+          },
+          "bodyStyles": [
+            {
+              "type": "Saloon",
+              "name": "",
+              "numberOfDoors": "4",
+              "numberOfSeats": "",
+              "dimensions": {
+                "length": "3886",
+                "width": "1590",
+                "height": "1389",
+                "wheelbase": "2449",
+                "bootSpace": "371"
+              },
+              "tank": "",
+              "chassis": {
+                "frontSuspension": "",
+                "rearSuspension": "",
+                "frontBrakes": "Solid Discs",
+                "rearBrakes": "Drums",
+                "tires": []
+              },
+              "engines": {
+                "1.1L": [
+                  {
+                    "engineCode": [],
+                    "hp": "55",
+                    "kw": "40",
+                    "cc": "1116",
+                    "tq": "77",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "SOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Carburetor",
+                    "gearboxType": "Manual",
+                    "gears": "4",
+                    "drv": "FWD",
+                    "euro": "Non-Euro",
+                    "y0": "1969",
+                    "y1": "1976",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "140",
+                    "acc": "19.2",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "820"
+                  }
+                ],
+                "1.3L": [
+                  {
+                    "engineCode": [],
+                    "hp": "67",
+                    "kw": "49",
+                    "cc": "1290",
+                    "tq": "88",
+                    "fuel": "Petrol",
+                    "cylinderLayout": "Inline",
+                    "numberOfCylinders": "4",
+                    "valvesPerCylinder": 2,
+                    "valvetrain": "SOHC",
+                    "aspiration": "Naturally Aspirated",
+                    "fsys": "Carburetor",
+                    "gearboxType": "Automatic",
+                    "gears": "4",
+                    "drv": "RWD",
+                    "euro": "Non-Euro",
+                    "y0": "1972",
+                    "y1": "1974",
+                    "comb": "",
+                    "city": "",
+                    "hwy": "",
+                    "co2": "",
+                    "top": "150",
+                    "acc": "13.6",
+                    "tank": "",
+                    "particulateFilter": "None",
+                    "adBlue": false,
+                    "weight": "820"
+                  }
+                ]
+              },
+              "y0": "1969",
+              "y1": "1976"
+            }
+          ]
+        }
+      ],
+      "y0": "1969",
+      "y1": "1976"
+    }
+  }
+}
