@@ -71,6 +71,8 @@ import {
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
 import { getBrandLogoUrl } from '../utils/brandLogos';
+import { getTireBrandLogoUrl } from '../services/tireSpecsRepository';
+import { exportMileageHistoryPdf, exportTechnicalSheetPdf } from '../utils/pdfExporter';
 import { COUNTRIES, getServiceOperationLabel } from '../data/carOptions';
 import { calculateFuelConsumption } from '../utils/fuelConsumption';
 import AddEditCarForm from './AddEditCarForm';
@@ -410,6 +412,8 @@ export default function CarFleet({
   const {
     accelerationLabel,
     consumptionLabel,
+    convertDistance,
+    distanceLabel,
     formatCo2,
     formatConsumption,
     formatDistance,
@@ -748,6 +752,63 @@ export default function CarFleet({
                 {detailsLoading && (
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('syncing')}</span>
                 )}
+                {activeSubPage === 'technical_sheet' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      exportTechnicalSheetPdf(selectedCar, language, {
+                        formatSpeed,
+                        formatConsumption,
+                      })
+                    }
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '7px 14px',
+                      borderRadius: '9999px',
+                      border: '1px solid var(--border-color)',
+                      backgroundColor: 'var(--bg-input)',
+                      color: 'var(--text-primary)',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <FileText size={14} color="var(--accent-bright)" />
+                    Export PDF
+                  </button>
+                )}
+                {activeSubPage === 'mileage_history' && details.mileageLogs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      exportMileageHistoryPdf(
+                        selectedCar,
+                        details.mileageLogs,
+                        language,
+                        convertDistance,
+                        distanceLabel
+                      )
+                    }
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '7px 14px',
+                      borderRadius: '9999px',
+                      border: '1px solid var(--border-color)',
+                      backgroundColor: 'var(--bg-input)',
+                      color: 'var(--text-primary)',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <FileText size={14} color="var(--accent-bright)" />
+                    Export PDF
+                  </button>
+                )}
                 {uid && activeSubPage === 'mileage_history' && (
                   <button
                     type="button"
@@ -818,6 +879,14 @@ export default function CarFleet({
                     editingFuel={activeSubPage === 'fuel_consumption' ? editingFuel : null}
                     editingMaintenance={activeSubPage === 'service_history' ? editingMaintenance : null}
                     editingTire={activeSubPage === 'tire_management' ? editingTire : null}
+                    suggestedTireSizes={
+                      activeSubPage === 'tire_management' &&
+                      selectedCar.tireWidth > 0 &&
+                      selectedCar.tireAspectRatio > 0 &&
+                      selectedCar.tireDiameter > 0
+                        ? [`${selectedCar.tireWidth}/${selectedCar.tireAspectRatio} R${selectedCar.tireDiameter}`]
+                        : []
+                    }
                     onCancel={() => {
                       setShowAddSubEntry(false);
                       clearEditingStates();
@@ -1679,13 +1748,27 @@ export default function CarFleet({
                         fontSize: '14px',
                       }}
                     >
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 700 }}>
-                          {tire.brand || 'Tires'} · {tire.season}
-                        </div>
-                        <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
-                          {tire.width > 0 ? `${tire.width}/${tire.ratio} R${tire.diameter}` : 'Size N/A'}
-                          {tire.dotWeek && tire.dotYear ? ` · DOT ${tire.dotWeek}/${tire.dotYear}` : ''}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
+                        {(() => {
+                          const tireLogo = getTireBrandLogoUrl(tire.brand);
+                          return tireLogo ? (
+                            <img
+                              src={tireLogo}
+                              alt={tire.brand}
+                              style={{ width: 32, height: 32, objectFit: 'contain', flexShrink: 0 }}
+                            />
+                          ) : (
+                            <Disc size={22} color="var(--accent)" style={{ flexShrink: 0 }} />
+                          );
+                        })()}
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 700 }}>
+                            {tire.brand || 'Tires'} · {tire.season}
+                          </div>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
+                            {tire.width > 0 ? `${tire.width}/${tire.ratio} R${tire.diameter}` : 'Size N/A'}
+                            {tire.dotWeek && tire.dotYear ? ` · DOT ${tire.dotWeek}/${tire.dotYear}` : ''}
+                          </div>
                         </div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>

@@ -289,7 +289,12 @@ function parseSafety(safetyObj: any): GenerationSafety {
   return { airbags, euroNcapStars, equipmentIds };
 }
 
-function parseEnginesMap(enginesObj: any): Record<string, EngineSpec[]> {
+function parseEnginesMap(
+  enginesObj: any,
+  defaultFacelift = false,
+  defaultFaceliftName = '',
+  defaultTank = ''
+): Record<string, EngineSpec[]> {
   const engines: Record<string, EngineSpec[]> = {};
   if (!enginesObj || typeof enginesObj !== 'object') return engines;
   for (const [badge, arr] of Object.entries(enginesObj)) {
@@ -337,12 +342,12 @@ function parseEnginesMap(enginesObj: any): Record<string, EngineSpec[]> {
           co2Gkm: asStr(o.co2),
           topSpeedKmh: asStr(o.top),
           zeroToHundredS: asStr(o.acc),
-          fuelTankCapacityL: asStr(o.tank),
+          fuelTankCapacityL: asStr(o.tank) || defaultTank,
           fuelSystem,
           particulateFilter: asStr(o.particulateFilter),
           adBlue: o.adBlue === true,
-          facelift: o.facelift === true,
-          faceliftName: asStr(o.faceliftName),
+          facelift: typeof o.facelift === 'boolean' ? o.facelift : defaultFacelift,
+          faceliftName: asStr(o.faceliftName) || ((typeof o.facelift === 'boolean' ? o.facelift : defaultFacelift) ? defaultFaceliftName : ''),
           weight: asStr(o.weight),
           mappedFuel,
           mappedGearbox: gearboxType || mapGearboxType(gearbox),
@@ -362,11 +367,22 @@ function parseEnginesMap(enginesObj: any): Record<string, EngineSpec[]> {
 }
 
 function parseGeneration(genObj: Record<string, any>): GenerationData {
-  const safety = parseSafety(genObj.safety);
-  const bodyStylesArr = Array.isArray(genObj.bodyStyles) ? genObj.bodyStyles : [];
-  const firstBs = bodyStylesArr.length > 0 && bodyStylesArr[0] && typeof bodyStylesArr[0] === 'object'
-    ? bodyStylesArr[0]
+  // New schema: generation -> phases[] -> bodyStyles[] -> engines{}
+  const phasesArr = Array.isArray(genObj.phases) ? genObj.phases : [];
+  const firstPhase = phasesArr.length > 0 && phasesArr[0] && typeof phasesArr[0] === 'object'
+    ? phasesArr[0]
     : null;
+
+  const safety = parseSafety(firstPhase?.safety ?? genObj.safety);
+  const directBodyStyles = Array.isArray(genObj.bodyStyles) ? genObj.bodyStyles : [];
+  const firstPhaseBodyStyles = Array.isArray(firstPhase?.bodyStyles) ? firstPhase.bodyStyles : [];
+  const firstBs =
+    (firstPhaseBodyStyles.length > 0 && firstPhaseBodyStyles[0] && typeof firstPhaseBodyStyles[0] === 'object'
+      ? firstPhaseBodyStyles[0]
+      : null) ??
+    (directBodyStyles.length > 0 && directBodyStyles[0] && typeof directBodyStyles[0] === 'object'
+      ? directBodyStyles[0]
+      : null);
 
   const dimsObj =
     (firstBs?.dimensions && typeof firstBs.dimensions === 'object' ? firstBs.dimensions : null) ??
@@ -376,10 +392,30 @@ function parseGeneration(genObj: Record<string, any>): GenerationData {
     (genObj.chassis && typeof genObj.chassis === 'object' ? genObj.chassis : null);
 
   const mergedEngines: Record<string, EngineSpec[]> = {};
-  if (bodyStylesArr.length > 0) {
-    for (const bs of bodyStylesArr) {
+  if (phasesArr.length > 0) {
+    for (const phase of phasesArr) {
+      if (!phase || typeof phase !== 'object') continue;
+      const phaseName = asStr(phase.name);
+      const phaseFacelift = phase.facelift === true;
+      const phaseBodyStyles = Array.isArray(phase.bodyStyles) ? phase.bodyStyles : [];
+      for (const bs of phaseBodyStyles) {
+        if (!bs || typeof bs !== 'object') continue;
+        const bsEngines = parseEnginesMap(
+          bs.engines,
+          phaseFacelift,
+          phaseFacelift ? phaseName : '',
+          asStr(bs.tank)
+        );
+        for (const [badge, specs] of Object.entries(bsEngines)) {
+          if (!mergedEngines[badge]) mergedEngines[badge] = [];
+          mergedEngines[badge].push(...specs);
+        }
+      }
+    }
+  } else if (directBodyStyles.length > 0) {
+    for (const bs of directBodyStyles) {
       if (!bs || typeof bs !== 'object') continue;
-      const bsEngines = parseEnginesMap(bs.engines);
+      const bsEngines = parseEnginesMap(bs.engines, false, '', asStr(bs.tank));
       for (const [badge, specs] of Object.entries(bsEngines)) {
         if (!mergedEngines[badge]) mergedEngines[badge] = [];
         mergedEngines[badge].push(...specs);
@@ -409,7 +445,11 @@ function parseGeneration(genObj: Record<string, any>): GenerationData {
     vehicleType: asStr(firstBs?.type) || asStr(dimsObj?.vehicleType || genObj.vehicleType),
   };
 
-  const countries = Array.isArray(genObj.manufacturingCountries) ? genObj.manufacturingCountries : [];
+  const countries = Array.isArray(firstPhase?.manufacturingCountries)
+    ? firstPhase.manufacturingCountries
+    : Array.isArray(genObj.manufacturingCountries)
+    ? genObj.manufacturingCountries
+    : [];
   const firstCountry = countries.length > 0 ? asStr(countries[0]) : '';
   const tires = Array.isArray(chassisObj?.tires) ? chassisObj.tires : [];
   const firstTire = tires.length > 0 && tires[0] && typeof tires[0] === 'object' ? tires[0] : null;
@@ -721,8 +761,9 @@ export function distinctValues(specs: EngineSpec[], selector: (spec: EngineSpec)
 }
 
 export function uniqueValue(specs: EngineSpec[], selector: (spec: EngineSpec) => string): string | null {
-  const values = distinctValues(specs, selector);
-  return values.length === 1 ? values[0] : null;
+  if (specs.length === 0) return null;
+  const values = Array.from(new Set(specs.map((s) => selector(s).trim())));
+  return values.length === 1 && values[0] !== '' ? values[0] : null;
 }
 
 export function getYearsForGeneration(generation: string, variants: EngineSpec[]): string[] {

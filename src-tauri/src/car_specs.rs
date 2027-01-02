@@ -522,11 +522,27 @@ fn parse_engines_map(eng_map: Option<&serde_json::Map<String, Value>>) -> BTreeM
 }
 
 fn parse_generation(gen_val: &Value) -> GenerationData {
-    let safety = parse_safety(gen_val.get("safety"));
-    let body_styles = gen_val.get("bodyStyles").and_then(|v| v.as_array());
-    let first_bs = body_styles
+    let phases_arr = gen_val.get("phases").and_then(|v| v.as_array());
+    let first_phase = phases_arr
         .and_then(|arr| arr.first())
         .and_then(|v| v.as_object());
+
+    let safety = parse_safety(
+        first_phase
+            .and_then(|p| p.get("safety"))
+            .or_else(|| gen_val.get("safety")),
+    );
+    let direct_body_styles = gen_val.get("bodyStyles").and_then(|v| v.as_array());
+    let first_bs = first_phase
+        .and_then(|p| p.get("bodyStyles"))
+        .and_then(|v| v.as_array())
+        .and_then(|arr| arr.first())
+        .and_then(|v| v.as_object())
+        .or_else(|| {
+            direct_body_styles
+                .and_then(|arr| arr.first())
+                .and_then(|v| v.as_object())
+        });
 
     let dims_obj = first_bs
         .and_then(|bs| bs.get("dimensions"))
@@ -538,13 +554,35 @@ fn parse_generation(gen_val: &Value) -> GenerationData {
         .or_else(|| gen_val.get("chassis").and_then(|v| v.as_object()));
 
     let mut engines: BTreeMap<String, Vec<EngineSpec>> = BTreeMap::new();
-    if let Some(bs_arr) = body_styles {
-        if !bs_arr.is_empty() {
-            for bs_val in bs_arr {
-                if let Some(bs_obj) = bs_val.as_object() {
-                    let bs_engines = parse_engines_map(bs_obj.get("engines").and_then(|v| v.as_object()));
-                    for (badge, specs) in bs_engines {
-                        engines.entry(badge).or_default().extend(specs);
+    if let Some(p_arr) = phases_arr {
+        if !p_arr.is_empty() {
+            for p_val in p_arr {
+                if let Some(p_obj) = p_val.as_object() {
+                    if let Some(bs_arr) = p_obj.get("bodyStyles").and_then(|v| v.as_array()) {
+                        for bs_val in bs_arr {
+                            if let Some(bs_obj) = bs_val.as_object() {
+                                let bs_engines = parse_engines_map(
+                                    bs_obj.get("engines").and_then(|v| v.as_object()),
+                                );
+                                for (badge, specs) in bs_engines {
+                                    engines.entry(badge).or_default().extend(specs);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if engines.is_empty() {
+        if let Some(bs_arr) = direct_body_styles {
+            if !bs_arr.is_empty() {
+                for bs_val in bs_arr {
+                    if let Some(bs_obj) = bs_val.as_object() {
+                        let bs_engines = parse_engines_map(bs_obj.get("engines").and_then(|v| v.as_object()));
+                        for (badge, specs) in bs_engines {
+                            engines.entry(badge).or_default().extend(specs);
+                        }
                     }
                 }
             }
@@ -598,8 +636,9 @@ fn parse_generation(gen_val: &Value) -> GenerationData {
         },
     };
 
-    let first_country = gen_val
-        .get("manufacturingCountries")
+    let first_country = first_phase
+        .and_then(|p| p.get("manufacturingCountries"))
+        .or_else(|| gen_val.get("manufacturingCountries"))
         .and_then(|v| v.as_array())
         .and_then(|arr| arr.first())
         .map(|v| as_str(Some(v)))
