@@ -48,6 +48,7 @@ import {
   DRIVETRAIN_OPTIONS,
   EMISSION_STANDARDS,
   ENGINE_LAYOUTS,
+  ENGINE_POSITIONS,
   FRONT_SUSPENSION_OPTIONS,
   FUEL_SYSTEMS_BY_FUEL,
   FUEL_TYPES,
@@ -62,7 +63,7 @@ import {
 } from '../data/carOptions';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useUnits } from '../theme/UnitsContext';
-import { saveCar } from '../services/carsService';
+import { isVinDuplicate, saveCar } from '../services/carsService';
 import { decodeCarDocument, type ScannedCarData } from '../services/geminiService';
 
 interface AddEditCarFormProps {
@@ -790,6 +791,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const [plateCountry, setPlateCountry] = useState(initialCar?.plateCountry || 'RO');
   const [licensePlate, setLicensePlate] = useState(initialCar?.licensePlate ?? '');
   const [vin, setVin] = useState(initialCar?.vin ?? '');
+  const [vinWarning, setVinWarning] = useState<string | null>(null);
   const [vehicleType, setVehicleType] = useState(initialCar?.vehicleType ?? '');
   const [manufacturingCountry, setManufacturingCountry] = useState(initialCar?.manufacturingCountry ?? '');
 
@@ -798,6 +800,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const [fuelSystem, setFuelSystem] = useState(initialCar?.fuelSystem ?? '');
   const [engineSize, setEngineSize] = useState(initialCar?.engineSize ?? '');
   const [engineCode, setEngineCode] = useState(initialCar?.engineCode ?? '');
+  const [enginePosition, setEnginePosition] = useState(initialCar?.enginePosition ?? '');
   const [engineLayout, setEngineLayout] = useState(initialCar?.engineLayout ?? '');
   const [cylinderLayout, setCylinderLayout] = useState(initialCar?.cylinderLayout ?? '');
   const [numberOfCylinders, setNumberOfCylinders] = useState(strNum(initialCar?.numberOfCylinders));
@@ -846,6 +849,8 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
   const [tireWidth, setTireWidth] = useState(strNum(initialCar?.tireWidth));
   const [tireAspectRatio, setTireAspectRatio] = useState(strNum(initialCar?.tireAspectRatio));
   const [tireDiameter, setTireDiameter] = useState(strNum(initialCar?.tireDiameter));
+  const [approvedTires, setApprovedTires] = useState<string[]>(initialCar?.approvedTires ?? []);
+  const [newApprovedTire, setNewApprovedTire] = useState('');
 
   // Safety & Equipment
   const [airbags, setAirbags] = useState(strNum(initialCar?.airbags));
@@ -1010,6 +1015,9 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
 
   const applyGenerationMeta = (meta: GenerationMeta | null) => {
     if (!meta) return;
+    if (meta.enginePosition && ENGINE_POSITIONS.includes(meta.enginePosition)) {
+      setEnginePosition(meta.enginePosition);
+    }
     if (meta.engineLayout && ENGINE_LAYOUTS.includes(meta.engineLayout)) setEngineLayout(meta.engineLayout);
     if (meta.manufacturingCountry) setManufacturingCountry(meta.manufacturingCountry);
     if (meta.length) setLength(meta.length);
@@ -1032,6 +1040,9 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
     if (meta.tireWidth) setTireWidth(meta.tireWidth);
     if (meta.tireAspectRatio) setTireAspectRatio(meta.tireAspectRatio);
     if (meta.tireDiameter) setTireDiameter(meta.tireDiameter);
+    if (Array.isArray(meta.approvedTires) && meta.approvedTires.length > 0) {
+      setApprovedTires(meta.approvedTires);
+    }
 
     if (meta.safety) {
       if (meta.safety.airbags.length > 0 && !airbags.trim()) {
@@ -1439,6 +1450,19 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
 
     setSaving(true);
     try {
+      if (vin.trim()) {
+        const duplicate = await isVinDuplicate(uid, vin, initialCar?.id);
+        if (duplicate) {
+          setError(
+            language === 'ro'
+              ? 'Există deja o mașină înregistrată cu acest VIN.'
+              : 'A car with this VIN already exists.'
+          );
+          setSaving(false);
+          return;
+        }
+      }
+
       await saveCar(uid, {
         id: initialCar?.id,
         createdAt: initialCar?.createdAt,
@@ -1458,6 +1482,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
         fuelSystem,
         engineSize,
         engineCode,
+        enginePosition,
         engineLayout,
         cylinderLayout,
         numberOfCylinders: toInt(numberOfCylinders),
@@ -1494,6 +1519,7 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
         tireWidth: toInt(tireWidth),
         tireAspectRatio: toInt(tireAspectRatio),
         tireDiameter: toInt(tireDiameter),
+        approvedTires,
         airbags: toInt(airbags),
         euroNcapStars: Math.min(5, Math.max(0, toInt(euroNcapStars))),
         bodyStyleName,
@@ -1917,12 +1943,32 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 value={licensePlate}
                 onChange={(v) => setLicensePlate(v.toUpperCase())}
               />
-              <TextField
-                label={t('fieldVin')}
-                value={vin}
-                onChange={(v) => setVin(v.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, ''))}
-                maxLength={17}
-              />
+              <div>
+                <TextField
+                  label={t('fieldVin')}
+                  value={vin}
+                  onChange={(v) => {
+                    const upper = v.toUpperCase();
+                    const cleaned = upper.replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17);
+                    if (upper.length > cleaned.length && /[^A-HJ-NPR-Z0-9]/.test(upper)) {
+                      setVinWarning(
+                        language === 'ro'
+                          ? 'VIN nu poate conține I, O, Q sau caractere speciale.'
+                          : 'VIN cannot contain I, O, Q, or special characters.'
+                      );
+                    } else {
+                      setVinWarning(null);
+                    }
+                    setVin(cleaned);
+                  }}
+                  maxLength={17}
+                />
+                {vinWarning && (
+                  <div style={{ fontSize: '11.5px', color: '#f59e0b', marginTop: '4px', fontWeight: 600 }}>
+                    {vinWarning}
+                  </div>
+                )}
+              </div>
               <SelectField
                 label={t('fieldVehicleType')}
                 placeholder={t('selectOption')}
@@ -1977,6 +2023,13 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
                 }}
               />
               <TextField label={t('fieldEngineCode')} value={engineCode} onChange={setEngineCode} />
+              <SelectField
+                label={language === 'ro' ? 'Poziție motor' : 'Engine Position'}
+                placeholder={t('selectOption')}
+                value={enginePosition}
+                onChange={setEnginePosition}
+                options={toOptions(ENGINE_POSITIONS)}
+              />
               <SelectField
                 label={t('fieldEngineLayout')}
                 placeholder={t('selectOption')}
@@ -2251,6 +2304,90 @@ export default function AddEditCarForm({ uid, initialCar, onCancel, onSaved }: A
               <TextField label={`${t('fieldTireWidth')} (mm)`} value={tireWidth} onChange={(v) => setTireWidth(v.replace(/\D/g, ''))} />
               <TextField label={`${t('fieldTireRatio')} (%)`} value={tireAspectRatio} onChange={(v) => setTireAspectRatio(v.replace(/\D/g, ''))} />
               <TextField label={`${t('fieldTireDiam')} (in)`} value={tireDiameter} onChange={(v) => setTireDiameter(v.replace(/\D/g, ''))} />
+              <div style={{ gridColumn: '1 / -1', marginTop: '4px' }}>
+                <label style={labelStyle}>
+                  {language === 'ro' ? 'Anvelope omologate' : 'Approved Tires'}
+                </label>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: approvedTires.length > 0 ? '8px' : '0' }}>
+                  {approvedTires.map((tire) => (
+                    <span
+                      key={tire}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '5px 10px',
+                        borderRadius: '9999px',
+                        backgroundColor: 'var(--bg-card-soft)',
+                        border: '1px solid var(--border-color)',
+                        color: 'var(--text-primary)',
+                        fontSize: '12.5px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {tire}
+                      <button
+                        type="button"
+                        onClick={() => setApprovedTires((prev) => prev.filter((item) => item !== tire))}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--text-muted)',
+                          cursor: 'pointer',
+                          padding: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                        }}
+                        title="Remove"
+                      >
+                        <X size={13} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', gap: '8px', maxWidth: '340px' }}>
+                  <input
+                    type="text"
+                    placeholder="215/60 R16"
+                    value={newApprovedTire}
+                    onChange={(e) => setNewApprovedTire(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const val = newApprovedTire.trim();
+                        if (val && !approvedTires.includes(val)) {
+                          setApprovedTires((prev) => [...prev, val]);
+                          setNewApprovedTire('');
+                        }
+                      }
+                    }}
+                    style={inputStyle}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = newApprovedTire.trim();
+                      if (val && !approvedTires.includes(val)) {
+                        setApprovedTires((prev) => [...prev, val]);
+                        setNewApprovedTire('');
+                      }
+                    }}
+                    style={{
+                      padding: '0 14px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--border-strong)',
+                      backgroundColor: 'var(--bg-card-soft)',
+                      color: 'var(--accent-text)',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 

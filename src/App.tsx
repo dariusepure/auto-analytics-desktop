@@ -11,10 +11,11 @@ import { auth } from './firebase';
 import SignIn from './auth/SignIn';
 import SignUp from './auth/SignUp';
 import ForgotPassword from './auth/ForgotPassword';
+import ResetPassword from './auth/ResetPassword';
 import ProtectedRoute from './auth/ProtectedRoute';
 import { useAuth } from './auth/useAuth';
-import { Car, Settings, LogOut, UserCheck, WifiOff, Sun, Moon, Bell, Shield, Ticket, User, KeyRound, Ruler, Globe, Plus, X, Check, Lock, Trash2, AlertTriangle } from 'lucide-react';
-import { useCars, useExpirationAlerts } from './services/carsService';
+import { Car, Settings, LogOut, UserCheck, WifiOff, Sun, Moon, User, KeyRound, Ruler, Globe, Plus, X, Check, Lock, Trash2, AlertTriangle } from 'lucide-react';
+import { useCars } from './services/carsService';
 import CarFleet from './components/CarFleet';
 import ConfirmDialog from './components/ConfirmDialog';
 import DevWorksBadge from './components/DevWorksBadge';
@@ -74,9 +75,6 @@ function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: () =>
 
 function DashboardLayout() {
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [inspectionAlerts, setInspectionAlerts] = useState(() => window.localStorage.getItem('alert_itp') !== 'false');
-  const [insuranceAlerts, setInsuranceAlerts] = useState(() => window.localStorage.getItem('alert_insurance') !== 'false');
-  const [vignetteAlerts, setVignetteAlerts] = useState(() => window.localStorage.getItem('alert_vignette') !== 'false');
   const [geminiOverride, setGeminiOverride] = useState(() => getLocalGeminiKeyOverride());
   const [remoteGeminiInfo, setRemoteGeminiInfo] = useState<GeminiRemoteConfig | null>(null);
   const [keySavedMsg, setKeySavedMsg] = useState('');
@@ -104,18 +102,6 @@ function DashboardLayout() {
   const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
-    window.localStorage.setItem('alert_itp', String(inspectionAlerts));
-  }, [inspectionAlerts]);
-
-  useEffect(() => {
-    window.localStorage.setItem('alert_insurance', String(insuranceAlerts));
-  }, [insuranceAlerts]);
-
-  useEffect(() => {
-    window.localStorage.setItem('alert_vignette', String(vignetteAlerts));
-  }, [vignetteAlerts]);
-
-  useEffect(() => {
     loadGeminiConfig().then(setRemoteGeminiInfo);
   }, []);
   const { currentUser, isGuest, exitGuestMode } = useAuth();
@@ -129,12 +115,6 @@ function DashboardLayout() {
   const { cars, loading: carsLoading, error: carsError } = useCars(
     isGuest ? null : currentUser?.uid ?? null
   );
-  const expirationAlerts = useExpirationAlerts(
-    isGuest ? null : currentUser?.uid ?? null,
-    cars,
-    { inspection: inspectionAlerts, insurance: insuranceAlerts, vignette: vignetteAlerts }
-  );
-  const [alertsDismissed, setAlertsDismissed] = useState(false);
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [showQuickPicker, setShowQuickPicker] = useState(false);
   const pinnedStorageKey = `pinned_quick_cars_${isGuest ? 'guest' : currentUser?.uid ?? 'guest'}`;
@@ -376,7 +356,7 @@ function DashboardLayout() {
                 gap: '5px',
               }}
             >
-              <LanguageFlag code={language === 'en' ? 'gb' : 'ro'} />
+              <LanguageFlag code={language === 'en' ? 'us' : 'ro'} />
               {language === 'en' ? 'EN' : 'RO'}
             </button>
             <button
@@ -481,73 +461,6 @@ function DashboardLayout() {
               )}
             </div>
 
-            {!selectedCarId && expirationAlerts.length > 0 && !alertsDismissed && (
-              <div
-                className="anim-fade-slide"
-                style={{
-                  marginBottom: '18px',
-                  padding: '12px 16px',
-                  borderRadius: '14px',
-                  backgroundColor: 'var(--bg-surface)',
-                  border: `1px solid ${expirationAlerts.some((a) => a.daysLeft < 0) ? 'var(--danger-border)' : 'rgba(245, 158, 11, 0.45)'}`,
-                  boxShadow: 'var(--card-shadow)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    <Bell size={15} color={expirationAlerts.some((a) => a.daysLeft < 0) ? 'var(--danger-text)' : '#f59e0b'} />
-                    <span>
-                      {language === 'ro'
-                        ? `Alerte expirare (${expirationAlerts.length})`
-                        : `Expiration Alerts (${expirationAlerts.length})`}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setAlertsDismissed(true)}
-                    style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '2px' }}
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  {expirationAlerts.map((alert) => {
-                    const isExpired = alert.daysLeft < 0;
-                    const kindLabel =
-                      alert.kind === 'inspection'
-                        ? t('inspection')
-                        : alert.kind === 'insurance'
-                          ? t('insurance')
-                          : t('vignette');
-                    return (
-                      <button
-                        key={`${alert.carId}-${alert.kind}`}
-                        type="button"
-                        onClick={() => setSelectedCarId(alert.carId)}
-                        style={{
-                          padding: '6px 11px',
-                          borderRadius: '9999px',
-                          border: `1px solid ${isExpired ? 'var(--danger-border)' : 'rgba(245, 158, 11, 0.4)'}`,
-                          backgroundColor: isExpired ? 'var(--danger-bg)' : 'rgba(245, 158, 11, 0.14)',
-                          color: isExpired ? 'var(--danger-text)' : '#f59e0b',
-                          fontSize: '12px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {alert.carName} · {kindLabel}:{' '}
-                        {isExpired
-                          ? `${t('expired')} (${Math.abs(alert.daysLeft)}d)`
-                          : `${alert.daysLeft}d`}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
             <CarFleet
               uid={isGuest ? null : currentUser?.uid ?? null}
               cars={cars}
@@ -626,7 +539,7 @@ function DashboardLayout() {
               gap: '20px',
               alignItems: 'start',
             }}>
-              {/* Left Column: Appearance + Notifications */}
+              {/* Left Column: Appearance */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <div>
                   <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent-text)', marginBottom: '10px' }}>
@@ -732,7 +645,7 @@ function DashboardLayout() {
                     <div style={{ display: 'flex', gap: '8px' }}>
                       {(
                         [
-                          { value: 'en', label: 'English', flag: 'gb' },
+                          { value: 'en', label: 'English', flag: 'us' },
                           { value: 'ro', label: 'Română', flag: 'ro' },
                         ] as const
                       ).map((opt) => {
@@ -762,42 +675,6 @@ function DashboardLayout() {
                         );
                       })}
                     </div>
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent-text)', marginBottom: '10px' }}>
-                    {t('notificationsSection')}
-                  </div>
-                  <div style={{
-                    backgroundColor: 'var(--bg-surface)',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: '16px',
-                    overflow: 'hidden',
-                    boxShadow: 'var(--card-shadow)',
-                  }}>
-                    {[
-                      { label: t('inspectionAlerts'), icon: <Bell size={18} color="var(--text-secondary)" />, value: inspectionAlerts, toggle: () => setInspectionAlerts((v) => !v) },
-                      { label: t('insuranceAlerts'), icon: <Shield size={18} color="var(--text-secondary)" />, value: insuranceAlerts, toggle: () => setInsuranceAlerts((v) => !v) },
-                      { label: t('vignetteAlerts'), icon: <Ticket size={18} color="var(--text-secondary)" />, value: vignetteAlerts, toggle: () => setVignetteAlerts((v) => !v) },
-                    ].map((item, idx) => (
-                      <div
-                        key={item.label}
-                        style={{
-                          padding: '15px 18px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          borderTop: idx > 0 ? '1px solid var(--border-color)' : 'none',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          {item.icon}
-                          <span style={{ fontSize: '15px', fontWeight: 600 }}>{item.label}</span>
-                        </div>
-                        <ToggleSwitch checked={item.value} onChange={item.toggle} />
-                      </div>
-                    ))}
                   </div>
                 </div>
               </div>
@@ -1704,6 +1581,7 @@ export default function App() {
         <Route path="/login" element={<SignIn />} />
         <Route path="/signup" element={<SignUp />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route
           path="*"
           element={

@@ -20,6 +20,7 @@ export const FUEL_SYSTEMS_BY_FUEL: Record<string, string[]> = {
   Diesel: ['Injection Pump', 'Pumpe Duse', 'Common Rail'],
 };
 
+export const ENGINE_POSITIONS = ['Front', 'Mid', 'Rear'];
 export const ENGINE_LAYOUTS = ['Transverse', 'Longitudinal'];
 export const CYLINDER_LAYOUTS = ['Inline', 'V', 'W', 'Boxer'];
 export const VALVETRAIN_OPTIONS = ['DOHC', 'SOHC', 'OHC', 'OHV'];

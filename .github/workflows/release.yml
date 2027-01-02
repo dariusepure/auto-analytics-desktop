@@ -53,7 +53,8 @@ jobs:
     needs: check
     if: |
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.base_ref == 'main')
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -91,9 +92,9 @@ jobs:
     needs: [check, prepare]
     if: |
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' &&
-       github.ref == 'refs/heads/main' &&
-       needs.prepare.outputs.should_release == 'true')
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'pull_request' && github.base_ref == 'main')) &&
+       needs.prepare.outputs.should_release == 'true'
     strategy:
       fail-fast: false
       matrix:

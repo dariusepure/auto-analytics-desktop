@@ -15,6 +15,7 @@ export interface Car {
   powerUnit: string;
   torque: number;
   engineCode: string;
+  enginePosition: string;
   engineLayout: string;
   cylinderLayout: string;
   length: number;
@@ -50,6 +51,7 @@ export interface Car {
   tireWidth: number;
   tireAspectRatio: number;
   tireDiameter: number;
+  approvedTires: string[];
   equipments: string[];
   accentColor: number | null; // Long in Kotlin translates to number in JS
   createdAt: Date;

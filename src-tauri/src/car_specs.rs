@@ -48,6 +48,7 @@ pub struct CarChassis {
     pub tire_width: String,
     pub tire_aspect_ratio: String,
     pub tire_diameter: String,
+    pub approved_tires: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
@@ -83,6 +84,7 @@ pub struct GenerationMeta {
     pub tire_width: String,
     pub tire_aspect_ratio: String,
     pub tire_diameter: String,
+    pub approved_tires: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
@@ -644,11 +646,33 @@ fn parse_generation(gen_val: &Value) -> GenerationData {
         .map(|v| as_str(Some(v)))
         .unwrap_or_default();
 
-    let first_tire = chassis_obj
-        .and_then(|c| c.get("tires"))
-        .and_then(|v| v.as_array())
+    let tires_arr = chassis_obj.and_then(|c| c.get("tires")).and_then(|v| v.as_array());
+    let first_tire = tires_arr
         .and_then(|arr| arr.first())
         .and_then(|v| v.as_object());
+    let mut approved_tires: Vec<String> = Vec::new();
+    if let Some(arr) = tires_arr {
+        for item in arr {
+            if let Some(obj) = item.as_object() {
+                let raw = as_str(obj.get("raw"));
+                let formatted = if !raw.is_empty() {
+                    raw
+                } else {
+                    let w = as_str(obj.get("width"));
+                    let r = as_str(obj.get("aspectRatio"));
+                    let d = as_str(obj.get("diameter"));
+                    if !w.is_empty() && !r.is_empty() && !d.is_empty() {
+                        format!("{w}/{r} R{d}")
+                    } else {
+                        String::new()
+                    }
+                };
+                if !formatted.is_empty() && !approved_tires.contains(&formatted) {
+                    approved_tires.push(formatted);
+                }
+            }
+        }
+    }
 
     let engine_layout = {
         let v = as_str(gen_val.get("engineLayout"));
@@ -670,6 +694,7 @@ fn parse_generation(gen_val: &Value) -> GenerationData {
         tire_width: as_str(first_tire.and_then(|t| t.get("width"))),
         tire_aspect_ratio: as_str(first_tire.and_then(|t| t.get("aspectRatio"))),
         tire_diameter: as_str(first_tire.and_then(|t| t.get("diameter"))),
+        approved_tires,
     };
 
     let meta = GenerationMeta {
@@ -692,6 +717,7 @@ fn parse_generation(gen_val: &Value) -> GenerationData {
         tire_width: chassis.tire_width.clone(),
         tire_aspect_ratio: chassis.tire_aspect_ratio.clone(),
         tire_diameter: chassis.tire_diameter.clone(),
+        approved_tires: chassis.approved_tires.clone(),
         dimensions,
         chassis,
         safety,

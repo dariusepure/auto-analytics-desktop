@@ -132,6 +132,7 @@ export function mapDocToCar(doc: QueryDocumentSnapshot<DocumentData>): Car {
     powerUnit: readString(data, ['powerUnit', 'power_unit'], 'hp'),
     torque: readNumber(data, ['torque']),
     engineCode: readString(data, ['engineCode', 'engine_code']),
+    enginePosition: readString(data, ['enginePosition', 'engine_position']),
     engineLayout: readString(data, ['engineLayout', 'engine_layout']),
     cylinderLayout: readString(data, ['cylinderLayout', 'cylinder_layout']),
     length: readNumber(data, ['length']),
@@ -167,6 +168,7 @@ export function mapDocToCar(doc: QueryDocumentSnapshot<DocumentData>): Car {
     tireWidth: readNumber(data, ['tireWidth', 'tire_width']),
     tireAspectRatio: readNumber(data, ['tireAspectRatio', 'tire_aspect_ratio']),
     tireDiameter: readNumber(data, ['tireDiameter', 'tire_diameter']),
+    approvedTires: readStringArray(data, ['approvedTires', 'approved_tires']),
     equipments: readStringArray(data, ['equipments']),
     accentColor: readNullableNumber(data, ['accentColor', 'accent_color']),
     createdAt: readDate(data, ['createdAt', 'created_at']),
@@ -464,6 +466,7 @@ export async function saveCar(uid: string, car: Omit<Car, 'id' | 'createdAt' | '
     powerUnit: car.powerUnit || 'hp',
     torque: car.torque,
     engineCode: car.engineCode.trim(),
+    enginePosition: (car.enginePosition ?? '').trim(),
     engineLayout: car.engineLayout,
     cylinderLayout: car.cylinderLayout,
     length: car.length,
@@ -499,6 +502,7 @@ export async function saveCar(uid: string, car: Omit<Car, 'id' | 'createdAt' | '
     tireWidth: car.tireWidth,
     tireAspectRatio: car.tireAspectRatio,
     tireDiameter: car.tireDiameter,
+    approvedTires: car.approvedTires ?? [],
     equipments: car.equipments,
     accentColor: car.accentColor,
     activityCount: car.activityCount,
@@ -514,6 +518,26 @@ export async function saveCar(uid: string, car: Omit<Car, 'id' | 'createdAt' | '
   });
 
   return carId;
+}
+
+/**
+ * Checks whether another car of the same user already uses the given VIN.
+ */
+export async function isVinDuplicate(
+  uid: string,
+  vin: string,
+  excludeCarId?: string | null
+): Promise<boolean> {
+  const normalized = vin.trim().toUpperCase();
+  if (!normalized) return false;
+  const carsCol = collection(db, 'users', uid, 'cars');
+  const snap = await getDocs(carsCol);
+  return snap.docs.some((d) => {
+    if (excludeCarId && d.id === excludeCarId) return false;
+    const data = d.data();
+    const existingVin = String(data.vin ?? '').trim().toUpperCase();
+    return existingVin !== '' && existingVin === normalized;
+  });
 }
 
 /**

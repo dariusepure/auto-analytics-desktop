@@ -30,6 +30,7 @@ export interface CarChassis {
   tireWidth: string;
   tireAspectRatio: string;
   tireDiameter: string;
+  approvedTires: string[];
 }
 
 export interface GenerationSafety {
@@ -61,6 +62,7 @@ export interface GenerationMeta {
   tireWidth: string;
   tireAspectRatio: string;
   tireDiameter: string;
+  approvedTires: string[];
 }
 
 export interface EngineSpec {
@@ -453,6 +455,19 @@ function parseGeneration(genObj: Record<string, any>): GenerationData {
   const firstCountry = countries.length > 0 ? asStr(countries[0]) : '';
   const tires = Array.isArray(chassisObj?.tires) ? chassisObj.tires : [];
   const firstTire = tires.length > 0 && tires[0] && typeof tires[0] === 'object' ? tires[0] : null;
+  const approvedTires: string[] = [];
+  for (const t of tires) {
+    if (!t || typeof t !== 'object') continue;
+    const raw = asStr(t.raw);
+    const formatted =
+      raw ||
+      (asStr(t.width) && asStr(t.aspectRatio) && asStr(t.diameter)
+        ? `${asStr(t.width)}/${asStr(t.aspectRatio)} R${asStr(t.diameter)}`
+        : '');
+    if (formatted && !approvedTires.includes(formatted)) {
+      approvedTires.push(formatted);
+    }
+  }
 
   const chassis: CarChassis = {
     manufacturingCountry: firstCountry,
@@ -465,6 +480,7 @@ function parseGeneration(genObj: Record<string, any>): GenerationData {
     tireWidth: asStr(firstTire?.width),
     tireAspectRatio: asStr(firstTire?.aspectRatio),
     tireDiameter: asStr(firstTire?.diameter),
+    approvedTires,
   };
 
   const meta: GenerationMeta = {
@@ -490,6 +506,7 @@ function parseGeneration(genObj: Record<string, any>): GenerationData {
     tireWidth: chassis.tireWidth,
     tireAspectRatio: chassis.tireAspectRatio,
     tireDiameter: chassis.tireDiameter,
+    approvedTires: chassis.approvedTires,
   };
 
   return { meta, engines: mergedEngines };
