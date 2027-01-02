@@ -49,12 +49,11 @@ jobs:
           cargo test --manifest-path src-tauri/Cargo.toml
 
   prepare:
-    name: Prepare Version & Tag
+    name: Prepare Version
     needs: check
     if: |
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'pull_request' && github.base_ref == 'main')
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -67,7 +66,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check version and create tag
+      - name: Check version and existing tag
         id: version
         run: |
           VERSION=$(node -p "require('./package.json').version")
@@ -76,14 +75,10 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
           if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
-            echo "Tag ${TAG} already exists."
+            echo "Tag ${TAG} already exists. Skipping duplicate release."
             echo "should_release=false" >> "$GITHUB_OUTPUT"
           else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag "${TAG}"
-            git push origin "${TAG}"
-            echo "Created and pushed tag ${TAG}."
+            echo "Tag ${TAG} does not exist yet. Ready to release."
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -92,9 +87,9 @@ jobs:
     needs: [check, prepare]
     if: |
       github.event_name == 'workflow_dispatch' ||
-      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-       (github.event_name == 'pull_request' && github.base_ref == 'main')) &&
-       needs.prepare.outputs.should_release == 'true'
+      (github.event_name == 'push' &&
+       github.ref == 'refs/heads/main' &&
+       needs.prepare.outputs.should_release == 'true')
     strategy:
       fail-fast: false
       matrix:
