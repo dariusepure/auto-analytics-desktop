@@ -34,10 +34,10 @@
       "icons/icon.png",
       "icons/icon.ico"
     ],
-    "resources": [
-      "../public/index.json",
-      "../public/data"
-    ],
+    "resources": {
+      "../public/cars/index.json": "cars/index.json",
+      "../public/cars/data": "cars/data"
+    },
     "windows": {
       "nsis": {
         "installMode": "currentUser"

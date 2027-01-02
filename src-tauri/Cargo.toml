@@ -1,6 +1,6 @@
 [package]
 name = "auto-analytics-desktop"
-version = "1.0.5"
+version = "1.0.6"
 description = "Smart vehicle management with cloud sync and virtual mechanic"
 authors = ["Darius DevWorks <dariusdevworks@gmail.com>"]
 edition = "2021"
